@@ -1,0 +1,627 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flowverge | Brand & Marketing Operations Workspace</title>
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #0B2230;
+            --bg-surface: #102D3F;
+            --bg-elevated: #15394F;
+            --border-subtle: rgba(148, 187, 214, 0.18);
+            --border-strong: rgba(41, 152, 229, 0.45);
+            --sky: #2998E5;
+            --sky-hover: #3BA7F2;
+            --ink-primary: #F8FAFC;
+            --ink-secondary: #9FB9CC;
+            --green: #22C55E;
+            --amber: #F59E0B;
+            --coral: #F97316;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: radial-gradient(circle at 85% 10%, rgba(41, 152, 229, 0.14), transparent 42%), var(--bg-deep);
+            color: var(--ink-primary);
+            line-height: 1.5;
+            min-height: 100vh;
+        }
+        .topbar {
+            background: rgba(11, 34, 48, 0.92);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            position: sticky;
+            top: 0;
+            z-index: 20;
+        }
+        .brand-lockup { display: flex; align-items: center; gap: 12px; }
+        .brand-mark {
+            width: 34px; height: 34px; border-radius: 9px;
+            background: linear-gradient(135deg, var(--sky), #0EA5E9);
+            display: grid; place-items: center;
+            font-weight: 800; color: #061824; font-size: 17px;
+        }
+        .brand-name { font-weight: 800; font-size: 18px; letter-spacing: -0.02em; }
+        .workspace-pill {
+            font-size: 12.5px; color: var(--ink-secondary);
+            background: var(--bg-surface); border: 1px solid var(--border-subtle);
+            padding: 5px 12px; border-radius: 999px;
+        }
+        .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+        .nav-tab {
+            background: transparent; border: 1px solid transparent;
+            color: var(--ink-secondary); font-family: inherit;
+            font-size: 13.5px; font-weight: 700; padding: 8px 14px;
+            border-radius: 8px; cursor: pointer; transition: 0.15s ease;
+        }
+        .nav-tab:hover { color: var(--ink-primary); background: var(--bg-surface); }
+        .nav-tab.active {
+            background: rgba(41, 152, 229, 0.16);
+            border-color: var(--border-strong);
+            color: #FFFFFF;
+        }
+        .btn-primary {
+            background: var(--sky); color: #051622; border: none;
+            font-family: inherit; font-weight: 800; font-size: 13.5px;
+            padding: 9px 16px; border-radius: 8px; cursor: pointer;
+        }
+        .btn-primary:hover { background: var(--sky-hover); }
+        .btn-ghost {
+            background: var(--bg-elevated); color: var(--ink-primary);
+            border: 1px solid var(--border-subtle); font-family: inherit;
+            font-weight: 700; font-size: 12.5px; padding: 7px 12px;
+            border-radius: 7px; cursor: pointer;
+        }
+        .btn-ghost:hover { border-color: var(--sky); }
+        .container { max-width: 1240px; margin: 0 auto; padding: 26px 24px 60px; }
+        .eyebrow {
+            font-size: 11.5px; font-weight: 800; letter-spacing: 0.1em;
+            text-transform: uppercase; color: var(--sky); margin-bottom: 6px;
+        }
+        .hero-row {
+            display: flex; justify-content: space-between; align-items: flex-end;
+            gap: 16px; flex-wrap: wrap; margin-bottom: 22px;
+        }
+        .hero-row h1 { margin: 0; font-size: clamp(1.45rem, 2.8vw, 2rem); font-weight: 800; letter-spacing: -0.02em; }
+        .friction-banner {
+            background: var(--bg-surface); border: 1px solid var(--border-subtle);
+            border-radius: 12px; padding: 12px 16px; font-size: 13px; color: var(--ink-secondary);
+        }
+        .friction-banner strong { color: #FFFFFF; }
+        .kpi-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 14px; margin-bottom: 26px;
+        }
+        .kpi-card {
+            background: var(--bg-surface); border: 1px solid var(--border-subtle);
+            border-radius: 12px; padding: 16px 18px;
+        }
+        .kpi-card .lbl {
+            font-size: 12px; font-weight: 700; color: var(--ink-secondary);
+            text-transform: uppercase; letter-spacing: 0.05em;
+        }
+        .kpi-card .num { font-size: 28px; font-weight: 800; margin: 6px 0 2px; }
+        .kpi-card .sub { font-size: 12.5px; color: var(--ink-secondary); }
+        .stage-flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; align-items: start; }
+        @media (max-width: 1024px) { .stage-flow { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 640px) { .stage-flow { grid-template-columns: 1fr; } }
+        .stage-col {
+            background: rgba(16, 45, 63, 0.65); border: 1px solid var(--border-subtle);
+            border-radius: 14px; padding: 14px;
+        }
+        .stage-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border-subtle);
+        }
+        .stage-header h3 { margin: 0; font-size: 14px; font-weight: 800; }
+        .stage-count {
+            background: var(--bg-elevated); color: var(--sky);
+            font-weight: 800; font-size: 12px; padding: 2px 9px; border-radius: 999px;
+        }
+        .work-card {
+            background: var(--bg-surface); border: 1px solid var(--border-subtle);
+            border-radius: 11px; padding: 14px; margin-bottom: 12px; transition: 0.15s ease;
+        }
+        .work-card:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+        .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+        .ref-tag { font-size: 11.5px; font-weight: 800; color: var(--sky); }
+        .health-badge { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; }
+        .health-OnTrack { background: rgba(34, 197, 94, 0.16); color: #86EFAC; }
+        .health-NeedsApproval { background: rgba(245, 158, 11, 0.18); color: #FCD34D; }
+        .health-AtRisk { background: rgba(249, 115, 22, 0.2); color: #FDBA74; }
+        .work-card h4 { margin: 0 0 6px; font-size: 15px; font-weight: 700; }
+        .work-card p { margin: 0 0 10px; font-size: 12.5px; color: var(--ink-secondary); }
+        .meta-row {
+            font-size: 12px; color: var(--ink-secondary); display: flex;
+            flex-direction: column; gap: 3px; padding-top: 8px; border-top: 1px solid var(--border-subtle);
+        }
+        .card-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+        .asset-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+        .modal-backdrop {
+            position: fixed; inset: 0; background: rgba(4, 14, 22, 0.78);
+            display: none; place-items: center; padding: 16px; z-index: 50;
+        }
+        .modal-card {
+            background: var(--bg-surface); border: 1px solid var(--border-strong);
+            border-radius: 14px; width: 100%; max-width: 500px; padding: 22px 24px;
+        }
+        .field { margin-bottom: 13px; }
+        .field label { display: block; font-size: 12.5px; font-weight: 700; color: var(--ink-secondary); margin-bottom: 5px; }
+        .field input, .field select, .field textarea {
+            width: 100%; background: var(--bg-deep); border: 1px solid var(--border-subtle);
+            color: #FFFFFF; font-family: inherit; font-size: 14px; padding: 9px 12px; border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand-lockup">
+        <div class="brand-mark">F</div>
+        <div class="brand-name">Flowverge</div>
+        <select id="workspaceSwitcher" class="workspace-pill" style="cursor: pointer; font-family: inherit; font-weight: 700;" onchange="switchWorkspace(this.value)">
+            <option value="1">Loading workspaces...</option>
+        </select>
+        <select id="roleSwitcher" class="workspace-pill" style="cursor: pointer; font-family: inherit; font-weight: 700; border-color: var(--border-strong); color: #FFFFFF;" onchange="switchRole(this.value)">
+                <option value="BrandLead">Role: Brand Lead (Approver)</option>
+                <option value="Executive">Role: CMO / Executive</option>
+                <option value="MarketingOps">Role: Marketing Ops / Production</option>
+                <option value="Supplier">Role: External Supplier Portal</option>
+        </select>
+
+        </div>
+        <div class="nav-tabs">
+            <button type="button" class="nav-tab active" onclick="switchView('board', this)">Workflow Board</button>
+            <button type="button" class="nav-tab" onclick="switchView('suppliers', this)">Suppliers &amp; Deliveries</button>
+            <button type="button" class="nav-tab" onclick="switchView('brand', this)">Brand Guardrails</button>
+            <button type="button" class="nav-tab" id="tab-assessment" onclick="switchView('assessment', this)">Diagnostic Assessment</button>
+        </div>
+        <button type="button" class="btn-primary" onclick="openIntakeModal()">+ New Work Request</button>
+    </header>
+
+    <main class="container">
+        <div class="hero-row">
+            <div>
+                <div class="eyebrow">Knowing What's On Track · Live Workspace</div>
+                <h1>Brand &amp; Marketing Operations</h1>
+            </div>
+            <div class="friction-banner">
+                <strong>Diagnostic Baseline:</strong> <span id="frictionSnapshotText">Loading snapshot...</span>
+            </div>
+        </div>
+
+        <section class="kpi-grid">
+            <div class="kpi-card">
+                <div class="lbl">Active Deliverables</div>
+                <div class="num" id="kpiActive">—</div>
+                <div class="sub">Across intake, review &amp; vendor handoffs</div>
+            </div>
+            <div class="kpi-card">
+                <div class="lbl">On Track</div>
+                <div class="num" id="kpiOnTrack" style="color: var(--green);">—</div>
+                <div class="sub">Moving without follow-up bottlenecks</div>
+            </div>
+            <div class="kpi-card">
+                <div class="lbl">Awaiting Sign-Off</div>
+                <div class="num" id="kpiApproval" style="color: var(--amber);">—</div>
+                <div class="sub">Ready for Brand Lead / CMO approval</div>
+            </div>
+            <div class="kpi-card">
+                <div class="lbl">At Risk / Supplier Hold</div>
+                <div class="num" id="kpiRisk" style="color: var(--coral);">—</div>
+                <div class="sub">Needs immediate unblock action</div>
+            </div>
+            <div class="kpi-card">
+                <div class="lbl">Follow-Up Time Saved</div>
+                <div class="num" id="kpiHours" style="color: var(--sky);">—</div>
+                <div class="sub">Est. hrs/week recovered from email chasing</div>
+            </div>
+        </section>
+
+        <!-- VIEW 1: 4-Stage Workflow Board -->
+        <section id="view-board" class="stage-flow">
+            <div class="stage-col">
+                <div class="stage-header">
+                    <h3>1. Getting Work Started</h3>
+                    <span class="stage-count" id="count-Intake">0</span>
+                </div>
+                <div id="col-Intake"></div>
+            </div>
+            <div class="stage-col">
+                <div class="stage-header">
+                    <h3>2. Getting Approved</h3>
+                    <span class="stage-count" id="count-Approval">0</span>
+                </div>
+                <div id="col-Approval"></div>
+            </div>
+            <div class="stage-col">
+                <div class="stage-header">
+                    <h3>3. Keeping Work Moving</h3>
+                    <span class="stage-count" id="count-Production">0</span>
+                </div>
+                <div id="col-Production"></div>
+            </div>
+            <div class="stage-col">
+                <div class="stage-header">
+                    <h3>4. Suppliers &amp; Delivery</h3>
+                    <span class="stage-count" id="count-SupplierDelivery">0</span>
+                </div>
+                <div id="col-SupplierDelivery"></div>
+            </div>
+        </section>
+
+        <!-- VIEW 2: Suppliers & Deliveries -->
+        <section id="view-suppliers" style="display: none;">
+            <div class="eyebrow">External Agencies, Printers &amp; Production Partners</div>
+            <h2 style="margin: 0 0 16px;">Supplier &amp; Delivery Tracker</h2>
+            <div id="supplierGrid" class="asset-grid"></div>
+        </section>
+
+        <!-- VIEW 3: Brand Guardrails -->
+        <section id="view-brand" style="display: none;">
+            <div class="eyebrow">Keeping Brand Materials Consistent</div>
+            <h2 style="margin: 0 0 16px;">Approved Brand Standards &amp; Templates</h2>
+            <div id="brandAssetGrid" class="asset-grid"></div>
+        </section>
+
+                <section id="view-assessment" style="display: none;">
+            <div class="eyebrow">Assess → Generate Workspace</div>
+            <h2 style="margin: 0 0 6px;">Brand &amp; Marketing Workflow Diagnostic</h2>
+            <p style="color: var(--ink-secondary); margin: 0 0 20px; font-size: 14px;">
+                Complete the 5-stage operational check below to auto-configure a tailored Flowverge workspace.
+            </p>
+
+            <div class="work-card" style="max-width: 720px; padding: 22px 24px;">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 18px;">
+                    <div class="field" style="margin: 0;">
+                        <label>Company / Brand Name</label>
+                        <input type="text" id="assessCompany" placeholder="e.g. Table Bay Roasters">
+                    </div>
+                    <div class="field" style="margin: 0;">
+                        <label>Industry</label>
+                        <input type="text" id="assessIndustry" value="Consumer & Retail">
+                    </div>
+                    <div class="field" style="margin: 0;">
+                        <label>Your Role</label>
+                        <select id="assessRole">
+                            <option value="CMO / Marketing Director">Executive (CMO / Director)</option>
+                            <option value="Brand Lead">Brand Lead</option>
+                            <option value="Marketing Ops">Marketing Ops / Production</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="border-top: 1px solid var(--border-subtle); padding-top: 16px; display: flex; flex-direction: column; gap: 12px;">
+                    <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 14px;">
+                        <input type="checkbox" class="assess-flag" value="Getting work started" checked style="margin-top: 4px; accent-color: var(--sky);">
+                        <span><strong>1. Getting work started:</strong> Briefs arrive incomplete or scattered across email &amp; WhatsApp.</span>
+                    </label>
+                    <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 14px;">
+                        <input type="checkbox" class="assess-flag" value="Getting work approved" checked style="margin-top: 4px; accent-color: var(--sky);">
+                        <span><strong>2. Getting work approved:</strong> Sign-offs stall in stakeholder inboxes with unclear version history.</span>
+                    </label>
+                    <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 14px;">
+                        <input type="checkbox" class="assess-flag" value="Keeping brand materials consistent" style="margin-top: 4px; accent-color: var(--sky);">
+                        <span><strong>3. Keeping brand materials consistent:</strong> Teams occasionally use outdated logos, fonts, or templates.</span>
+                    </label>
+                    <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 14px;">
+                        <input type="checkbox" class="assess-flag" value="Keeping work moving" checked style="margin-top: 4px; accent-color: var(--sky);">
+                        <span><strong>4. Keeping work moving:</strong> Handoffs between copy, design, and production require constant chasing.</span>
+                    </label>
+                    <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 14px;">
+                        <input type="checkbox" class="assess-flag" value="Managing suppliers" style="margin-top: 4px; accent-color: var(--sky);">
+                        <span><strong>5. Managing suppliers &amp; deliveries:</strong> Tracking external agencies and printers happens manually.</span>
+                    </label>
+                </div>
+
+                <div style="margin-top: 20px; display: flex; justify-content: flex-end;">
+                    <button type="button" class="btn-primary" onclick="submitAssessment()">Generate Tailored Workspace →</button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- New Work Request Modal -->
+    <div id="intakeModal" class="modal-backdrop">
+        <div class="modal-card">
+            <div class="eyebrow">Stage 1 · Structured Intake</div>
+            <h2 style="margin: 0 0 14px;">Start New Work Request</h2>
+            <div class="field">
+                <label>Campaign or Deliverable Title</label>
+                <input id="inTitle" type="text" placeholder="e.g., Winter Trail Collection Launch Kit">
+            </div>
+            <div class="field">
+                <label>Channel / Category</label>
+                <select id="inChannel">
+                    <option value="Paid Media & Social">Paid Media &amp; Social</option>
+                    <option value="Print & Retail Display">Print &amp; Retail Display</option>
+                    <option value="Packaging">Packaging</option>
+                    <option value="Sales Enablement">Sales Enablement</option>
+                    <option value="Event & Activation">Event &amp; Activation</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>Brief Summary &amp; Deliverable Specs</label>
+                <textarea id="inBrief" rows="3" placeholder="Key deliverables, target audience, dimensions, or brand template notes..."></textarea>
+            </div>
+            <div class="field">
+                <label>Request Owner</label>
+                <input id="inOwner" type="text" placeholder="e.g., Wade Brandt">
+            </div>
+            <div class="field">
+                <label>External Supplier / Agency (optional)</label>
+                <input id="inSupplier" type="text" placeholder="e.g., CapePrint & Display or leave blank for internal">
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px;">
+                <button type="button" class="btn-ghost" onclick="closeIntakeModal()">Cancel</button>
+                <button type="button" class="btn-primary" onclick="submitNewWorkItem()">Submit Request</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+
+        let currentRole = 'BrandLead';
+
+        function switchRole(role) {
+            currentRole = role || 'BrandLead';
+            applyRolePermissions();
+            if (dashboardState) {
+                renderBoard(dashboardState.items);
+                renderSuppliers(dashboardState.items);
+            }
+        }
+
+        function applyRolePermissions() {
+            const newReqBtn = document.querySelector('header .btn-primary');
+            const boardTab = document.querySelector('.nav-tabs .nav-tab:nth-child(1)');
+            const suppliersTab = document.querySelector('.nav-tabs .nav-tab:nth-child(2)');
+            const brandTab = document.querySelector('.nav-tabs .nav-tab:nth-child(3)');
+            const assessTab = document.getElementById('tab-assessment');
+            const kpiGrid = document.querySelector('.kpi-grid');
+
+            if (currentRole === 'Supplier') {
+                // External suppliers only see Supplier Deliverables + Brand Guardrails (no internal board or new requests)
+                if (newReqBtn) newReqBtn.style.display = 'none';
+                if (boardTab) boardTab.style.display = 'none';
+                if (assessTab) assessTab.style.display = 'none';
+                if (kpiGrid) kpiGrid.style.display = 'none';
+                if (suppliersTab) switchView('suppliers', suppliersTab);
+            } else {
+                if (newReqBtn) newReqBtn.style.display = currentRole === 'Executive' ? 'none' : 'inline-block';
+                if (boardTab) boardTab.style.display = 'inline-block';
+                if (assessTab) assessTab.style.display = 'inline-block';
+                if (kpiGrid) kpiGrid.style.display = 'grid';
+                if (document.getElementById('view-board').style.display === 'none' && boardTab) {
+                    switchView('board', boardTab);
+                }
+            }
+        }
+
+
+        let currentWorkspaceId = 1;
+
+        async function switchWorkspace(id) {
+            currentWorkspaceId = Number(id) || 1;
+            await loadDashboard();
+        }
+
+        async function loadDashboard() {
+            const res = await fetch(`/api/v1/workflow/dashboard?workspaceId=${currentWorkspaceId}`);
+            dashboardState = await res.json();
+
+            const switcher = document.getElementById('workspaceSwitcher');
+            if (switcher && dashboardState.workspaces) {
+                switcher.innerHTML = dashboardState.workspaces.map(w =>
+                    `<option value="${w.id}" ${w.id === dashboardState.workspace.id ? 'selected' : ''}>${w.companyName} · ${w.industry}</option>`
+                ).join('');
+                currentWorkspaceId = dashboardState.workspace.id;
+            }
+
+            document.getElementById('frictionSnapshotText').textContent =
+                dashboardState.workspace.frictionSnapshot;
+
+            const s = dashboardState.summary;
+            document.getElementById('kpiActive').textContent = s.totalActive;
+            document.getElementById('kpiOnTrack').textContent = s.onTrack;
+            document.getElementById('kpiApproval').textContent = s.needsApproval;
+            document.getElementById('kpiRisk').textContent = s.atRisk;
+            document.getElementById('kpiHours').textContent = `${s.hoursSavedWeekly}h`;
+
+            renderBoard(dashboardState.items);
+            renderSuppliers(dashboardState.items);
+            renderBrandAssets(dashboardState.assets);
+        }
+
+
+        function renderBoard(items) {
+            const stages = ['Intake', 'Approval', 'Production', 'SupplierDelivery'];
+            stages.forEach(st => {
+                const list = items.filter(i => i.stage === st);
+                document.getElementById(`count-${st}`).textContent = list.length;
+                const container = document.getElementById(`col-${st}`);
+                container.innerHTML = list.map(item => buildCardHtml(item)).join('') ||
+                    `<div style="font-size: 12.5px; color: var(--ink-secondary); padding: 12px 4px;">No items in this stage.</div>`;
+            });
+        }
+
+        function buildCardHtml(item) {
+            const due = new Date(item.dueDate).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' });
+            const badgeText = item.healthStatus === 'NeedsApproval' ? 'Needs Approval'
+                : item.healthStatus === 'AtRisk' ? 'At Risk' : 'On Track';
+
+            let actionButtons = '';
+            if (item.stage === 'Intake') {
+                if (currentRole === 'MarketingOps' || currentRole === 'BrandLead') {
+                    actionButtons = `<button type="button" class="btn-ghost" onclick="advanceStage(${item.id}, 'Approval', 'NeedsApproval')">Send for Approval →</button>`;
+                } else {
+                    actionButtons = `<span style="font-size:11.5px;color:var(--ink-secondary);">Awaiting Marketing Ops intake review</span>`;
+                }
+            } else if (item.stage === 'Approval') {
+                if (currentRole === 'BrandLead' || currentRole === 'Executive') {
+                    actionButtons = `
+                        <button type="button" class="btn-primary" style="padding: 6px 11px; font-size: 12px;" onclick="reviewItem(${item.id}, true)">✓ Approve Brand</button>
+                        <button type="button" class="btn-ghost" onclick="reviewItem(${item.id}, false)">Request Changes</button>`;
+                } else {
+                    actionButtons = `<span style="font-size:11.5px;color:var(--amber);">Locked · Requires Brand Lead / CMO sign-off</span>`;
+                }
+            } else if (item.stage === 'Production') {
+                if (currentRole === 'MarketingOps' || currentRole === 'BrandLead') {
+                    actionButtons = `<button type="button" class="btn-ghost" onclick="advanceStage(${item.id}, 'SupplierDelivery', 'OnTrack')">Hand Off to Supplier →</button>`;
+                }
+            } else if (item.stage === 'SupplierDelivery') {
+                if (currentRole === 'MarketingOps' || currentRole === 'BrandLead') {
+                    actionButtons = `<button type="button" class="btn-primary" style="padding: 6px 11px; font-size: 12px;" onclick="advanceStage(${item.id}, 'Completed', 'OnTrack', 'Delivered')">Mark Delivered ✓</button>`;
+                }
+            }
+
+            return `
+                <div class="work-card">
+                    <div class="card-top">
+                        <span class="ref-tag">${item.referenceCode} · ${item.channel}</span>
+                        <span class="health-badge health-${item.healthStatus}">${badgeText}</span>
+                    </div>
+                    <h4>${item.title}</h4>
+                    <p>${item.briefSummary}</p>
+                    <div class="meta-row">
+                        <div><strong>Owner:</strong> ${item.ownerName} · Due ${due}</div>
+                        <div><strong>Supplier:</strong> ${item.supplierName || 'Internal'} (${item.supplierDeliverableStatus})</div>
+                        <div><strong>Brand Check:</strong> ${item.brandChecklistPassed ? '✓ Verified' : 'Pending review'}</div>
+                    </div>
+                    <div class="card-actions">${actionButtons}</div>
+                </div>`;
+        }
+
+        function renderSuppliers(items) {
+            const vendorItems = items.filter(i => i.supplierName && !i.supplierName.toLowerCase().includes('internal'));
+            document.getElementById('supplierGrid').innerHTML = vendorItems.map(v => {
+                const vendorControls = currentRole === 'Supplier'
+                    ? `<div class="card-actions">
+                        <button type="button" class="btn-ghost" onclick="advanceStage(${v.id}, 'SupplierDelivery', 'OnTrack', 'In Proofing')">Upload Proof</button>
+                        <button type="button" class="btn-primary" style="padding: 6px 11px; font-size: 12px;" onclick="advanceStage(${v.id}, 'SupplierDelivery', 'OnTrack', 'Dispatched')">Mark Dispatched →</button>
+                    </div>`
+                    : '';
+
+                return `
+                    <div class="work-card">
+                        <div class="card-top">
+                            <span class="ref-tag">${v.supplierName}</span>
+                            <span class="health-badge health-${v.healthStatus}">${v.supplierDeliverableStatus}</span>
+                        </div>
+                        <h4>${v.title} (${v.referenceCode})</h4>
+                        <p>${v.briefSummary}</p>
+                        <div class="meta-row">
+                            <div><strong>Stage:</strong> ${v.stage}</div>
+                            <div><strong>Internal Owner:</strong> ${v.ownerName}</div>
+                        </div>
+                        ${vendorControls}
+                    </div>`;
+            }).join('') || `<div style="color: var(--ink-secondary); font-size: 13.5px;">No external supplier deliverables active for this workspace.</div>`;
+        }
+
+        function renderBrandAssets(assets) {
+            document.getElementById('brandAssetGrid').innerHTML = assets.map(a => `
+                <div class="work-card">
+                    <div class="card-top">
+                        <span class="ref-tag">${a.category}</span>
+                        <span class="health-badge health-OnTrack">${a.version}</span>
+                    </div>
+                    <h4>${a.name}</h4>
+                    <p>${a.hexOrSpec}</p>
+                </div>`).join('');
+        }
+
+        function switchView(viewName, btn) {
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            ['board', 'suppliers', 'brand', 'assessment'].forEach(v => {
+                const el = document.getElementById(`view-${v}`);
+                if (el) el.style.display = v === viewName ? 'block' : 'none';
+            });
+        }
+
+        async function submitAssessment() {
+            const flaggedStages = Array.from(document.querySelectorAll('.assess-flag:checked')).map(cb => cb.value);
+            await fetch('/api/v1/workflow/assessment', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    companyName: document.getElementById('assessCompany').value,
+                    industry: document.getElementById('assessIndustry').value,
+                    role: document.getElementById('assessRole').value,
+                    flaggedStages
+                })
+            });
+
+            await loadDashboard();
+            const boardTab = document.querySelector('.nav-tab');
+            switchView('board', boardTab);
+        }
+
+
+        function openIntakeModal() { document.getElementById('intakeModal').style.display = 'grid'; }
+        function closeIntakeModal() { document.getElementById('intakeModal').style.display = 'none'; }
+
+        async function submitNewWorkItem() {
+            const title = document.getElementById('inTitle').value.trim();
+            if (!title) return alert('Please enter a deliverable title.');
+
+            await fetch('/api/v1/workflow/items', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    title,
+                    channel: document.getElementById('inChannel').value,
+                    briefSummary: document.getElementById('inBrief').value,
+                    ownerName: document.getElementById('inOwner').value,
+                    approverRole: 'Brand Lead',
+                    supplierName: document.getElementById('inSupplier').value,
+                    dueInDays: 5
+                })
+            });
+
+            document.getElementById('inTitle').value = '';
+            document.getElementById('inBrief').value = '';
+            closeIntakeModal();
+            await loadDashboard();
+        }
+
+        async function reviewItem(id, approved) {
+            await fetch(`/api/v1/workflow/items/${id}/review`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    approved,
+                    brandChecklistPassed: approved,
+                    notes: approved ? 'Approved against brand standards.' : 'Revision requested by Brand Lead.'
+                })
+            });
+            await loadDashboard();
+        }
+
+        async function advanceStage(id, stage, healthStatus, supplierDeliverableStatus = null) {
+            await fetch(`/api/v1/workflow/items/${id}/stage`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ stage, healthStatus, supplierDeliverableStatus })
+            });
+            await loadDashboard();
+        }
+
+        loadDashboard();
+        applyRolePermissions();
+    </script>
+</body>
+</html>

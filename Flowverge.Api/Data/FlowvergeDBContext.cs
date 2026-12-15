@@ -1,0 +1,150 @@
+using System;
+using Microsoft.EntityFrameworkCore;
+using Flowverge.Api.Models;
+
+namespace Flowverge.Api.Data
+{
+    public class FlowvergeDbContext : DbContext
+    {
+        public FlowvergeDbContext(DbContextOptions<FlowvergeDbContext> options) : base(options) { }
+
+        public DbSet<Workspace> Workspaces => Set<Workspace>();
+        public DbSet<WorkItem> WorkItems => Set<WorkItem>();
+        public DbSet<BrandAsset> BrandAssets => Set<BrandAsset>();
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<Workspace>().HasData(new Workspace
+            {
+                Id = 1,
+                CompanyName = "Veld & Coast Outdoors",
+                Industry = "Retail & E-Commerce",
+                FrictionSnapshot = "3 of 5 areas flagged: Getting work started, Keeping work moving, Managing suppliers"
+            },
+            new Workspace
+            {
+                Id = 2,
+                CompanyName = "Table Bay Roasters",
+                Industry = "Food, Beverage & Hospitality",
+                FrictionSnapshot = "2 of 5 areas flagged: Getting work approved, Keeping brand materials consistent"
+            }
+            );
+
+            modelBuilder.Entity<WorkItem>().HasData(
+                new WorkItem
+                {
+                    Id = 1,
+                    WorkspaceId = 1,
+                    ReferenceCode = "FV-104",
+                    Title = "Summer Cape Winelands Campaign Toolkit",
+                    Channel = "Paid Media & Social",
+                    BriefSummary = "Master hero banners, 9:16 Reels cutdowns, and bilingual headline copy for Q1 launch.",
+                    Stage = "Approval",
+                    HealthStatus = "NeedsApproval",
+                    OwnerName = "Naledi Mokoena",
+                    ApproverRole = "Brand Lead",
+                    BrandChecklistPassed = true,
+                    ApprovalNotes = "Typography and Navy/Sky palette verified against 2026 Brand Guide.",
+                    SupplierName = "Studio Karoo Creative",
+                    SupplierDeliverableStatus = "In Proofing",
+                    DueDate = DateTime.UtcNow.AddDays(3)
+                },
+                new WorkItem
+                {
+                    Id = 2,
+                    WorkspaceId = 1,
+                    ReferenceCode = "FV-105",
+                    Title = "V&A Waterfront Pop-Up Store Signage",
+                    Channel = "Print & Retail Display",
+                    BriefSummary = "3x backlit lightbox vinyls and A1 window decals with QR code tracking.",
+                    Stage = "SupplierDelivery",
+                    HealthStatus = "AtRisk",
+                    OwnerName = "Liam van der Merwe",
+                    ApproverRole = "CMO / Marketing Director",
+                    BrandChecklistPassed = true,
+                    ApprovalNotes = "Approved for print run.",
+                    SupplierName = "CapePrint & Display",
+                    SupplierDeliverableStatus = "Awaiting Print Proof",
+                    DueDate = DateTime.UtcNow.AddDays(1)
+                },
+                new WorkItem
+                {
+                    Id = 3,
+                    WorkspaceId = 1,
+                    ReferenceCode = "FV-106",
+                    Title = "2026 Dealer Wholesale Lookbook PDF",
+                    Channel = "Sales Enablement",
+                    BriefSummary = "24-page interactive product catalogue with updated SKU pricing tables.",
+                    Stage = "Production",
+                    HealthStatus = "OnTrack",
+                    OwnerName = "Tariq Abrahams",
+                    ApproverRole = "Brand Lead",
+                    BrandChecklistPassed = false,
+                    SupplierName = "Internal Design Team",
+                    SupplierDeliverableStatus = "Not Required",
+                    DueDate = DateTime.UtcNow.AddDays(7)
+                },
+                new WorkItem
+                {
+                    Id = 4,
+                    WorkspaceId = 1,
+                    ReferenceCode = "FV-107",
+                    Title = "Influencer Seeding Box Packaging Sleeve",
+                    Channel = "Packaging",
+                    BriefSummary = "Die-cut matte sleeve with embossed crest and welcome card insert.",
+                    Stage = "Intake",
+                    HealthStatus = "OnTrack",
+                    OwnerName = "Chloe Naidoo",
+                    ApproverRole = "Marketing Ops",
+                    BrandChecklistPassed = false,
+                    SupplierName = "PackCraft Southern Africa",
+                    SupplierDeliverableStatus = "Awaiting Quote",
+                    DueDate = DateTime.UtcNow.AddDays(12)
+                },
+                new WorkItem
+                {
+                    Id = 5,
+                    WorkspaceId = 2,
+                    ReferenceCode = "FV-201",
+                    Title = "Single-Origin Winter Roast Bag Artwork",
+                    Channel = "Packaging",
+                    BriefSummary = "250g & 1kg matte foil bag print plates with tasting notes and QR origin story.",
+                    Stage = "Approval",
+                    HealthStatus = "NeedsApproval",
+                    OwnerName = "Zanele Dlamini",
+                    ApproverRole = "Brand Lead",
+                    BrandChecklistPassed = true,
+                    SupplierName = "CapeFlex Packaging",
+                    SupplierDeliverableStatus = "Print Proof Ready",
+                    DueDate = DateTime.UtcNow.AddDays(2)
+                },
+                new WorkItem
+                {
+                    Id = 6,
+                    WorkspaceId = 2,
+                    ReferenceCode = "FV-202",
+                    Title = "Bree Street Flagship Cafe Menu Boards",
+                    Channel = "Print & Retail Display",
+                    BriefSummary = "Updated seasonal espresso bar menu boards and table talkers.",
+                    Stage = "Production",
+                    HealthStatus = "OnTrack",
+                    OwnerName = "Marco Visser",
+                    ApproverRole = "Marketing Ops",
+                    BrandChecklistPassed = true,
+                    SupplierName = "Internal Design Team",
+                    SupplierDeliverableStatus = "Not Required",
+                    DueDate = DateTime.UtcNow.AddDays(6)
+                }
+            );
+
+            modelBuilder.Entity<BrandAsset>().HasData(
+                new BrandAsset { Id = 1, WorkspaceId = 1, Name = "Primary Logo Lockup (SVG + Transparent PNG)", Category = "Logo Pack", Version = "v2.4", HexOrSpec = "Min clearspace 24px · Dark & Light variants" },
+                new BrandAsset { Id = 2, WorkspaceId = 1, Name = "Core Brand Color Tokens", Category = "Visual Identity", Version = "v2.4", HexOrSpec = "Deep Navy #0B2230 · Sky Accent #2998E5 · Crisp White #FFFFFF" },
+                new BrandAsset { Id = 3, WorkspaceId = 1, Name = "Social & Paid Media Safe-Zone Templates", Category = "Campaign Template", Version = "v1.8", HexOrSpec = "1080x1080, 1080x1350, 1080x1920 Figma + Canva" },
+                new BrandAsset { Id = 4, WorkspaceId = 1, Name = "Print & Packaging Bleed Spec Sheet", Category = "Print Standards", Version = "v1.2", HexOrSpec = "CMYK · 300 DPI · 5mm bleed + crop marks" },
+                new BrandAsset { Id = 5, WorkspaceId = 2, Name = "Roastery Crest & Bean Mark", Category = "Logo Pack", Version = "v3.1", HexOrSpec = "Espresso Charcoal #1C1917 · Copper Foil #B45309" },
+                new BrandAsset { Id = 6, WorkspaceId = 2, Name = "250g & 1kg Packaging Die-Lines", Category = "Print Standards", Version = "v2.0", HexOrSpec = "300 DPI CMYK · Food-safe matte laminate" }
+            );
+        }
+    }
+}

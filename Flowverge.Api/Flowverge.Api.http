@@ -1,0 +1,6 @@
+@Flowverge.Api_HostAddress = http://localhost:5258
+
+GET {{Flowverge.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
