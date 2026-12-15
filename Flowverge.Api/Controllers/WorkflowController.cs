@@ -33,6 +33,11 @@ namespace Flowverge.Api.Controllers
             var assets = await _db.BrandAssets
                 .Where(a => a.WorkspaceId == activeId)
                 .ToListAsync();
+            var logs = await _db.ActivityLogs
+                .Where(l => l.WorkspaceId == activeId)
+                .OrderByDescending(l => l.Timestamp)
+                .Take(25)
+                .ToListAsync();
 
             var summary = new
             {
@@ -43,9 +48,8 @@ namespace Flowverge.Api.Controllers
                 hoursSavedWeekly = Math.Round(items.Count * 1.4, 1)
             };
 
-            return Ok(new { workspaces = allWorkspaces, workspace, summary, items, assets });
+            return Ok(new { workspaces = allWorkspaces, workspace, summary, items, assets, logs });
         }
-
 
         public record CreateWorkItemDto(
             int WorkspaceId,
@@ -55,7 +59,9 @@ namespace Flowverge.Api.Controllers
             string OwnerName,
             string ApproverRole,
             string? SupplierName,
-            int DueInDays);
+            int DueInDays,
+            string? ActorName,
+            string? ActorRole);
 
         [HttpPost("items")]
         public async Task<IActionResult> CreateWorkItem([FromBody] CreateWorkItemDto dto)
@@ -65,10 +71,12 @@ namespace Flowverge.Api.Controllers
 
             var wsId = dto.WorkspaceId > 0 ? dto.WorkspaceId : 1;
             var nextNum = 104 + await _db.WorkItems.CountAsync();
+            var refCode = $"FV-{nextNum}";
+
             var item = new WorkItem
             {
                 WorkspaceId = wsId,
-                ReferenceCode = $"FV-{nextNum}",
+                ReferenceCode = refCode,
                 Title = dto.Title.Trim(),
                 Channel = string.IsNullOrWhiteSpace(dto.Channel) ? "Campaign" : dto.Channel.Trim(),
                 BriefSummary = dto.BriefSummary?.Trim() ?? string.Empty,
@@ -82,12 +90,22 @@ namespace Flowverge.Api.Controllers
             };
 
             _db.WorkItems.Add(item);
+            _db.ActivityLogs.Add(new ActivityLog
+            {
+                WorkspaceId = wsId,
+                ReferenceCode = refCode,
+                ActionType = "Created",
+                Description = $"Created new request: '{item.Title}' ({item.Channel})",
+                ActorName = dto.ActorName ?? item.OwnerName,
+                ActorRole = dto.ActorRole ?? "Team Member",
+                Timestamp = DateTime.UtcNow
+            });
+
             await _db.SaveChangesAsync();
             return Ok(item);
         }
 
-
-        public record ReviewActionDto(bool Approved, bool BrandChecklistPassed, string? Notes);
+        public record ReviewActionDto(bool Approved, bool BrandChecklistPassed, string? Notes, string? ActorName, string? ActorRole);
 
         [HttpPost("items/{id}/review")]
         public async Task<IActionResult> ReviewItem(int id, [FromBody] ReviewActionDto dto)
@@ -113,11 +131,24 @@ namespace Flowverge.Api.Controllers
                 item.HealthStatus = "AtRisk";
             }
 
+            _db.ActivityLogs.Add(new ActivityLog
+            {
+                WorkspaceId = item.WorkspaceId,
+                ReferenceCode = item.ReferenceCode,
+                ActionType = dto.Approved ? "Approved" : "ChangesRequested",
+                Description = dto.Approved
+                    ? $"Approved brand compliance for '{item.Title}' → moved to {item.Stage}"
+                    : $"Requested revisions on '{item.Title}' → returned to Production",
+                ActorName = dto.ActorName ?? "Brand Lead",
+                ActorRole = dto.ActorRole ?? "Brand Lead",
+                Timestamp = DateTime.UtcNow
+            });
+
             await _db.SaveChangesAsync();
             return Ok(item);
         }
 
-        public record AdvanceStageDto(string Stage, string? SupplierDeliverableStatus, string? HealthStatus);
+        public record AdvanceStageDto(string Stage, string? SupplierDeliverableStatus, string? HealthStatus, string? ActorName, string? ActorRole);
 
         [HttpPatch("items/{id}/stage")]
         public async Task<IActionResult> UpdateStage(int id, [FromBody] AdvanceStageDto dto)
@@ -129,15 +160,25 @@ namespace Flowverge.Api.Controllers
             if (!string.IsNullOrWhiteSpace(dto.SupplierDeliverableStatus)) item.SupplierDeliverableStatus = dto.SupplierDeliverableStatus;
             if (!string.IsNullOrWhiteSpace(dto.HealthStatus)) item.HealthStatus = dto.HealthStatus;
 
+            var isVendorUpdate = !string.IsNullOrWhiteSpace(dto.SupplierDeliverableStatus);
+            _db.ActivityLogs.Add(new ActivityLog
+            {
+                WorkspaceId = item.WorkspaceId,
+                ReferenceCode = item.ReferenceCode,
+                ActionType = isVendorUpdate ? "SupplierUpdate" : "StageMoved",
+                Description = isVendorUpdate
+                    ? $"Updated supplier status on '{item.Title}' to '{dto.SupplierDeliverableStatus}'"
+                    : $"Moved '{item.Title}' to stage: {item.Stage}",
+                ActorName = dto.ActorName ?? "Workspace User",
+                ActorRole = dto.ActorRole ?? "Team Member",
+                Timestamp = DateTime.UtcNow
+            });
+
             await _db.SaveChangesAsync();
             return Ok(item);
         }
 
-        public record AssessmentSubmitDto(
-            string CompanyName,
-            string Industry,
-            string Role,
-            string[] FlaggedStages);
+        public record AssessmentSubmitDto(string CompanyName, string Industry, string Role, string[] FlaggedStages);
 
         [HttpPost("assessment")]
         public async Task<IActionResult> ApplyAssessment([FromBody] AssessmentSubmitDto dto)
@@ -176,12 +217,13 @@ namespace Flowverge.Api.Controllers
             }
 
             var nextNum = 104 + await _db.WorkItems.CountAsync();
+            var refCode = $"FV-{nextNum}";
             var topBottleneck = flagged.FirstOrDefault() ?? "Campaign Launch";
 
             _db.WorkItems.Add(new WorkItem
             {
                 WorkspaceId = ws.Id,
-                ReferenceCode = $"FV-{nextNum}",
+                ReferenceCode = refCode,
                 Title = $"{ws.CompanyName} — {topBottleneck} Workflow Setup",
                 Channel = "Brand Operations",
                 BriefSummary = $"Auto-generated from {dto.Role} diagnostic assessment to resolve '{topBottleneck}' bottlenecks.",
@@ -194,9 +236,20 @@ namespace Flowverge.Api.Controllers
                 DueDate = DateTime.UtcNow.AddDays(4)
             });
 
+            _db.ActivityLogs.Add(new ActivityLog
+            {
+                WorkspaceId = ws.Id,
+                ReferenceCode = refCode,
+                ActionType = "Assessment",
+                Description = $"Completed 5-stage diagnostic ({flagged.Length} areas flagged) & seeded starter workflow",
+                ActorName = dto.Role,
+                ActorRole = dto.Role,
+                Timestamp = DateTime.UtcNow
+            });
+
             await _db.SaveChangesAsync();
             return Ok(ws);
         }
-
     }
 }
+

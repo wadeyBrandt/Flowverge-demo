@@ -67,4 +67,18 @@ namespace Flowverge.Api.Models
         public string RoleLabel { get; set; } = "Brand Lead";
     }
 
+    public class ActivityLog
+    {
+        [Key]
+        public int Id { get; set; }
+        public int WorkspaceId { get; set; }
+        public string ReferenceCode { get; set; } = string.Empty;
+        public string ActionType { get; set; } = string.Empty; // Created, Approved, ChangesRequested, StageMoved, SupplierUpdate, Assessment
+        public string Description { get; set; } = string.Empty;
+        public string ActorName { get; set; } = string.Empty;
+        public string ActorRole { get; set; } = string.Empty;
+        public DateTime Timestamp { get; set; } = DateTime.UtcNow;
+    }
+
+
 }

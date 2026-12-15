@@ -187,6 +187,7 @@
             <button type="button" class="nav-tab" onclick="switchView('suppliers', this)">Suppliers &amp; Deliveries</button>
             <button type="button" class="nav-tab" onclick="switchView('brand', this)">Brand Guardrails</button>
             <button type="button" class="nav-tab" id="tab-assessment" onclick="switchView('assessment', this)">Diagnostic Assessment</button>
+            <button type="button" class="nav-tab" id="tab-activity" onclick="switchView('activity', this)">Activity Log</button>
         </div>
         <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
         <button type="button" id="authStatusBtn" class="btn-ghost" style="border-color: var(--border-strong); white-space: nowrap;" onclick="openLoginModal()">
@@ -283,7 +284,7 @@
             <div id="brandAssetGrid" class="asset-grid"></div>
         </section>
 
-                <section id="view-assessment" style="display: none;">
+        <section id="view-assessment" style="display: none;">
             <div class="eyebrow">Assess → Generate Workspace</div>
             <h2 style="margin: 0 0 6px;">Brand &amp; Marketing Workflow Diagnostic</h2>
             <p style="color: var(--ink-secondary); margin: 0 0 20px; font-size: 14px;">
@@ -338,6 +339,16 @@
                 </div>
             </div>
         </section>
+
+        <section id="view-activity" style="display: none;">
+            <div class="eyebrow">Immutable Governance &amp; Sign-Off History</div>
+            <h2 style="margin: 0 0 6px;">Workspace Audit Trail</h2>
+            <p style="color: var(--ink-secondary); margin: 0 0 18px; font-size: 14px;">
+                Every brief creation, brand approval, stage transition, and supplier milestone is logged with user identity and timestamp.
+            </p>
+            <div id="activityFeedList" style="display: flex; flex-direction: column; gap: 10px; max-width: 820px;"></div>
+        </section>
+
 
     </main>
 
@@ -436,6 +447,7 @@
             const brandTab = document.querySelector('.nav-tabs .nav-tab:nth-child(3)');
             const assessTab = document.getElementById('tab-assessment');
             const kpiGrid = document.querySelector('.kpi-grid');
+            const activityTab = document.getElementById('tab-activity');
 
             if (currentRole === 'Supplier') {
                 // External suppliers only see Supplier Deliverables + Brand Guardrails (no internal board or new requests)
@@ -443,12 +455,14 @@
                 if (boardTab) boardTab.style.display = 'none';
                 if (assessTab) assessTab.style.display = 'none';
                 if (kpiGrid) kpiGrid.style.display = 'none';
+                if (activityTab) kpiGrid.style.display = 'none';
                 if (suppliersTab) switchView('suppliers', suppliersTab);
             } else {
                 if (newReqBtn) newReqBtn.style.display = currentRole === 'Executive' ? 'none' : 'inline-block';
                 if (boardTab) boardTab.style.display = 'inline-block';
                 if (assessTab) assessTab.style.display = 'inline-block';
                 if (kpiGrid) kpiGrid.style.display = 'grid';
+                if (activityTab) activityTab.style.display = 'inline-block';
                 if (document.getElementById('view-board').style.display === 'none' && boardTab) {
                     switchView('board', boardTab);
                 }
@@ -623,6 +637,7 @@
             renderBoard(dashboardState.items);
             renderSuppliers(dashboardState.items);
             renderBrandAssets(dashboardState.assets);
+            renderActivityLogs(dashboardState.logs);
         }
 
 
@@ -726,10 +741,44 @@
         function switchView(viewName, btn) {
             document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
             if (btn) btn.classList.add('active');
-            ['board', 'suppliers', 'brand', 'assessment'].forEach(v => {
+            ['board', 'suppliers', 'brand', 'assessment', 'activity'].forEach(v => {
                 const el = document.getElementById(`view-${v}`);
                 if (el) el.style.display = v === viewName ? 'block' : 'none';
             });
+        }
+
+        function renderActivityLogs(logs) {
+            const container = document.getElementById('activityFeedList');
+            if (!container) return;
+
+            const badgeColors = {
+                Approved: 'health-OnTrack',
+                Created: 'health-OnTrack',
+                Assessment: 'health-OnTrack',
+                ChangesRequested: 'health-AtRisk',
+                SupplierUpdate: 'health-NeedsApproval',
+                StageMoved: 'health-NeedsApproval'
+            };
+
+            container.innerHTML = (logs || []).map(log => {
+                const timeStr = new Date(log.timestamp).toLocaleString('en-ZA', {
+                    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+                });
+                const badgeClass = badgeColors[log.actionType] || 'health-OnTrack';
+
+                return `
+                    <div class="work-card" style="margin: 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap;">
+                        <div>
+                            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+                                <span class="ref-tag">${log.referenceCode}</span>
+                                <span class="health-badge ${badgeClass}">${log.actionType}</span>
+                                <span style="font-size: 12px; color: var(--ink-secondary);">by <strong style="color: #FFFFFF;">${log.actorName}</strong> (${log.actorRole})</span>
+                            </div>
+                            <div style="font-size: 14px; color: #FFFFFF;">${log.description}</div>
+                        </div>
+                        <div style="font-size: 12px; color: var(--ink-secondary); white-space: nowrap;">${timeStr}</div>
+                    </div>`;
+            }).join('') || `<div style="color: var(--ink-secondary); font-size: 13.5px;">No audit activity recorded yet for this workspace.</div>`;
         }
 
         async function submitAssessment() {
@@ -762,13 +811,15 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
+                    workspaceId: currentWorkspaceId,
                     title,
                     channel: document.getElementById('inChannel').value,
                     briefSummary: document.getElementById('inBrief').value,
                     ownerName: document.getElementById('inOwner').value,
                     approverRole: 'Brand Lead',
                     supplierName: document.getElementById('inSupplier').value,
-                    dueInDays: 5
+                    dueInDays: 5,
+                    ...getActorInfo()
                 })
             });
 
@@ -785,17 +836,33 @@
                 body: JSON.stringify({
                     approved,
                     brandChecklistPassed: approved,
-                    notes: approved ? 'Approved against brand standards.' : 'Revision requested by Brand Lead.'
+                    notes: approved ? 'Approved against brand standards.' : 'Revision requested by Brand Lead.',
+                    ...getActorInfo()
                 })
             });
             await loadDashboard();
         }
 
+        function getActorInfo() {
+            if (loggedInUser) {
+                return { actorName: loggedInUser.name, actorRole: loggedInUser.roleLabel };
+            }
+            const roleLabels = {
+                BrandLead: 'Brand Lead',
+                Executive: 'CMO / Executive',
+                MarketingOps: 'Marketing Ops',
+                Supplier: 'External Supplier'
+            };
+            return { actorName: 'Demo Sandbox User', actorRole: roleLabels[currentRole] || currentRole };
+        }
+
+
         async function advanceStage(id, stage, healthStatus, supplierDeliverableStatus = null) {
             await fetch(`/api/v1/workflow/items/${id}/stage`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ stage, healthStatus, supplierDeliverableStatus })
+                body: JSON.stringify({ stage, healthStatus, supplierDeliverableStatus }),
+                ...getActorInfo()
             });
             await loadDashboard();
         }
@@ -809,6 +876,8 @@
         }
 
         applyRolePermissions();
+
+
     </script>
 </body>
 </html>

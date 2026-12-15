@@ -13,6 +13,9 @@ namespace Flowverge.Api.Data
         public DbSet<BrandAsset> BrandAssets => Set<BrandAsset>();
         public DbSet<AppUser> Users => Set<AppUser>();
 
+        public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
+
+
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -166,6 +169,8 @@ namespace Flowverge.Api.Data
                 new AppUser { Id = 3, WorkspaceId = 1, FullName = "Liam van der Merwe", Email = "liam@veldcoast.co.za", PasswordHash = demoHash, Role = "MarketingOps", RoleLabel = "Marketing Ops" },
                 new AppUser { Id = 4, WorkspaceId = 1, FullName = "CapePrint Studio", Email = "studio@capeprint.co.za", PasswordHash = demoHash, Role = "Supplier", RoleLabel = "External Supplier" }
             );
+
+
 
         }
     }
