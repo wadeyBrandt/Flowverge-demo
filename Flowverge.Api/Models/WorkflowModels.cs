@@ -54,4 +54,17 @@ namespace Flowverge.Api.Models
         public string HexOrSpec { get; set; } = string.Empty;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     }
+
+    public class AppUser
+    {
+        [Key]
+        public int Id { get; set; }
+        public int WorkspaceId { get; set; }
+        public string FullName { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string PasswordHash { get; set; } = string.Empty;
+        public string Role { get; set; } = "BrandLead"; // BrandLead, Executive, MarketingOps, Supplier
+        public string RoleLabel { get; set; } = "Brand Lead";
+    }
+
 }

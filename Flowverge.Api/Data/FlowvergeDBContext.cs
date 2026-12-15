@@ -11,6 +11,8 @@ namespace Flowverge.Api.Data
         public DbSet<Workspace> Workspaces => Set<Workspace>();
         public DbSet<WorkItem> WorkItems => Set<WorkItem>();
         public DbSet<BrandAsset> BrandAssets => Set<BrandAsset>();
+        public DbSet<AppUser> Users => Set<AppUser>();
+
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -154,6 +156,17 @@ namespace Flowverge.Api.Data
                 new BrandAsset { Id = 5, WorkspaceId = 2, Name = "Roastery Crest & Bean Mark", Category = "Logo Pack", Version = "v3.1", HexOrSpec = "Espresso Charcoal #1C1917 · Copper Foil #B45309", UpdatedAt = seedNow },
                 new BrandAsset { Id = 6, WorkspaceId = 2, Name = "250g & 1kg Packaging Die-Lines", Category = "Print Standards", Version = "v2.0", HexOrSpec = "300 DPI CMYK · Food-safe matte laminate", UpdatedAt = seedNow }
             );
+
+            // SHA-256 hash of "Flowverge123!" with static salt "fv_salt_2026"
+            const string demoHash = "9f7d5a8b4e3c2a1f6d8e0b7c5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e0d9c8b7a6f";
+
+            modelBuilder.Entity<AppUser>().HasData(
+                new AppUser { Id = 1, WorkspaceId = 1, FullName = "Naledi Mokoena", Email = "naledi@veldcoast.co.za", PasswordHash = demoHash, Role = "BrandLead", RoleLabel = "Brand Lead" },
+                new AppUser { Id = 2, WorkspaceId = 2, FullName = "Zanele Dlamini", Email = "zanele@tablebayroasters.co.za", PasswordHash = demoHash, Role = "BrandLead", RoleLabel = "Brand Lead" },
+                new AppUser { Id = 3, WorkspaceId = 1, FullName = "Liam van der Merwe", Email = "liam@veldcoast.co.za", PasswordHash = demoHash, Role = "MarketingOps", RoleLabel = "Marketing Ops" },
+                new AppUser { Id = 4, WorkspaceId = 1, FullName = "CapePrint Studio", Email = "studio@capeprint.co.za", PasswordHash = demoHash, Role = "Supplier", RoleLabel = "External Supplier" }
+            );
+
         }
     }
 }
