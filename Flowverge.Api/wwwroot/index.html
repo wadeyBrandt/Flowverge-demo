@@ -163,6 +163,130 @@
             width: 100%; background: var(--bg-deep); border: 1px solid var(--border-subtle);
             color: #FFFFFF; font-family: inherit; font-size: 14px; padding: 9px 12px; border-radius: 8px;
         }
+
+                /* Executive Interactive Process & Bottleneck Flow Diagram */
+        .process-map-card {
+            background: linear-gradient(180deg, rgba(16, 45, 63, 0.92), rgba(11, 34, 48, 0.96));
+            border: 1px solid var(--border-strong);
+            border-radius: 16px;
+            padding: 20px 22px;
+            margin-bottom: 24px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+        }
+        .process-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+        .bottleneck-alert {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(249, 115, 22, 0.16);
+            border: 1px solid rgba(249, 115, 22, 0.45);
+            color: #FDBA74;
+            font-size: 12.5px;
+            font-weight: 700;
+            padding: 6px 12px;
+            border-radius: 999px;
+        }
+        .bottleneck-alert.healthy {
+            background: rgba(34, 197, 94, 0.15);
+            border-color: rgba(34, 197, 94, 0.4);
+            color: #86EFAC;
+        }
+        .flow-diagram-track {
+            display: grid;
+            grid-template-columns: 1fr 34px 1fr 34px 1fr 34px 1fr 34px 1fr;
+            align-items: center;
+            gap: 6px;
+        }
+        @media (max-width: 1100px) {
+            .flow-diagram-track {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+            .flow-connector {
+                transform: rotate(90deg);
+                margin: 0 auto;
+            }
+        }
+        .flow-node {
+            background: var(--bg-surface);
+            border: 1.5px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 14px;
+            cursor: pointer;
+            transition: 0.18s ease;
+            position: relative;
+        }
+        .flow-node:hover {
+            border-color: var(--sky);
+            transform: translateY(-2px);
+        }
+        .flow-node.node-selected {
+            border-color: var(--sky);
+            box-shadow: 0 0 0 3px rgba(41, 152, 229, 0.22);
+        }
+        .flow-node.node-bottleneck {
+            border-color: var(--coral);
+            background: linear-gradient(180deg, rgba(249, 115, 22, 0.14), var(--bg-surface));
+        }
+        .flow-node.node-warning {
+            border-color: var(--amber);
+        }
+        .flow-node-step {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--sky);
+            margin-bottom: 4px;
+        }
+        .flow-node-title {
+            font-size: 13.5px;
+            font-weight: 800;
+            color: #FFFFFF;
+            margin-bottom: 8px;
+        }
+        .flow-node-metrics {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 6px;
+        }
+        .flow-node-count {
+            font-size: 24px;
+            font-weight: 800;
+            line-height: 1;
+        }
+        .flow-node-status {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--ink-secondary);
+        }
+        .flow-connector {
+            display: grid;
+            place-items: center;
+            color: var(--sky);
+            opacity: 0.85;
+        }
+        .stage-inspector {
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border-subtle);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-size: 13px;
+            color: var(--ink-secondary);
+        }
+
     </style>
 </head>
 <body>
@@ -209,6 +333,24 @@
                 <strong>Diagnostic Baseline:</strong> <span id="frictionSnapshotText">Loading snapshot...</span>
             </div>
         </div>
+
+                <!-- Interactive Executive Process & Bottleneck Flow Diagram -->
+        <section id="executiveProcessMap" class="process-map-card">
+            <div class="process-header">
+                <div>
+                    <div class="eyebrow" style="margin-bottom: 2px;">End-to-End Operational Flow · Click Any Node to Inspect</div>
+                    <h2 style="margin: 0; font-size: 17px; font-weight: 800;">Live Campaign &amp; Approval Pipeline</h2>
+                </div>
+                <div id="bottleneckSummaryPill" class="bottleneck-alert healthy">Analyzing workflow health...</div>
+            </div>
+
+            <div class="flow-diagram-track" id="flowDiagramTrack"></div>
+
+            <div class="stage-inspector" id="stageInspectorBar">
+                <span>Click any stage node above to inspect active deliverables or highlight bottlenecks.</span>
+            </div>
+        </section>
+
 
         <section class="kpi-grid">
             <div class="kpi-card">
@@ -448,6 +590,8 @@
             const assessTab = document.getElementById('tab-assessment');
             const kpiGrid = document.querySelector('.kpi-grid');
             const activityTab = document.getElementById('tab-activity');
+            const processMap = document.getElementById('executiveProcessMap');
+            //const activityTab = document.getElementById('tab-activity');
 
             if (currentRole === 'Supplier') {
                 // External suppliers only see Supplier Deliverables + Brand Guardrails (no internal board or new requests)
@@ -456,6 +600,7 @@
                 if (assessTab) assessTab.style.display = 'none';
                 if (kpiGrid) kpiGrid.style.display = 'none';
                 if (activityTab) kpiGrid.style.display = 'none';
+                if (processMap) processMap.style.display = currentRole === 'Supplier' ? 'none' : 'block';
                 if (suppliersTab) switchView('suppliers', suppliersTab);
             } else {
                 if (newReqBtn) newReqBtn.style.display = currentRole === 'Executive' ? 'none' : 'inline-block';
@@ -635,6 +780,7 @@
             document.getElementById('kpiHours').textContent = `${s.hoursSavedWeekly}h`;
 
             renderBoard(dashboardState.items);
+            renderProcessFlowDiagram(dashboardState.items);
             renderSuppliers(dashboardState.items);
             renderBrandAssets(dashboardState.assets);
             renderActivityLogs(dashboardState.logs);
@@ -651,6 +797,104 @@
                     `<div style="font-size: 12.5px; color: var(--ink-secondary); padding: 12px 4px;">No items in this stage.</div>`;
             });
         }
+
+                let selectedFlowStage = null;
+
+        function renderProcessFlowDiagram(items) {
+            const track = document.getElementById('flowDiagramTrack');
+            const alertPill = document.getElementById('bottleneckSummaryPill');
+            if (!track) return;
+
+            const stages = [
+                { key: 'Intake', step: 'Stage 01', label: 'Getting Started', sla: 'Target: < 24h' },
+                { key: 'Approval', step: 'Stage 02', label: 'Brand Approval', sla: 'Target: < 48h' },
+                { key: 'Production', step: 'Stage 03', label: 'Keeping Moving', sla: 'Active Build' },
+                { key: 'SupplierDelivery', step: 'Stage 04', label: 'Suppliers & Delivery', sla: 'Vendor Handoff' },
+                { key: 'Completed', step: 'Stage 05', label: 'Launched / Delivered', sla: 'Completed' }
+            ];
+
+            let worstBottleneck = null;
+
+            const nodesHtml = stages.map((st, idx) => {
+                const stageItems = items.filter(i => i.stage === st.key);
+                const atRiskCount = stageItems.filter(i => i.healthStatus === 'AtRisk').length;
+                const needsApprovalCount = stageItems.filter(i => i.healthStatus === 'NeedsApproval').length;
+
+                let nodeClass = 'flow-node';
+                let statusText = st.sla;
+
+                if (st.key !== 'Completed' && atRiskCount > 0) {
+                    nodeClass += ' node-bottleneck';
+                    statusText = `${atRiskCount} At Risk`;
+                    worstBottleneck = { label: st.label, reason: `${atRiskCount} item(s) flagged At Risk` };
+                } else if (st.key === 'Approval' && needsApprovalCount > 0) {
+                    nodeClass += ' node-warning';
+                    statusText = `${needsApprovalCount} Awaiting Sign-Off`;
+                    if (!worstBottleneck) {
+                        worstBottleneck = { label: st.label, reason: `${needsApprovalCount} item(s) waiting on Brand Lead` };
+                    }
+                } else if (st.key === 'Completed') {
+                    statusText = `${stageItems.length} Delivered`;
+                }
+
+                if (selectedFlowStage === st.key) {
+                    nodeClass += ' node-selected';
+                }
+
+                const arrowSvg = idx < stages.length - 1
+                    ? `<div class="flow-connector" aria-hidden="true">
+                        <svg width="28" height="20" viewBox="0 0 28 20" fill="none">
+                            <path d="M2 10H24M24 10L17 4M24 10L17 16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                       </div>`
+                    : '';
+
+                return `
+                    <div class="${nodeClass}" onclick="inspectFlowStage('${st.key}', '${st.label}')">
+                        <div class="flow-node-step">${st.step}</div>
+                        <div class="flow-node-title">${st.label}</div>
+                        <div class="flow-node-metrics">
+                            <span class="flow-node-count" style="color: ${st.key === 'Completed' ? 'var(--green)' : '#FFFFFF'};">${stageItems.length}</span>
+                            <span class="flow-node-status">${statusText}</span>
+                        </div>
+                    </div>${arrowSvg}`;
+            }).join('');
+
+            track.innerHTML = nodesHtml;
+
+            if (alertPill) {
+                if (worstBottleneck) {
+                    alertPill.className = 'bottleneck-alert';
+                    alertPill.textContent = `⚠ Bottleneck Detected: ${worstBottleneck.label} (${worstBottleneck.reason})`;
+                } else {
+                    alertPill.className = 'bottleneck-alert healthy';
+                    alertPill.textContent = '✓ Flow Healthy · Zero Stage Bottlenecks';
+                }
+            }
+        }
+
+        function inspectFlowStage(stageKey, stageLabel) {
+            selectedFlowStage = selectedFlowStage === stageKey ? null : stageKey;
+            if (dashboardState) renderProcessFlowDiagram(dashboardState.items);
+
+            const inspector = document.getElementById('stageInspectorBar');
+            if (!inspector || !dashboardState) return;
+
+            if (!selectedFlowStage) {
+                inspector.innerHTML = `<span>Click any stage node above to inspect active deliverables or highlight bottlenecks.</span>`;
+                return;
+            }
+
+            const matching = dashboardState.items.filter(i => i.stage === stageKey);
+            const listSummary = matching.length > 0
+                ? matching.map(m => `<strong style="color:#FFFFFF;">${m.referenceCode}</strong> (${m.title})`).join(' · ')
+                : 'No deliverables currently in this stage.';
+
+            inspector.innerHTML = `
+                <div><strong style="color:var(--sky);">${stageLabel} (${matching.length}):</strong> ${listSummary}</div>
+                <button type="button" class="btn-ghost" style="padding:4px 10px; font-size:11.5px;" onclick="inspectFlowStage('${stageKey}', '${stageLabel}')">Clear Filter</button>`;
+        }
+
 
         function buildCardHtml(item) {
             const due = new Date(item.dueDate).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' });
