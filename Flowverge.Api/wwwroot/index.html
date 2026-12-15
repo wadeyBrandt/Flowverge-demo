@@ -633,6 +633,14 @@
             border: 1px solid rgba(38, 180, 215, 0.6) !important;
             color: #7DD3FC !important;
         }
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
 
 
     </style>
@@ -1460,8 +1468,10 @@
 
         function renderSuppliers(items) {
             const vendorItems = items.filter(i => i.supplierName && !i.supplierName.toLowerCase().includes('internal'));
-            document.getElementById('supplierGrid').innerHTML = vendorItems.map(v => {
-                const isDelivered = v.stage === 'Completed' || v.supplierDeliverableStatus === 'Delivered';
+            const activeItems = vendorItems.filter(v => v.stage !== 'Completed' && v.supplierDeliverableStatus !== 'Delivered');
+            const completedItems = vendorItems.filter(v => v.stage === 'Completed' || v.supplierDeliverableStatus === 'Delivered');
+
+            const buildSupplierCard = (v, isDelivered) => {
                 const badgeClass = isDelivered
                     ? 'health-Delivered'
                     : (v.supplierDeliverableStatus === 'Dispatched' || v.supplierDeliverableStatus === 'In Proofing')
@@ -1478,7 +1488,7 @@
                     : '';
 
                 return `
-                    <div class="work-card">
+                    <div class="work-card" style="${isDelivered ? 'opacity: 0.85;' : ''}">
                         <div class="card-top">
                             <span class="ref-tag">${v.supplierName}</span>
                             <span class="health-badge ${badgeClass}">${v.supplierDeliverableStatus}</span>
@@ -1491,8 +1501,25 @@
                         </div>
                         ${vendorControls}
                     </div>`;
-            }).join('') || `<div style="color: var(--ink-secondary); font-size: 13.5px;">No external supplier deliverables active for this workspace.</div>`;
+            };
+
+            const grid = document.getElementById('supplierGrid');
+            if (vendorItems.length === 0) {
+                grid.innerHTML = `<div style="color: var(--ink-secondary); font-size: 13.5px;">No external supplier deliverables active for this workspace.</div>`;
+                return;
+            }
+
+            let html = activeItems.map(v => buildSupplierCard(v, false)).join('');
+            if (completedItems.length > 0) {
+                html += `
+                    <div style="grid-column: 1 / -1; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-subtle);">
+                        <div class="eyebrow" style="margin-bottom: 10px;">Completed &amp; Delivered (${completedItems.length})</div>
+                    </div>
+                    ${completedItems.map(v => buildSupplierCard(v, true)).join('')}`;
+            }
+            grid.innerHTML = html;
         }
+
 
 
         function renderBrandAssets(assets) {
