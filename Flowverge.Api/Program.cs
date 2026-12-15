@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 using Flowverge.Api.Data;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -25,6 +27,15 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<FlowvergeDbContext>();
     db.Database.EnsureCreated();
+    try
+    {
+        var creator = db.GetService<IRelationalDatabaseCreator>();
+        creator.CreateTables();
+    }
+    catch
+    {
+        // Tables already exist
+    }
 }
 
 app.UseDefaultFiles();
