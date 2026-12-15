@@ -407,6 +407,38 @@
             box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
         }
 
+                /* Stacked Stage Spacing & Overflow Dropdown */
+        #view-board.stage-flow {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+        .stage-extra-list {
+            display: none;
+            margin-top: 12px;
+        }
+        .stage-extra-list.open {
+            display: block;
+        }
+        .stage-dropdown-btn {
+            width: 100%;
+            background: var(--bg-elevated);
+            border: 1px dashed var(--border-strong);
+            color: var(--sky);
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 700;
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 4px;
+            transition: 0.15s ease;
+        }
+        .stage-dropdown-btn:hover {
+            background: rgba(41, 152, 229, 0.14);
+        }
+
+
     </style>
 </head>
 <body>
@@ -933,7 +965,7 @@
             }
             if (wsSelect) {
                 wsSelect.value = String(u.workspaceId);
-                wsSelect.disabled = true;
+                wsSelect.disabled = (u.role !== 'SiteAdmin');
                 wsSelect.style.opacity = '0.85';
                 wsSelect.title = `Organization locked to ${u.email}`;
             }
@@ -1012,9 +1044,36 @@
                 const list = items.filter(i => i.stage === st);
                 document.getElementById(`count-${st}`).textContent = list.length;
                 const container = document.getElementById(`col-${st}`);
-                container.innerHTML = list.map(item => buildCardHtml(item)).join('') ||
-                    `<div style="font-size: 12.5px; color: var(--ink-secondary); padding: 12px 4px;">No items in this stage.</div>`;
+
+                if (list.length === 0) {
+                    container.innerHTML = `<div style="font-size: 12.5px; color: var(--ink-secondary); padding: 6px 4px;">No items in this stage.</div>`;
+                    return;
+                }
+
+                const firstCard = buildCardHtml(list[0]);
+                if (list.length === 1) {
+                    container.innerHTML = firstCard;
+                    return;
+                }
+
+                const extraCards = list.slice(1).map(item => buildCardHtml(item)).join('');
+                const extraCount = list.length - 1;
+                container.innerHTML = `
+                    ${firstCard}
+                    <div id="extra-${st}" class="stage-extra-list">${extraCards}</div>
+                    <button type="button" class="stage-dropdown-btn" onclick="toggleStageDropdown('${st}', ${extraCount}, this)">
+                        Show ${extraCount} more deliverable${extraCount > 1 ? 's' : ''} ▾
+                    </button>`;
             });
+        }
+
+        function toggleStageDropdown(stageKey, extraCount, btn) {
+            const extraBox = document.getElementById(`extra-${stageKey}`);
+            if (!extraBox) return;
+            const isOpen = extraBox.classList.toggle('open');
+            btn.textContent = isOpen
+                ? `Hide extra deliverable${extraCount > 1 ? 's' : ''} ▴`
+                : `Show ${extraCount} more deliverable${extraCount > 1 ? 's' : ''} ▾`;
         }
 
                 let selectedFlowStage = null;
