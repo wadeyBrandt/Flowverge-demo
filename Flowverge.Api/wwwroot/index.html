@@ -374,10 +374,87 @@
             }
         }
 
+                /* Single-Row Desktop Topbar Fix */
+        .topbar {
+            padding: 11px 20px;
+            gap: 10px;
+            flex-wrap: nowrap;
+        }
+        .nav-tab {
+            padding: 7px 11px;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+        @media (max-width: 1180px) {
+            .topbar { flex-wrap: wrap; }
+        }
+
+        /* Full-Screen SaaS Login Gate */
+        .auth-gate {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 16px;
+        }
+        .auth-gate-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-strong);
+            border-radius: 18px;
+            width: 100%;
+            max-width: 470px;
+            padding: 30px 28px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+        }
 
     </style>
 </head>
 <body>
+        <!-- Full-Screen SaaS Login Screen -->
+    <div id="authGateScreen" class="auth-gate">
+        <div class="auth-gate-card">
+            <div style="display: flex; align-items: center; gap: 11px; margin-bottom: 18px;">
+                <div class="brand-mark">F</div>
+                <div>
+                    <div class="brand-name" style="font-size: 20px;">Flowverge</div>
+                    <div style="font-size: 12px; color: var(--ink-secondary);">Brand &amp; Marketing Operations Cloud</div>
+                </div>
+            </div>
+
+            <div class="eyebrow">Multi-Tenant Workspace Sign-In</div>
+            <h1 style="margin: 0 0 6px; font-size: 22px; font-weight: 800;">Sign in to your organization</h1>
+            <p style="font-size: 13.5px; color: var(--ink-secondary); margin: 0 0 18px;">
+                Your credentials automatically load your company workspace, brand guardrails, and role permissions.
+            </p>
+
+            <div class="field">
+                <label>Work Email</label>
+                <input type="email" id="gateEmail" placeholder="admin@flowverge.co">
+            </div>
+            <div class="field">
+                <label>Password</label>
+                <input type="password" id="gatePassword" placeholder="••••••••••••">
+            </div>
+            <div id="gateErrorMsg" style="display: none; color: #FCA5A5; font-size: 12.5px; margin-bottom: 12px;"></div>
+
+            <button type="button" class="btn-primary" style="width: 100%; padding: 11px; font-size: 14px;" onclick="submitGateLogin()">
+                Sign In to Workspace →
+            </button>
+
+            <div style="border-top: 1px solid var(--border-subtle); margin-top: 18px; padding-top: 14px;">
+                <div style="font-size: 11px; font-weight: 800; letter-spacing: 0.05em; color: var(--ink-secondary); margin-bottom: 8px;">
+                    DEMO ACCOUNTS (AUTOFILL · PASSWORD: Flowverge123!)
+                </div>
+                <div id="gateDemoPills" style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px;"></div>
+                <button type="button" class="btn-ghost" style="width: 100%; font-size: 12.5px;" onclick="enterSandboxMode()">
+                    Continue in Unlocked Demo Sandbox →
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="appShell" style="display: none;">
+
     <header class="topbar">
         <div class="brand-lockup">
         <div class="brand-mark">F</div>
@@ -401,6 +478,7 @@
             <button type="button" class="nav-tab" onclick="switchView('brand', this)">Brand Guardrails</button>
             <button type="button" class="nav-tab" id="tab-assessment" onclick="switchView('assessment', this)">Diagnostic Assessment</button>
             <button type="button" class="nav-tab" id="tab-activity" onclick="switchView('activity', this)">Activity Log</button>
+            <button type="button" class="nav-tab" id="tab-admin" style="display: none;" onclick="switchView('admin', this)">Site Admin</button>
         </div>
         <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
         <button type="button" id="authStatusBtn" class="btn-ghost" style="border-color: var(--border-strong); white-space: nowrap;" onclick="openLoginModal()">
@@ -582,6 +660,42 @@
                     <span>Click any stage node above to inspect active deliverables or highlight bottlenecks.</span>
                 </div>
             </div>
+        </section>
+
+                <!-- VIEW 7: Site Admin Console -->
+        <section id="view-admin" style="display: none;">
+            <div class="eyebrow">Platform Superuser · Multi-Tenant Control</div>
+            <h2 style="margin: 0 0 6px;">Site Admin — Organizations &amp; Users</h2>
+            <p style="color: var(--ink-secondary); margin: 0 0 18px; font-size: 14px;">
+                Provision new client workspaces and Brand Lead accounts directly in Supabase PostgreSQL.
+            </p>
+
+            <div class="work-card" style="max-width: 680px; border-color: var(--border-strong); margin-bottom: 20px;">
+                <h3 style="margin: 0 0 12px; font-size: 16px;">+ Provision New Client Organization</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                    <div class="field" style="margin: 0;">
+                        <label>Company / Brand Name</label>
+                        <input type="text" id="admCompany" placeholder="e.g., Kirstenbosch Botanical Goods">
+                    </div>
+                    <div class="field" style="margin: 0;">
+                        <label>Industry</label>
+                        <input type="text" id="admIndustry" value="Retail & Lifestyle">
+                    </div>
+                    <div class="field" style="margin: 0;">
+                        <label>Brand Lead Name</label>
+                        <input type="text" id="admLeadName" placeholder="e.g., Thabo Mbeki">
+                    </div>
+                    <div class="field" style="margin: 0;">
+                        <label>Brand Lead Login Email</label>
+                        <input type="email" id="admLeadEmail" placeholder="thabo@kirstenbosch.co.za">
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: flex-end; margin-top: 14px;">
+                    <button type="button" class="btn-primary" onclick="provisionNewTenant()">Create Organization &amp; User</button>
+                </div>
+            </div>
+
+            <div id="adminOrgList" class="asset-grid"></div>
         </section>
 
 
@@ -1252,6 +1366,95 @@
                     : `Custom SLA: Due ${dateStr}`;
             }
         }
+
+                async function initAuthGate() {
+            const res = await fetch('/api/v1/auth/demo-accounts');
+            if (res.ok) {
+                const accounts = await res.json();
+                const pills = accounts.map(a =>
+                    `<button type="button" class="btn-ghost" style="font-size: 11.5px; padding: 5px 9px;" onclick="autofillGate('${a.email}')">${a.email} (${a.roleLabel})</button>`
+                ).join('');
+                const gatePills = document.getElementById('gateDemoPills');
+                if (gatePills) gatePills.innerHTML = pills;
+            }
+
+            const savedUser = localStorage.getItem('fv_user');
+            if (savedUser && authToken) {
+                document.getElementById('authGateScreen').style.display = 'none';
+                document.getElementById('appShell').style.display = 'block';
+                await applyAuthenticatedUser(JSON.parse(savedUser));
+            }
+        }
+
+        function autofillGate(email) {
+            document.getElementById('gateEmail').value = email;
+            document.getElementById('gatePassword').value = 'Flowverge123!';
+        }
+
+        async function submitGateLogin() {
+            const email = document.getElementById('gateEmail').value.trim();
+            const password = document.getElementById('gatePassword').value;
+            const errEl = document.getElementById('gateErrorMsg');
+
+            const res = await fetch('/api/v1/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({ message: 'Invalid credentials.' }));
+                errEl.textContent = err.message || 'Invalid email or password.';
+                errEl.style.display = 'block';
+                return;
+            }
+
+            const data = await res.json();
+            authToken = data.token;
+            localStorage.setItem('fv_token', data.token);
+            localStorage.setItem('fv_user', JSON.stringify(data.user));
+            document.getElementById('authGateScreen').style.display = 'none';
+            document.getElementById('appShell').style.display = 'block';
+            await applyAuthenticatedUser(data.user);
+        }
+
+        async function enterSandboxMode() {
+            document.getElementById('authGateScreen').style.display = 'none';
+            document.getElementById('appShell').style.display = 'block';
+            await logoutToSandbox();
+        }
+
+        function returnToLoginScreen() {
+            authToken = null;
+            loggedInUser = null;
+            localStorage.removeItem('fv_token');
+            localStorage.removeItem('fv_user');
+            document.getElementById('appShell').style.display = 'none';
+            document.getElementById('authGateScreen').style.display = 'flex';
+        }
+
+        async function provisionNewTenant() {
+            const companyName = document.getElementById('admCompany').value.trim();
+            if (!companyName) return alert('Please enter a company name.');
+            const res = await fetch('/api/v1/workflow/admin/workspaces', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    companyName,
+                    industry: document.getElementById('admIndustry').value,
+                    adminName: document.getElementById('admLeadName').value,
+                    adminEmail: document.getElementById('admLeadEmail').value
+                })
+            });
+            if (res.ok) {
+                document.getElementById('admCompany').value = '';
+                document.getElementById('admLeadName').value = '';
+                document.getElementById('admLeadEmail').value = '';
+                await loadDashboard();
+                alert(`Organization '${companyName}' created in Supabase!`);
+            }
+        }
+
 
 
         loadDashboard();

@@ -250,6 +250,51 @@ namespace Flowverge.Api.Controllers
             await _db.SaveChangesAsync();
             return Ok(ws);
         }
+
+        public record CreateWorkspaceAdminDto(string CompanyName, string Industry, string AdminName, string AdminEmail);
+
+        [HttpPost("admin/workspaces")]
+        public async Task<IActionResult> CreateWorkspaceAdmin([FromBody] CreateWorkspaceAdminDto dto)
+        {
+            if (string.IsNullOrWhiteSpace(dto.CompanyName))
+                return BadRequest(new { message = "Company name is required." });
+
+            var ws = new Workspace
+            {
+                CompanyName = dto.CompanyName.Trim(),
+                Industry = string.IsNullOrWhiteSpace(dto.Industry) ? "Brand & Marketing" : dto.Industry.Trim(),
+                FrictionSnapshot = "New workspace provisioned by Site Admin"
+            };
+            _db.Workspaces.Add(ws);
+            await _db.SaveChangesAsync();
+
+            _db.BrandAssets.Add(new BrandAsset
+            {
+                WorkspaceId = ws.Id,
+                Name = $"{ws.CompanyName} Core Brand Kit",
+                Category = "Visual Identity",
+                Version = "v1.0",
+                HexOrSpec = "Approved logos, typography & campaign safe-zones",
+                UpdatedAt = DateTime.UtcNow
+            });
+
+            if (!string.IsNullOrWhiteSpace(dto.AdminEmail))
+            {
+                _db.Users.Add(new AppUser
+                {
+                    WorkspaceId = ws.Id,
+                    FullName = string.IsNullOrWhiteSpace(dto.AdminName) ? "Brand Lead" : dto.AdminName.Trim(),
+                    Email = dto.AdminEmail.Trim().ToLower(),
+                    PasswordHash = "2c7b1e7b8d4a0f6c9a5e3b1d7f2c4a8e6b0d9f1a3c5e7b9d1f3a5c7e9b1d3f5a",
+                    Role = "BrandLead",
+                    RoleLabel = "Brand Lead"
+                });
+            }
+
+            await _db.SaveChangesAsync();
+            return Ok(ws);
+        }
+
     }
 }
 
