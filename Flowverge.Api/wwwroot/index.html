@@ -1180,17 +1180,17 @@
             localStorage.removeItem('fv_user');
 
             const wsSelect = document.getElementById('workspaceSwitcher');
-            const roleSelect = document.getElementById('roleSwitcher');
+            const staticBadge = document.getElementById('staticOrgBadge');
             const authBtn = document.getElementById('authStatusBtn');
 
-            if (wsSelect) { wsSelect.disabled = false; wsSelect.style.opacity = '1'; wsSelect.title = ''; }
+            if (wsSelect) { wsSelect.style.display = 'inline-block'; wsSelect.disabled = false; wsSelect.style.opacity = '1'; wsSelect.title = ''; }
             if (staticBadge) { staticBadge.style.display = 'none'; }
-            if (roleSelect) { roleSelect.style.display = 'inline-block'; roleSelect.disabled = false; roleSelect.style.opacity = '1'; }
             if (authBtn) { authBtn.textContent = 'Sign In / Switch User'; authBtn.title = ''; }
 
             closeLoginModal();
             await loadDashboard();
         }
+
 
 
 
