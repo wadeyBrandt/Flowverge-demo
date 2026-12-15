@@ -493,8 +493,8 @@
             if (!email || !DEMO_USERS[email]) {
                 loggedInUser = null;
                 if (wsSelect) { wsSelect.disabled = false; wsSelect.style.opacity = '1'; wsSelect.title = ''; }
-                if (roleSelect) { roleSelect.disabled = false; roleSelect.style.opacity = '1'; roleSelect.title = ''; }
-                if (authBtn) authBtn.textContent = 'Sign In / Switch User';
+                if (roleSelect) { roleSelect.style.display = 'inline-block'; roleSelect.disabled = false; roleSelect.style.opacity = '1'; }
+                if (authBtn) { authBtn.textContent = 'Sign In / Switch User'; authBtn.title = ''; }
                 closeLoginModal();
                 await loadDashboard();
                 return;
@@ -507,24 +507,22 @@
 
             if (roleSelect) {
                 roleSelect.value = u.role;
-                roleSelect.disabled = true;
-                roleSelect.style.opacity = '0.78';
-                roleSelect.title = `Role locked to ${u.roleLabel} for ${email}`;
+                roleSelect.style.display = 'none';
             }
             if (wsSelect) {
                 wsSelect.disabled = true;
-                wsSelect.style.opacity = '0.78';
-                wsSelect.title = `Workspace locked to ${email}'s organization`;
+                wsSelect.style.opacity = '0.85';
+                wsSelect.title = `Organization locked to ${email}`;
             }
             if (authBtn) {
-                authBtn.textContent = `${u.name} · Switch`;
-                authBtn.title = `Signed in as ${email} (${u.roleLabel})`;
-
+                authBtn.textContent = `${u.name} (${u.roleLabel}) · Switch`;
+                authBtn.title = `Signed in as ${email}`;
             }
 
             closeLoginModal();
             await loadDashboard();
         }
+
 
 
 
@@ -536,16 +534,18 @@
         }
 
         async function loadDashboard() {
+            
             const res = await fetch(`/api/v1/workflow/dashboard?workspaceId=${currentWorkspaceId}`);
             dashboardState = await res.json();
 
             const switcher = document.getElementById('workspaceSwitcher');
             if (switcher && dashboardState.workspaces) {
                 switcher.innerHTML = dashboardState.workspaces.map(w =>
-                    `<option value="${w.id}" ${w.id === dashboardState.workspace.id ? 'selected' : ''}>${w.companyName} · ${w.industry}</option>`
+                    `<option value="${w.id}" ${w.id === dashboardState.workspace.id ? 'selected' : ''}>Org: ${w.companyName}</option>`
                 ).join('');
                 currentWorkspaceId = dashboardState.workspace.id;
             }
+
 
             document.getElementById('frictionSnapshotText').textContent =
                 dashboardState.workspace.frictionSnapshot;
