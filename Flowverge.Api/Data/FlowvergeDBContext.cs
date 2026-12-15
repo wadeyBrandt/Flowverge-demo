@@ -14,20 +14,23 @@ namespace Flowverge.Api.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            modelBuilder.Entity<Workspace>().HasData(new Workspace
-            {
-                Id = 1,
-                CompanyName = "Veld & Coast Outdoors",
-                Industry = "Retail & E-Commerce",
-                FrictionSnapshot = "3 of 5 areas flagged: Getting work started, Keeping work moving, Managing suppliers"
-            },
-            new Workspace
-            {
-                Id = 2,
-                CompanyName = "Table Bay Roasters",
-                Industry = "Food, Beverage & Hospitality",
-                FrictionSnapshot = "2 of 5 areas flagged: Getting work approved, Keeping brand materials consistent"
-            }
+            var seedNow = new DateTime(2026, 12, 15, 10, 0, 0, DateTimeKind.Utc);
+
+            modelBuilder.Entity<Workspace>().HasData(
+                new Workspace
+                {
+                    Id = 1,
+                    CompanyName = "Veld & Coast Outdoors",
+                    Industry = "Retail & E-Commerce",
+                    FrictionSnapshot = "3 of 5 areas flagged: Getting work started, Keeping work moving, Managing suppliers"
+                },
+                new Workspace
+                {
+                    Id = 2,
+                    CompanyName = "Table Bay Roasters",
+                    Industry = "Food, Beverage & Hospitality",
+                    FrictionSnapshot = "2 of 5 areas flagged: Getting work approved, Keeping brand materials consistent"
+                }
             );
 
             modelBuilder.Entity<WorkItem>().HasData(
@@ -47,7 +50,8 @@ namespace Flowverge.Api.Data
                     ApprovalNotes = "Typography and Navy/Sky palette verified against 2026 Brand Guide.",
                     SupplierName = "Studio Karoo Creative",
                     SupplierDeliverableStatus = "In Proofing",
-                    DueDate = DateTime.UtcNow.AddDays(3)
+                    DueDate = new DateTime(2026, 12, 18, 12, 0, 0, DateTimeKind.Utc),
+                    CreatedAt = seedNow
                 },
                 new WorkItem
                 {
@@ -65,7 +69,8 @@ namespace Flowverge.Api.Data
                     ApprovalNotes = "Approved for print run.",
                     SupplierName = "CapePrint & Display",
                     SupplierDeliverableStatus = "Awaiting Print Proof",
-                    DueDate = DateTime.UtcNow.AddDays(1)
+                    DueDate = new DateTime(2026, 12, 16, 12, 0, 0, DateTimeKind.Utc),
+                    CreatedAt = seedNow
                 },
                 new WorkItem
                 {
@@ -82,7 +87,8 @@ namespace Flowverge.Api.Data
                     BrandChecklistPassed = false,
                     SupplierName = "Internal Design Team",
                     SupplierDeliverableStatus = "Not Required",
-                    DueDate = DateTime.UtcNow.AddDays(7)
+                    DueDate = new DateTime(2026, 12, 22, 12, 0, 0, DateTimeKind.Utc),
+                    CreatedAt = seedNow
                 },
                 new WorkItem
                 {
@@ -99,7 +105,8 @@ namespace Flowverge.Api.Data
                     BrandChecklistPassed = false,
                     SupplierName = "PackCraft Southern Africa",
                     SupplierDeliverableStatus = "Awaiting Quote",
-                    DueDate = DateTime.UtcNow.AddDays(12)
+                    DueDate = new DateTime(2026, 12, 27, 12, 0, 0, DateTimeKind.Utc),
+                    CreatedAt = seedNow
                 },
                 new WorkItem
                 {
@@ -116,7 +123,8 @@ namespace Flowverge.Api.Data
                     BrandChecklistPassed = true,
                     SupplierName = "CapeFlex Packaging",
                     SupplierDeliverableStatus = "Print Proof Ready",
-                    DueDate = DateTime.UtcNow.AddDays(2)
+                    DueDate = new DateTime(2026, 12, 17, 12, 0, 0, DateTimeKind.Utc),
+                    CreatedAt = seedNow
                 },
                 new WorkItem
                 {
@@ -133,17 +141,18 @@ namespace Flowverge.Api.Data
                     BrandChecklistPassed = true,
                     SupplierName = "Internal Design Team",
                     SupplierDeliverableStatus = "Not Required",
-                    DueDate = DateTime.UtcNow.AddDays(6)
+                    DueDate = new DateTime(2026, 12, 21, 12, 0, 0, DateTimeKind.Utc),
+                    CreatedAt = seedNow
                 }
             );
 
             modelBuilder.Entity<BrandAsset>().HasData(
-                new BrandAsset { Id = 1, WorkspaceId = 1, Name = "Primary Logo Lockup (SVG + Transparent PNG)", Category = "Logo Pack", Version = "v2.4", HexOrSpec = "Min clearspace 24px · Dark & Light variants" },
-                new BrandAsset { Id = 2, WorkspaceId = 1, Name = "Core Brand Color Tokens", Category = "Visual Identity", Version = "v2.4", HexOrSpec = "Deep Navy #0B2230 · Sky Accent #2998E5 · Crisp White #FFFFFF" },
-                new BrandAsset { Id = 3, WorkspaceId = 1, Name = "Social & Paid Media Safe-Zone Templates", Category = "Campaign Template", Version = "v1.8", HexOrSpec = "1080x1080, 1080x1350, 1080x1920 Figma + Canva" },
-                new BrandAsset { Id = 4, WorkspaceId = 1, Name = "Print & Packaging Bleed Spec Sheet", Category = "Print Standards", Version = "v1.2", HexOrSpec = "CMYK · 300 DPI · 5mm bleed + crop marks" },
-                new BrandAsset { Id = 5, WorkspaceId = 2, Name = "Roastery Crest & Bean Mark", Category = "Logo Pack", Version = "v3.1", HexOrSpec = "Espresso Charcoal #1C1917 · Copper Foil #B45309" },
-                new BrandAsset { Id = 6, WorkspaceId = 2, Name = "250g & 1kg Packaging Die-Lines", Category = "Print Standards", Version = "v2.0", HexOrSpec = "300 DPI CMYK · Food-safe matte laminate" }
+                new BrandAsset { Id = 1, WorkspaceId = 1, Name = "Primary Logo Lockup (SVG + Transparent PNG)", Category = "Logo Pack", Version = "v2.4", HexOrSpec = "Min clearspace 24px · Dark & Light variants", UpdatedAt = seedNow },
+                new BrandAsset { Id = 2, WorkspaceId = 1, Name = "Core Brand Color Tokens", Category = "Visual Identity", Version = "v2.4", HexOrSpec = "Deep Navy #0B2230 · Sky Accent #2998E5 · Crisp White #FFFFFF", UpdatedAt = seedNow },
+                new BrandAsset { Id = 3, WorkspaceId = 1, Name = "Social & Paid Media Safe-Zone Templates", Category = "Campaign Template", Version = "v1.8", HexOrSpec = "1080x1080, 1080x1350, 1080x1920 Figma + Canva", UpdatedAt = seedNow },
+                new BrandAsset { Id = 4, WorkspaceId = 1, Name = "Print & Packaging Bleed Spec Sheet", Category = "Print Standards", Version = "v1.2", HexOrSpec = "CMYK · 300 DPI · 5mm bleed + crop marks", UpdatedAt = seedNow },
+                new BrandAsset { Id = 5, WorkspaceId = 2, Name = "Roastery Crest & Bean Mark", Category = "Logo Pack", Version = "v3.1", HexOrSpec = "Espresso Charcoal #1C1917 · Copper Foil #B45309", UpdatedAt = seedNow },
+                new BrandAsset { Id = 6, WorkspaceId = 2, Name = "250g & 1kg Packaging Die-Lines", Category = "Print Standards", Version = "v2.0", HexOrSpec = "300 DPI CMYK · Food-safe matte laminate", UpdatedAt = seedNow }
             );
         }
     }
