@@ -187,7 +187,13 @@
             <button type="button" class="nav-tab" onclick="switchView('brand', this)">Brand Guardrails</button>
             <button type="button" class="nav-tab" id="tab-assessment" onclick="switchView('assessment', this)">Diagnostic Assessment</button>
         </div>
-        <button type="button" class="btn-primary" onclick="openIntakeModal()">+ New Work Request</button>
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <button type="button" id="authStatusBtn" class="btn-ghost" style="border-color: var(--border-strong);" onclick="openLoginModal()">
+                Sign In / Switch User
+            </button>
+            <button type="button" class="btn-primary" onclick="openIntakeModal()">+ New Work Request</button>
+        </div>
+
     </header>
 
     <main class="container">
@@ -371,6 +377,61 @@
         </div>
     </div>
 
+        <!-- Simulated Tenant Login / Switch User Modal -->
+    <div id="loginModal" class="modal-backdrop">
+        <div class="modal-card" style="max-width: 480px;">
+            <div class="eyebrow">Multi-Tenant Access Control</div>
+            <h2 style="margin: 0 0 6px;">Sign In to Flowverge</h2>
+            <p style="font-size: 13px; color: var(--ink-secondary); margin: 0 0 16px;">
+                Select a user account below to simulate how production login automatically locks each user to their company tenant and role.
+            </p>
+
+            <div style="display: flex; flex-direction: column; gap: 9px; margin-bottom: 16px;">
+                <button type="button" class="work-card" style="text-align: left; cursor: pointer; margin: 0;" onclick="loginAsUser('naledi@veldcoast.co.za')">
+                    <div class="card-top" style="margin-bottom: 2px;">
+                        <span class="ref-tag">naledi@veldcoast.co.za</span>
+                        <span class="health-badge health-OnTrack">Brand Lead</span>
+                    </div>
+                    <div style="font-size: 13px; color: #FFFFFF; font-weight: 700;">Veld &amp; Coast Outdoors</div>
+                    <div style="font-size: 12px; color: var(--ink-secondary);">Locks tenant to Veld &amp; Coast · Unlocks brand approvals</div>
+                </button>
+
+                <button type="button" class="work-card" style="text-align: left; cursor: pointer; margin: 0;" onclick="loginAsUser('zanele@tablebayroasters.co.za')">
+                    <div class="card-top" style="margin-bottom: 2px;">
+                        <span class="ref-tag">zanele@tablebayroasters.co.za</span>
+                        <span class="health-badge health-OnTrack">Brand Lead</span>
+                    </div>
+                    <div style="font-size: 13px; color: #FFFFFF; font-weight: 700;">Table Bay Roasters</div>
+                    <div style="font-size: 12px; color: var(--ink-secondary);">Locks tenant to Table Bay Roasters · Isolates all data</div>
+                </button>
+
+                <button type="button" class="work-card" style="text-align: left; cursor: pointer; margin: 0;" onclick="loginAsUser('liam@veldcoast.co.za')">
+                    <div class="card-top" style="margin-bottom: 2px;">
+                        <span class="ref-tag">liam@veldcoast.co.za</span>
+                        <span class="health-badge health-NeedsApproval">Marketing Ops</span>
+                    </div>
+                    <div style="font-size: 13px; color: #FFFFFF; font-weight: 700;">Veld &amp; Coast Outdoors</div>
+                    <div style="font-size: 12px; color: var(--ink-secondary);">Locks tenant · Brand approval buttons locked to Brand Lead</div>
+                </button>
+
+                <button type="button" class="work-card" style="text-align: left; cursor: pointer; margin: 0;" onclick="loginAsUser('studio@capeprint.co.za')">
+                    <div class="card-top" style="margin-bottom: 2px;">
+                        <span class="ref-tag">studio@capeprint.co.za</span>
+                        <span class="health-badge health-AtRisk">External Supplier</span>
+                    </div>
+                    <div style="font-size: 13px; color: #FFFFFF; font-weight: 700;">Vendor Portal (Veld &amp; Coast)</div>
+                    <div style="font-size: 12px; color: var(--ink-secondary);">Hides internal KPIs &amp; Kanban board · Vendor deliverables only</div>
+                </button>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-subtle); padding-top: 14px;">
+                <button type="button" class="btn-ghost" onclick="loginAsUser(null)">Demo Sandbox (Unlocked)</button>
+                <button type="button" class="btn-ghost" onclick="closeLoginModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+
     <script>
 
         let currentRole = 'BrandLead';
@@ -409,6 +470,58 @@
                 }
             }
         }
+
+                const DEMO_USERS = {
+            'naledi@veldcoast.co.za': { name: 'Naledi Mokoena', workspaceId: 1, role: 'BrandLead', roleLabel: 'Brand Lead' },
+            'zanele@tablebayroasters.co.za': { name: 'Zanele Dlamini', workspaceId: 2, role: 'BrandLead', roleLabel: 'Brand Lead' },
+            'liam@veldcoast.co.za': { name: 'Liam van der Merwe', workspaceId: 1, role: 'MarketingOps', roleLabel: 'Marketing Ops' },
+            'studio@capeprint.co.za': { name: 'CapePrint Studio', workspaceId: 1, role: 'Supplier', roleLabel: 'External Supplier' }
+        };
+
+        let loggedInUser = null;
+
+        function openLoginModal() { document.getElementById('loginModal').style.display = 'grid'; }
+        function closeLoginModal() { document.getElementById('loginModal').style.display = 'none'; }
+
+        async function loginAsUser(email) {
+            const wsSelect = document.getElementById('workspaceSwitcher');
+            const roleSelect = document.getElementById('roleSwitcher');
+            const authBtn = document.getElementById('authStatusBtn');
+
+            if (!email || !DEMO_USERS[email]) {
+                loggedInUser = null;
+                if (wsSelect) { wsSelect.disabled = false; wsSelect.style.opacity = '1'; wsSelect.title = ''; }
+                if (roleSelect) { roleSelect.disabled = false; roleSelect.style.opacity = '1'; roleSelect.title = ''; }
+                if (authBtn) authBtn.textContent = 'Sign In / Switch User';
+                closeLoginModal();
+                await loadDashboard();
+                return;
+            }
+
+            const u = DEMO_USERS[email];
+            loggedInUser = { email, ...u };
+            currentWorkspaceId = u.workspaceId;
+            currentRole = u.role;
+
+            if (roleSelect) {
+                roleSelect.value = u.role;
+                roleSelect.disabled = true;
+                roleSelect.style.opacity = '0.78';
+                roleSelect.title = `Role locked to ${u.roleLabel} for ${email}`;
+            }
+            if (wsSelect) {
+                wsSelect.disabled = true;
+                wsSelect.style.opacity = '0.78';
+                wsSelect.title = `Workspace locked to ${email}'s organization`;
+            }
+            if (authBtn) {
+                authBtn.textContent = `${email} (${u.roleLabel}) · Switch`;
+            }
+
+            closeLoginModal();
+            await loadDashboard();
+        }
+
 
 
         let currentWorkspaceId = 1;
