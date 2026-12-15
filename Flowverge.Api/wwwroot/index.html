@@ -664,6 +664,9 @@
                 </svg>
                 <span class="fv-logo-word" style="font-size: 17.5px;">Flowverge</span>
             </div>
+            <span id="staticOrgBadge" class="workspace-pill" style="display: none; font-weight: 700; color: #FFFFFF; border-color: var(--border-strong);">
+                Veld &amp; Coast Outdoors
+            </span>
             <select id="workspaceSwitcher" class="workspace-pill" style="cursor: pointer; font-family: inherit; font-weight: 700; max-width: 220px; text-overflow: ellipsis;" onchange="switchWorkspace(this.value)">
                 <option value="1">Loading workspaces...</option>
             </select>
@@ -1142,9 +1145,9 @@
             closeLoginModal();
         }
 
-                async function applyAuthenticatedUser(u) {
+        async function applyAuthenticatedUser(u) {
             const wsSelect = document.getElementById('workspaceSwitcher');
-            const roleSelect = document.getElementById('roleSwitcher');
+            const staticBadge = document.getElementById('staticOrgBadge');
             const authBtn = document.getElementById('authStatusBtn');
 
             loggedInUser = u;
@@ -1152,15 +1155,14 @@
             currentRole = u.role;
             selectedFlowStage = null;
 
-            if (roleSelect) {
-                roleSelect.value = u.role;
-                roleSelect.style.display = 'none';
-            }
+            const isSiteAdmin = u.role === 'SiteAdmin';
             if (wsSelect) {
-                wsSelect.value = String(u.workspaceId);
-                wsSelect.disabled = (u.role !== 'SiteAdmin');
-                wsSelect.style.opacity = '0.85';
-                wsSelect.title = `Organization locked to ${u.email}`;
+                wsSelect.style.display = isSiteAdmin ? 'inline-block' : 'none';
+                wsSelect.disabled = false;
+                wsSelect.style.opacity = '1';
+            }
+            if (staticBadge) {
+                staticBadge.style.display = isSiteAdmin ? 'none' : 'inline-flex';
             }
             if (authBtn) {
                 authBtn.textContent = `${u.name} (${u.roleLabel}) · Switch`;
@@ -1169,6 +1171,7 @@
 
             await loadDashboard();
         }
+
 
         async function logoutToSandbox() {
             authToken = null;
@@ -1181,6 +1184,7 @@
             const authBtn = document.getElementById('authStatusBtn');
 
             if (wsSelect) { wsSelect.disabled = false; wsSelect.style.opacity = '1'; wsSelect.title = ''; }
+            if (staticBadge) { staticBadge.style.display = 'none'; }
             if (roleSelect) { roleSelect.style.display = 'inline-block'; roleSelect.disabled = false; roleSelect.style.opacity = '1'; }
             if (authBtn) { authBtn.textContent = 'Sign In / Switch User'; authBtn.title = ''; }
 
@@ -1197,7 +1201,7 @@
             await loadDashboard();
         }
 
-                async function loadDashboard() {
+        async function loadDashboard() {
             const res = await fetch(`/api/v1/workflow/dashboard?workspaceId=${currentWorkspaceId}`, {
                 cache: 'no-store'
             });
@@ -1210,6 +1214,13 @@
                 ).join('');
                 currentWorkspaceId = dashboardState.workspace.id;
             }
+
+                    // Inside loadDashboard(), right after populating switcher.innerHTML:
+            const staticBadge = document.getElementById('staticOrgBadge');
+            if (staticBadge && dashboardState.workspace) {
+                staticBadge.textContent = dashboardState.workspace.companyName;
+            }
+
 
             document.getElementById('frictionSnapshotText').textContent =
                 dashboardState.workspace.frictionSnapshot;
