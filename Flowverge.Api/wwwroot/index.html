@@ -286,6 +286,94 @@
             font-size: 13px;
             color: var(--ink-secondary);
         }
+                /* Mobile Responsive Layout (<= 768px) */
+        @media (max-width: 768px) {
+            .topbar {
+                padding: 12px 16px;
+                gap: 10px;
+            }
+            .brand-lockup {
+                width: 100%;
+                justify-content: space-between;
+            }
+            #workspaceSwitcher {
+                max-width: 165px;
+                font-size: 12px;
+                padding: 4px 10px;
+            }
+            .nav-tabs {
+                width: 100%;
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+                padding-bottom: 2px;
+                border-top: 1px solid var(--border-subtle);
+                border-bottom: 1px solid var(--border-subtle);
+                padding-top: 8px;
+                padding-bottom: 8px;
+            }
+            .nav-tabs::-webkit-scrollbar {
+                display: none;
+            }
+            .nav-tab {
+                white-space: nowrap;
+                flex-shrink: 0;
+                font-size: 13px;
+                padding: 7px 12px;
+            }
+            .topbar > div:last-child {
+                width: 100%;
+                justify-content: space-between;
+            }
+            #authStatusBtn,
+            .topbar .btn-primary {
+                flex: 1;
+                text-align: center;
+                font-size: 12.5px;
+                padding: 8px 10px;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .container {
+                padding: 18px 14px 48px;
+            }
+            .hero-row {
+                margin-bottom: 16px;
+            }
+            .friction-banner {
+                width: 100%;
+                font-size: 12.5px;
+            }
+            .kpi-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+                margin-bottom: 18px;
+            }
+            .kpi-grid .kpi-card:last-child {
+                grid-column: span 2;
+            }
+            .kpi-card {
+                padding: 13px 14px;
+            }
+            .kpi-card .num {
+                font-size: 24px;
+            }
+            .process-map-card {
+                padding: 16px 14px;
+            }
+            .modal-backdrop {
+                padding: 10px;
+                align-items: flex-end;
+            }
+            .modal-card {
+                padding: 18px 16px;
+                max-height: 90vh;
+                overflow-y: auto;
+                border-radius: 16px 16px 12px 12px;
+            }
+        }
+
 
     </style>
 </head>
