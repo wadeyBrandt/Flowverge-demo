@@ -553,6 +553,40 @@
             width: 100%;
         }
 
+                /* Final Theme Overrides: Pin Footer Flush & Coral Card Borders */
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+        #appShell {
+            display: flex !important;
+            flex-direction: column !important;
+            min-height: 100vh !important;
+        }
+        #appShell[style*="display: none"] {
+            display: none !important;
+        }
+        #appShell > main.container {
+            flex: 1 0 auto !important;
+            padding-bottom: 36px !important;
+        }
+        .fv-footer {
+            margin-top: auto !important;
+            margin-bottom: 0 !important;
+            border-top: 2px solid #F25438 !important;
+        }
+        .work-card {
+            background: linear-gradient(180deg, rgba(16, 48, 66, 0.96), rgba(11, 36, 50, 0.98)) !important;
+            border: 1.5px solid rgba(242, 84, 56, 0.55) !important;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22) !important;
+        }
+        .work-card:hover {
+            border-color: #F25438 !important;
+            box-shadow: 0 6px 22px rgba(242, 84, 56, 0.22) !important;
+        }
+
+
     </style>
 </head>
 <body>
