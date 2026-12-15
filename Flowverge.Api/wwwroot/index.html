@@ -170,9 +170,10 @@
         <div class="brand-lockup">
         <div class="brand-mark">F</div>
         <div class="brand-name">Flowverge</div>
-        <select id="workspaceSwitcher" class="workspace-pill" style="cursor: pointer; font-family: inherit; font-weight: 700;" onchange="switchWorkspace(this.value)">
+        <select id="workspaceSwitcher" class="workspace-pill" style="cursor: pointer; font-family: inherit; font-weight: 700; max-width: 220px; text-overflow: ellipsis;" onchange="switchWorkspace(this.value)">
             <option value="1">Loading workspaces...</option>
         </select>
+
         <select id="roleSwitcher" class="workspace-pill" style="cursor: pointer; font-family: inherit; font-weight: 700; border-color: var(--border-strong); color: #FFFFFF;" onchange="switchRole(this.value)">
                 <option value="BrandLead">Role: Brand Lead (Approver)</option>
                 <option value="Executive">Role: CMO / Executive</option>
@@ -187,12 +188,13 @@
             <button type="button" class="nav-tab" onclick="switchView('brand', this)">Brand Guardrails</button>
             <button type="button" class="nav-tab" id="tab-assessment" onclick="switchView('assessment', this)">Diagnostic Assessment</button>
         </div>
-        <div style="display: flex; align-items: center; gap: 10px;">
-            <button type="button" id="authStatusBtn" class="btn-ghost" style="border-color: var(--border-strong);" onclick="openLoginModal()">
-                Sign In / Switch User
-            </button>
-            <button type="button" class="btn-primary" onclick="openIntakeModal()">+ New Work Request</button>
-        </div>
+        <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+        <button type="button" id="authStatusBtn" class="btn-ghost" style="border-color: var(--border-strong); white-space: nowrap;" onclick="openLoginModal()">
+            Sign In / Switch User
+        </button>
+        <button type="button" class="btn-primary" style="white-space: nowrap;" onclick="openIntakeModal()">+ New Work Request</button>
+    </div>
+
 
     </header>
 
@@ -515,7 +517,8 @@
                 wsSelect.title = `Workspace locked to ${email}'s organization`;
             }
             if (authBtn) {
-                authBtn.textContent = `${email} · Switch`;
+                authBtn.textContent = `${u.name} · Switch`;
+                authBtn.title = `Signed in as ${email} (${u.roleLabel})`;
 
             }
 
