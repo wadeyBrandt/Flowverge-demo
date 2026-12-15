@@ -4,8 +4,20 @@ using Flowverge.Api.Data;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
-builder.Services.AddDbContext<FlowvergeDbContext>(opt =>
-    opt.UseInMemoryDatabase("FlowvergePrototypeDb"));
+
+var connStr = Environment.GetEnvironmentVariable("DATABASE_URL")
+    ?? builder.Configuration.GetConnectionString("DefaultConnection");
+
+if (!string.IsNullOrWhiteSpace(connStr))
+{
+    builder.Services.AddDbContext<FlowvergeDbContext>(opt =>
+        opt.UseNpgsql(connStr));
+}
+else
+{
+    builder.Services.AddDbContext<FlowvergeDbContext>(opt =>
+        opt.UseInMemoryDatabase("FlowvergePrototypeDb"));
+}
 
 var app = builder.Build();
 
