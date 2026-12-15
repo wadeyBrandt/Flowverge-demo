@@ -308,6 +308,7 @@
         </div>
         <div class="nav-tabs">
             <button type="button" class="nav-tab active" onclick="switchView('board', this)">Workflow Board</button>
+            <button type="button" class="nav-tab" id="tab-process" onclick="switchView('process', this)">Process Map</button>
             <button type="button" class="nav-tab" onclick="switchView('suppliers', this)">Suppliers &amp; Deliveries</button>
             <button type="button" class="nav-tab" onclick="switchView('brand', this)">Brand Guardrails</button>
             <button type="button" class="nav-tab" id="tab-assessment" onclick="switchView('assessment', this)">Diagnostic Assessment</button>
@@ -334,22 +335,7 @@
             </div>
         </div>
 
-                <!-- Interactive Executive Process & Bottleneck Flow Diagram -->
-        <section id="executiveProcessMap" class="process-map-card">
-            <div class="process-header">
-                <div>
-                    <div class="eyebrow" style="margin-bottom: 2px;">End-to-End Operational Flow · Click Any Node to Inspect</div>
-                    <h2 style="margin: 0; font-size: 17px; font-weight: 800;">Live Campaign &amp; Approval Pipeline</h2>
-                </div>
-                <div id="bottleneckSummaryPill" class="bottleneck-alert healthy">Analyzing workflow health...</div>
-            </div>
 
-            <div class="flow-diagram-track" id="flowDiagramTrack"></div>
-
-            <div class="stage-inspector" id="stageInspectorBar">
-                <span>Click any stage node above to inspect active deliverables or highlight bottlenecks.</span>
-            </div>
-        </section>
 
 
         <section class="kpi-grid">
@@ -491,6 +477,25 @@
             <div id="activityFeedList" style="display: flex; flex-direction: column; gap: 10px; max-width: 820px;"></div>
         </section>
 
+                <!-- VIEW 6: Interactive Executive Process & Bottleneck Flow Diagram -->
+        <section id="view-process" style="display: none;">
+            <div class="process-map-card" style="margin-bottom: 0;">
+                <div class="process-header">
+                    <div>
+                        <div class="eyebrow" style="margin-bottom: 2px;">End-to-End Operational Flow · Click Any Node to Inspect</div>
+                        <h2 style="margin: 0; font-size: 18px; font-weight: 800;">Live Campaign &amp; Approval Pipeline</h2>
+                    </div>
+                    <div id="bottleneckSummaryPill" class="bottleneck-alert healthy">Analyzing workflow health...</div>
+                </div>
+
+                <div class="flow-diagram-track" id="flowDiagramTrack"></div>
+
+                <div class="stage-inspector" id="stageInspectorBar">
+                    <span>Click any stage node above to inspect active deliverables or highlight bottlenecks.</span>
+                </div>
+            </div>
+        </section>
+
 
     </main>
 
@@ -585,30 +590,30 @@
         function applyRolePermissions() {
             const newReqBtn = document.querySelector('header .btn-primary');
             const boardTab = document.querySelector('.nav-tabs .nav-tab:nth-child(1)');
-            const suppliersTab = document.querySelector('.nav-tabs .nav-tab:nth-child(2)');
-            const brandTab = document.querySelector('.nav-tabs .nav-tab:nth-child(3)');
+            const processTab = document.getElementById('tab-process');
+            const suppliersTab = document.getElementById('tab-suppliers') || document.querySelector('.nav-tabs .nav-tab:nth-child(3)');
             const assessTab = document.getElementById('tab-assessment');
-            const kpiGrid = document.querySelector('.kpi-grid');
             const activityTab = document.getElementById('tab-activity');
-            const processMap = document.getElementById('executiveProcessMap');
-            //const activityTab = document.getElementById('tab-activity');
+            const kpiGrid = document.querySelector('.kpi-grid');
 
             if (currentRole === 'Supplier') {
-                // External suppliers only see Supplier Deliverables + Brand Guardrails (no internal board or new requests)
                 if (newReqBtn) newReqBtn.style.display = 'none';
                 if (boardTab) boardTab.style.display = 'none';
+                if (processTab) processTab.style.display = 'none';
                 if (assessTab) assessTab.style.display = 'none';
+                if (activityTab) activityTab.style.display = 'none';
                 if (kpiGrid) kpiGrid.style.display = 'none';
-                if (activityTab) kpiGrid.style.display = 'none';
-                if (processMap) processMap.style.display = currentRole === 'Supplier' ? 'none' : 'block';
                 if (suppliersTab) switchView('suppliers', suppliersTab);
             } else {
                 if (newReqBtn) newReqBtn.style.display = currentRole === 'Executive' ? 'none' : 'inline-block';
                 if (boardTab) boardTab.style.display = 'inline-block';
+                if (processTab) processTab.style.display = 'inline-block';
                 if (assessTab) assessTab.style.display = 'inline-block';
-                if (kpiGrid) kpiGrid.style.display = 'grid';
                 if (activityTab) activityTab.style.display = 'inline-block';
-                if (document.getElementById('view-board').style.display === 'none' && boardTab) {
+                if (kpiGrid) kpiGrid.style.display = 'grid';
+                if (currentRole === 'Executive' && processTab) {
+                    switchView('process', processTab);
+                } else if (document.getElementById('view-board').style.display === 'none' && boardTab) {
                     switchView('board', boardTab);
                 }
             }
@@ -712,7 +717,7 @@
             closeLoginModal();
         }
 
-        async function applyAuthenticatedUser(u) {
+                async function applyAuthenticatedUser(u) {
             const wsSelect = document.getElementById('workspaceSwitcher');
             const roleSelect = document.getElementById('roleSwitcher');
             const authBtn = document.getElementById('authStatusBtn');
@@ -720,10 +725,22 @@
             loggedInUser = u;
             currentWorkspaceId = u.workspaceId;
             currentRole = u.role;
+            selectedFlowStage = null;
 
-            if (roleSelect) { roleSelect.value = u.role; roleSelect.style.display = 'none'; }
-            if (wsSelect) { wsSelect.disabled = true; wsSelect.style.opacity = '0.85'; wsSelect.title = `Organization locked to ${u.email}`; }
-            if (authBtn) { authBtn.textContent = `${u.name} (${u.roleLabel}) · Switch`; authBtn.title = `Authenticated via Supabase (${u.email})`; }
+            if (roleSelect) {
+                roleSelect.value = u.role;
+                roleSelect.style.display = 'none';
+            }
+            if (wsSelect) {
+                wsSelect.value = String(u.workspaceId);
+                wsSelect.disabled = true;
+                wsSelect.style.opacity = '0.85';
+                wsSelect.title = `Organization locked to ${u.email}`;
+            }
+            if (authBtn) {
+                authBtn.textContent = `${u.name} (${u.roleLabel}) · Switch`;
+                authBtn.title = `Authenticated via Supabase (${u.email})`;
+            }
 
             await loadDashboard();
         }
@@ -755,9 +772,10 @@
             await loadDashboard();
         }
 
-        async function loadDashboard() {
-            
-            const res = await fetch(`/api/v1/workflow/dashboard?workspaceId=${currentWorkspaceId}`);
+                async function loadDashboard() {
+            const res = await fetch(`/api/v1/workflow/dashboard?workspaceId=${currentWorkspaceId}`, {
+                cache: 'no-store'
+            });
             dashboardState = await res.json();
 
             const switcher = document.getElementById('workspaceSwitcher');
@@ -767,7 +785,6 @@
                 ).join('');
                 currentWorkspaceId = dashboardState.workspace.id;
             }
-
 
             document.getElementById('frictionSnapshotText').textContent =
                 dashboardState.workspace.frictionSnapshot;
@@ -784,7 +801,9 @@
             renderSuppliers(dashboardState.items);
             renderBrandAssets(dashboardState.assets);
             renderActivityLogs(dashboardState.logs);
+            applyRolePermissions();
         }
+
 
 
         function renderBoard(items) {
@@ -985,7 +1004,7 @@
         function switchView(viewName, btn) {
             document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
             if (btn) btn.classList.add('active');
-            ['board', 'suppliers', 'brand', 'assessment', 'activity'].forEach(v => {
+            ['board', 'process', 'suppliers', 'brand', 'assessment', 'activity'].forEach(v => {
                 const el = document.getElementById(`view-${v}`);
                 if (el) el.style.display = v === viewName ? 'block' : 'none';
             });
