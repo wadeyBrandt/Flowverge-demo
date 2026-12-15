@@ -861,8 +861,12 @@
             await fetch(`/api/v1/workflow/items/${id}/stage`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ stage, healthStatus, supplierDeliverableStatus }),
-                ...getActorInfo()
+                body: JSON.stringify({
+                    stage,
+                    healthStatus,
+                    supplierDeliverableStatus,
+                    ...getActorInfo()
+                })
             });
             await loadDashboard();
         }
