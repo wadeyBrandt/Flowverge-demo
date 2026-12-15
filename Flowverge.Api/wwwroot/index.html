@@ -601,6 +601,39 @@
         .kpi-grid .kpi-card:nth-child(4) { border-top: 2px solid #F25438; }
         .kpi-grid .kpi-card:nth-child(5) { border-top: 2px solid #26B4D7; }
 
+                /* High-Contrast Status Pills */
+        .health-badge {
+            display: inline-flex !important;
+            align-items: center !important;
+            padding: 3px 10px !important;
+            border-radius: 999px !important;
+            font-size: 11px !important;
+            font-weight: 800 !important;
+            letter-spacing: 0.02em !important;
+            white-space: nowrap !important;
+            flex-shrink: 0 !important;
+        }
+        .health-OnTrack {
+            background: rgba(34, 197, 94, 0.22) !important;
+            border: 1px solid rgba(34, 197, 94, 0.55) !important;
+            color: #86EFAC !important;
+        }
+        .health-NeedsApproval {
+            background: rgba(245, 158, 11, 0.22) !important;
+            border: 1px solid rgba(245, 158, 11, 0.55) !important;
+            color: #FCD34D !important;
+        }
+        .health-AtRisk {
+            background: rgba(242, 84, 56, 0.24) !important;
+            border: 1px solid rgba(242, 84, 56, 0.6) !important;
+            color: #FDA494 !important;
+        }
+        .health-Delivered {
+            background: rgba(38, 180, 215, 0.22) !important;
+            border: 1px solid rgba(38, 180, 215, 0.6) !important;
+            color: #7DD3FC !important;
+        }
+
 
     </style>
 </head>
@@ -1428,18 +1461,27 @@
         function renderSuppliers(items) {
             const vendorItems = items.filter(i => i.supplierName && !i.supplierName.toLowerCase().includes('internal'));
             document.getElementById('supplierGrid').innerHTML = vendorItems.map(v => {
+                const isDelivered = v.stage === 'Completed' || v.supplierDeliverableStatus === 'Delivered';
+                const badgeClass = isDelivered
+                    ? 'health-Delivered'
+                    : (v.supplierDeliverableStatus === 'Dispatched' || v.supplierDeliverableStatus === 'In Proofing')
+                        ? 'health-NeedsApproval'
+                        : `health-${v.healthStatus}`;
+
                 const vendorControls = currentRole === 'Supplier'
-                    ? `<div class="card-actions">
-                        <button type="button" class="btn-ghost" onclick="advanceStage(${v.id}, 'SupplierDelivery', 'OnTrack', 'In Proofing')">Upload Proof</button>
-                        <button type="button" class="btn-primary" style="padding: 6px 11px; font-size: 12px;" onclick="advanceStage(${v.id}, 'SupplierDelivery', 'OnTrack', 'Dispatched')">Mark Dispatched →</button>
-                    </div>`
+                    ? (isDelivered
+                        ? `<div class="card-actions"><span style="font-size: 12px; font-weight: 700; color: var(--sky);">✓ Delivered &amp; Closed</span></div>`
+                        : `<div class="card-actions">
+                            <button type="button" class="btn-ghost" onclick="advanceStage(${v.id}, 'SupplierDelivery', 'OnTrack', 'In Proofing')">Upload Proof</button>
+                            <button type="button" class="btn-primary" style="padding: 6px 11px; font-size: 12px;" onclick="advanceStage(${v.id}, 'SupplierDelivery', 'OnTrack', 'Dispatched')">Mark Dispatched →</button>
+                        </div>`)
                     : '';
 
                 return `
                     <div class="work-card">
                         <div class="card-top">
                             <span class="ref-tag">${v.supplierName}</span>
-                            <span class="health-badge health-${v.healthStatus}">${v.supplierDeliverableStatus}</span>
+                            <span class="health-badge ${badgeClass}">${v.supplierDeliverableStatus}</span>
                         </div>
                         <h4>${v.title} (${v.referenceCode})</h4>
                         <p>${v.briefSummary}</p>
@@ -1451,6 +1493,7 @@
                     </div>`;
             }).join('') || `<div style="color: var(--ink-secondary); font-size: 13.5px;">No external supplier deliverables active for this workspace.</div>`;
         }
+
 
         function renderBrandAssets(assets) {
             document.getElementById('brandAssetGrid').innerHTML = assets.map(a => `
