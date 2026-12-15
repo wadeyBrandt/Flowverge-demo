@@ -508,31 +508,29 @@
                 <label>Campaign or Deliverable Title</label>
                 <input id="inTitle" type="text" placeholder="e.g., Winter Trail Collection Launch Kit">
             </div>
-            <div class="field">
+                        <div class="field">
                 <label>Channel / Category</label>
-                <select id="inChannel">
-                    <option value="Paid Media & Social">Paid Media &amp; Social</option>
-                    <option value="Print & Retail Display">Print &amp; Retail Display</option>
-                    <option value="Packaging">Packaging</option>
-                    <option value="Sales Enablement">Sales Enablement</option>
-                    <option value="Event & Activation">Event &amp; Activation</option>
+                <select id="inChannel" onchange="applyCategoryAutoSla()">
+                    <option value="Paid Media & Social">Paid Media &amp; Social (Auto-SLA: 3 Days)</option>
+                    <option value="Print & Retail Display">Print &amp; Retail Display (Auto-SLA: 7 Days)</option>
+                    <option value="Packaging">Packaging (Auto-SLA: 14 Days)</option>
+                    <option value="Sales Enablement">Sales Enablement (Auto-SLA: 5 Days)</option>
+                    <option value="Event & Activation">Event &amp; Activation (Auto-SLA: 10 Days)</option>
                 </select>
             </div>
             <div class="field">
-                <label>Brief Summary &amp; Deliverable Specs</label>
-                <textarea id="inBrief" rows="3" placeholder="Key deliverables, target audience, dimensions, or brand template notes..."></textarea>
-            </div>
-            <div class="field">
-                <label>Request Owner</label>
-                <input id="inOwner" type="text" placeholder="e.g., Wade Brandt">
-            </div>
-            <div class="field">
-                <label>External Supplier / Agency (optional)</label>
-                <input id="inSupplier" type="text" placeholder="e.g., CapePrint & Display or leave blank for internal">
-            </div>
-            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px;">
-                <button type="button" class="btn-ghost" onclick="closeIntakeModal()">Cancel</button>
-                <button type="button" class="btn-primary" onclick="submitNewWorkItem()">Submit Request</button>
+                <label style="display: flex; justify-content: space-between; align-items: center;">
+                    <span>Target Turnaround / Deadline</span>
+                    <span id="slaHintText" style="color: var(--sky); font-weight: 700; font-size: 11.5px;">Auto-set from category</span>
+                </label>
+                <select id="inDueDays" onchange="updateDueDatePreview()">
+                    <option value="2">Urgent Rush — 2 Days</option>
+                    <option value="3" selected>Digital Fast-Track — 3 Days</option>
+                    <option value="5">Standard — 5 Days</option>
+                    <option value="7">Print &amp; Proofing — 7 Days</option>
+                    <option value="10">Event Production — 10 Days</option>
+                    <option value="14">Packaging &amp; Tooling — 14 Days</option>
+                </select>
             </div>
         </div>
     </div>
@@ -1063,12 +1061,17 @@
         }
 
 
-        function openIntakeModal() { document.getElementById('intakeModal').style.display = 'grid'; }
+        function openIntakeModal() {
+            applyCategoryAutoSla();
+            document.getElementById('intakeModal').style.display = 'grid';
+        }
         function closeIntakeModal() { document.getElementById('intakeModal').style.display = 'none'; }
 
         async function submitNewWorkItem() {
             const title = document.getElementById('inTitle').value.trim();
             if (!title) return alert('Please enter a deliverable title.');
+
+            const dueInDays = Number(document.getElementById('inDueDays').value) || 5;
 
             await fetch('/api/v1/workflow/items', {
                 method: 'POST',
@@ -1081,7 +1084,7 @@
                     ownerName: document.getElementById('inOwner').value,
                     approverRole: 'Brand Lead',
                     supplierName: document.getElementById('inSupplier').value,
-                    dueInDays: 5,
+                    dueInDays,
                     ...getActorInfo()
                 })
             });
@@ -1133,6 +1136,35 @@
             });
             await loadDashboard();
         }
+
+                const CATEGORY_SLA_DAYS = {
+            'Paid Media & Social': 3,
+            'Print & Retail Display': 7,
+            'Packaging': 14,
+            'Sales Enablement': 5,
+            'Event & Activation': 10
+        };
+
+        function applyCategoryAutoSla() {
+            const channel = document.getElementById('inChannel').value;
+            const days = CATEGORY_SLA_DAYS[channel] || 5;
+            const dueSelect = document.getElementById('inDueDays');
+            if (dueSelect) dueSelect.value = String(days);
+            updateDueDatePreview(true);
+        }
+
+        function updateDueDatePreview(isAuto = false) {
+            const days = Number(document.getElementById('inDueDays').value) || 5;
+            const target = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+            const dateStr = target.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' });
+            const hint = document.getElementById('slaHintText');
+            if (hint) {
+                hint.textContent = isAuto
+                    ? `Auto-SLA: Due ${dateStr}`
+                    : `Custom SLA: Due ${dateStr}`;
+            }
+        }
+
 
         loadDashboard();
         const savedUser = localStorage.getItem('fv_user');
