@@ -641,6 +641,28 @@
             gap: 6px;
             margin-bottom: 8px;
         }
+                /* Uniform Card Alignment & Full-Width Grid */
+        .asset-grid {
+            display: grid !important;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)) !important;
+            gap: 16px !important;
+        }
+        #supplierGrid .card-top {
+            flex-direction: column !important;
+            align-items: flex-start !important;
+            gap: 6px !important;
+            margin-bottom: 10px !important;
+        }
+        #supplierGrid .work-card {
+            display: flex !important;
+            flex-direction: column !important;
+            height: 100% !important;
+            margin-bottom: 0 !important;
+        }
+        #supplierGrid .card-actions {
+            margin-top: auto !important;
+            padding-top: 12px !important;
+        }
 
 
     </style>
