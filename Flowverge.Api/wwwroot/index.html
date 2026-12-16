@@ -744,16 +744,6 @@
             <button type="button" class="btn-primary" style="width: 100%; padding: 11px; font-size: 14px;" onclick="submitGateLogin()">
                 Sign In to Workspace →
             </button>
-
-            <div style="border-top: 1px solid var(--border-subtle); margin-top: 18px; padding-top: 14px;">
-                <div style="font-size: 11px; font-weight: 800; letter-spacing: 0.05em; color: var(--ink-secondary); margin-bottom: 8px;">
-                    DEMO ACCOUNTS (AUTOFILL · PASSWORD: Flowverge123!)
-                </div>
-                <div id="gateDemoPills" style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px;"></div>
-                <button type="button" class="btn-ghost" style="width: 100%; font-size: 12.5px;" onclick="enterSandboxMode()">
-                    Continue in Unlocked Demo Sandbox →
-                </button>
-            </div>
         </div>
     </div>
 
@@ -972,36 +962,71 @@
             <div class="eyebrow">Platform Superuser · Multi-Tenant Control</div>
             <h2 style="margin: 0 0 6px;">Site Admin — Organizations &amp; Users</h2>
             <p style="color: var(--ink-secondary); margin: 0 0 18px; font-size: 14px;">
-                Provision new client workspaces and Brand Lead accounts directly in Supabase PostgreSQL.
+                Provision new client workspaces and team member accounts directly in Supabase PostgreSQL.
             </p>
 
-            <div class="work-card" style="max-width: 680px; border-color: var(--border-strong); margin-bottom: 20px;">
-                <h3 style="margin: 0 0 12px; font-size: 16px;">+ Provision New Client Organization</h3>
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
-                    <div class="field" style="margin: 0;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; margin-bottom: 22px;">
+                <div class="work-card" style="border-color: var(--border-strong); margin: 0;">
+                    <h3 style="margin: 0 0 12px; font-size: 16px;">1. Provision New Client Organization</h3>
+                    <div class="field">
                         <label>Company / Brand Name</label>
-                        <input type="text" id="admCompany" placeholder="e.g., Kirstenbosch Botanical Goods">
+                        <input type="text" id="admCompany" placeholder="e.g., Tholacar">
                     </div>
-                    <div class="field" style="margin: 0;">
+                    <div class="field">
                         <label>Industry</label>
-                        <input type="text" id="admIndustry" value="Retail & Lifestyle">
+                        <input type="text" id="admIndustry" value="Car Rental & Mobility">
                     </div>
-                    <div class="field" style="margin: 0;">
-                        <label>Brand Lead Name</label>
-                        <input type="text" id="admLeadName" placeholder="e.g., Thabo Mbeki">
+                    <div class="field">
+                        <label>Primary Approver Name</label>
+                        <input type="text" id="admLeadName" placeholder="e.g., Keron">
                     </div>
-                    <div class="field" style="margin: 0;">
-                        <label>Brand Lead Login Email</label>
-                        <input type="email" id="admLeadEmail" placeholder="thabo@kirstenbosch.co.za">
+                    <div class="field">
+                        <label>Primary Approver Email (Brand Lead)</label>
+                        <input type="email" id="admLeadEmail" placeholder="Keron@tholacar.com">
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; margin-top: 14px;">
+                        <button type="button" class="btn-primary" onclick="provisionNewTenant()">Create Organization &amp; Lead</button>
                     </div>
                 </div>
-                <div style="display: flex; justify-content: flex-end; margin-top: 14px;">
-                    <button type="button" class="btn-primary" onclick="provisionNewTenant()">Create Organization &amp; User</button>
+
+                <div class="work-card" style="border-color: var(--border-strong); margin: 0;">
+                    <h3 style="margin: 0 0 12px; font-size: 16px;">2. Add Team Member to Organization</h3>
+                    <div class="field">
+                        <label>Organization</label>
+                        <select id="admUserWorkspace"></select>
+                    </div>
+                    <div class="field">
+                        <label>Full Name &amp; Title</label>
+                        <input type="text" id="admUserName" placeholder="e.g., Wade Brandt (Web Dev)">
+                    </div>
+                    <div class="field">
+                        <label>Work Email</label>
+                        <input type="email" id="admUserEmail" placeholder="wade@tholacar.com">
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <div class="field" style="margin: 0;">
+                            <label>Role</label>
+                            <select id="admUserRole">
+                                <option value="BrandLead">Brand Lead (Approver)</option>
+                                <option value="MarketingOps" selected>Marketing Ops &amp; Dev</option>
+                                <option value="Executive">CMO / Executive</option>
+                                <option value="Supplier">External Supplier / Creative</option>
+                            </select>
+                        </div>
+                        <div class="field" style="margin: 0;">
+                            <label>Initial Password</label>
+                            <input type="text" id="admUserPassword" value="Flowverge123!">
+                        </div>
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; margin-top: 14px;">
+                        <button type="button" class="btn-primary" onclick="provisionTeamMember()">+ Add Team Member</button>
+                    </div>
                 </div>
             </div>
 
             <div id="adminOrgList" class="asset-grid"></div>
         </section>
+
 
 
     </main>
@@ -1141,6 +1166,8 @@
             }
 
             const adminOrgList = document.getElementById('adminOrgList');
+            const admWsSelect = document.getElementById('admUserWorkspace');
+
             if (adminOrgList && dashboardState && dashboardState.workspaces) {
                 adminOrgList.innerHTML = dashboardState.workspaces.map(w => `
                     <div class="work-card">
@@ -1153,7 +1180,38 @@
                         <div class="meta-row"><div>${w.frictionSnapshot}</div></div>
                     </div>`).join('');
             }
+            if (admWsSelect && dashboardState && dashboardState.workspaces) {
+                admWsSelect.innerHTML = dashboardState.workspaces.map(w =>
+                    `<option value="${w.id}">${w.companyName}</option>`
+                ).join('');
+            }
         }
+
+        async function provisionTeamMember() {
+            const workspaceId = Number(document.getElementById('admUserWorkspace').value);
+            const fullName = document.getElementById('admUserName').value.trim();
+            const email = document.getElementById('admUserEmail').value.trim();
+            const role = document.getElementById('admUserRole').value;
+            const password = document.getElementById('admUserPassword').value.trim() || 'Flowverge123!';
+
+            if (!fullName || !email) return alert('Please enter both full name and email.');
+
+            const res = await fetch('/api/v1/workflow/admin/users', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ workspaceId, fullName, email, role, password })
+            });
+
+            if (res.ok) {
+                document.getElementById('admUserName').value = '';
+                document.getElementById('admUserEmail').value = '';
+                alert(`Added ${fullName} (${email}) to workspace!`);
+            } else {
+                const err = await res.json().catch(() => ({ message: 'Could not add user.' }));
+                alert(err.message);
+            }
+        }
+
 
 
                 /*const DEMO_USERS = {

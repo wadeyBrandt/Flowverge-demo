@@ -294,6 +294,47 @@ namespace Flowverge.Api.Controllers
             await _db.SaveChangesAsync();
             return Ok(ws);
         }
+        public record CreateUserAdminDto(
+            int WorkspaceId,
+            string FullName,
+            string Email,
+            string Password,
+            string Role);
+
+        [HttpPost("admin/users")]
+        public async Task<IActionResult> CreateUserAdmin([FromBody] CreateUserAdminDto dto)
+        {
+            if (dto.WorkspaceId <= 0 || string.IsNullOrWhiteSpace(dto.FullName) || string.IsNullOrWhiteSpace(dto.Email))
+                return BadRequest(new { message = "Organization, full name, and email are required." });
+
+            var cleanEmail = dto.Email.Trim().ToLower();
+            if (await _db.Users.AnyAsync(u => u.Email.ToLower() == cleanEmail))
+                return BadRequest(new { message = "A user with this email already exists." });
+
+            var roleLabels = new System.Collections.Generic.Dictionary<string, string>
+            {
+                ["BrandLead"] = "Brand Lead",
+                ["Executive"] = "CMO / Executive",
+                ["MarketingOps"] = "Marketing Ops & Dev",
+                ["Supplier"] = "External Supplier"
+            };
+
+            var rawPassword = string.IsNullOrWhiteSpace(dto.Password) ? "Flowverge123!" : dto.Password;
+            var user = new AppUser
+            {
+                WorkspaceId = dto.WorkspaceId,
+                FullName = dto.FullName.Trim(),
+                Email = cleanEmail,
+                PasswordHash = AuthController.HashPassword(rawPassword),
+                Role = roleLabels.ContainsKey(dto.Role) ? dto.Role : "MarketingOps",
+                RoleLabel = roleLabels.TryGetValue(dto.Role, out var lbl) ? lbl : "Marketing Ops & Dev"
+            };
+
+            _db.Users.Add(user);
+            await _db.SaveChangesAsync();
+
+            return Ok(new { user.Id, user.FullName, user.Email, user.WorkspaceId, user.Role, user.RoleLabel });
+        }
 
     }
 }
