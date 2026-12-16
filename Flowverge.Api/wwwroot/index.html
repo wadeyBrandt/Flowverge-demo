@@ -1052,16 +1052,24 @@
                 <label>Campaign or Deliverable Title</label>
                 <input id="inTitle" type="text" placeholder="e.g., Winter Trail Collection Launch Kit">
             </div>
-                        <div class="field">
+            <div class="field">
                 <label>Channel / Category</label>
                 <select id="inChannel" onchange="applyCategoryAutoSla()">
-                    <option value="Paid Media & Social">Paid Media &amp; Social (Auto-SLA: 3 Days)</option>
-                    <option value="Print & Retail Display">Print &amp; Retail Display (Auto-SLA: 7 Days)</option>
-                    <option value="Packaging">Packaging (Auto-SLA: 14 Days)</option>
-                    <option value="Sales Enablement">Sales Enablement (Auto-SLA: 5 Days)</option>
-                    <option value="Event & Activation">Event &amp; Activation (Auto-SLA: 10 Days)</option>
+                    <optgroup label="Website, Product &amp; Software">
+                        <option value="Website UI & Landing Pages">Website UI &amp; Landing Pages (Auto-SLA: 5 Days)</option>
+                        <option value="Booking & API Integration">Booking &amp; API Integration (Auto-SLA: 10 Days)</option>
+                        <option value="SEO, Analytics & Email Flows">SEO, Analytics &amp; Email Flows (Auto-SLA: 3 Days)</option>
+                        <option value="Bug Fix & QA Polish">Bug Fix &amp; QA Polish (Auto-SLA: 2 Days)</option>
+                    </optgroup>
+                    <optgroup label="Brand, Campaigns &amp; Print">
+                        <option value="Paid Media & Social">Paid Media &amp; Social (Auto-SLA: 3 Days)</option>
+                        <option value="Print & Retail Display">Print &amp; Retail Display (Auto-SLA: 7 Days)</option>
+                        <option value="Packaging">Packaging (Auto-SLA: 14 Days)</option>
+                        <option value="Sales Enablement">Sales Enablement (Auto-SLA: 5 Days)</option>
+                    </optgroup>
                 </select>
             </div>
+
             <div class="field">
                 <label style="display: flex; justify-content: space-between; align-items: center;">
                     <span>Target Turnaround / Deadline</span>
@@ -1813,13 +1821,17 @@
             await loadDashboard();
         }
 
-                const CATEGORY_SLA_DAYS = {
+        const CATEGORY_SLA_DAYS = {
+            'Website UI & Landing Pages': 5,
+            'Booking & API Integration': 10,
+            'SEO, Analytics & Email Flows': 3,
+            'Bug Fix & QA Polish': 2,
             'Paid Media & Social': 3,
             'Print & Retail Display': 7,
             'Packaging': 14,
-            'Sales Enablement': 5,
-            'Event & Activation': 10
+            'Sales Enablement': 5
         };
+
 
         function applyCategoryAutoSla() {
             const channel = document.getElementById('inChannel').value;
