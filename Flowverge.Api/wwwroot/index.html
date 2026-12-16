@@ -1227,10 +1227,12 @@
             if (staticBadge) {
                 staticBadge.style.display = isSiteAdmin ? 'none' : 'inline-flex';
             }
+            // Inside applyAuthenticatedUser(u) in Flowverge.Api/wwwroot/index.html:
             if (authBtn) {
-                authBtn.textContent = `${u.name} (${u.roleLabel}) · Switch`;
-                authBtn.title = `Authenticated via Supabase (${u.email})`;
+                authBtn.textContent = `${u.name} · Switch`;
+                authBtn.title = `Authenticated via Supabase (${u.email} · ${u.roleLabel})`;
             }
+
 
             await loadDashboard();
         }
