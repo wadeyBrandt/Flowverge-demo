@@ -870,6 +870,38 @@
         <section id="view-brand" style="display: none;">
             <div class="eyebrow">Keeping Brand Materials Consistent</div>
             <h2 style="margin: 0 0 16px;">Approved Brand Standards &amp; Templates</h2>
+            <div id="addBrandAssetCard" class="work-card" style="margin-bottom: 20px; border-color: var(--border-strong); display: none;">
+                <div class="eyebrow">Governance · Publish New Brand Standard</div>
+                <h3 style="margin: 0 0 12px; font-size: 16px;">Add Brand Standard or Approved Template</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                    <div class="field" style="margin: 0;">
+                        <label>Asset / Guideline Name</label>
+                        <input type="text" id="assetName" placeholder="e.g., 2026 Typography & Heading Scale">
+                    </div>
+                    <div class="field" style="margin: 0;">
+                        <label>Category</label>
+                        <select id="assetCategory">
+                            <option value="Logo Pack">Logo Pack</option>
+                            <option value="Visual Identity"></option>
+                            <option value="Campaign Template">Campaign Template</option>
+                            <option value="Print Standards">Print Standards</option>
+                            <option value="Tone & Copy">Tone &amp; Copy</option>
+                        </select>
+                    </div>
+                    <div class="field" style="margin: 0;">
+                        <label>Version</label>
+                        <input type="text" id="assetVersion" value="v1.0" placeholder="e.g., v1.0">
+                    </div>
+                </div>
+                <div class="field" style="margin-top: 12px; margin-bottom: 14px;">
+                    <label>Specification, Hex Codes, or Template Link</label>
+                    <input type="text" id="assetSpec" placeholder="e.g., DM Sans Bold 700 · Primary #071E2B · Min logo width 120px">
+                </div>
+                <div style="display: flex; justify-content: flex-end;">
+                    <button type="button" class="btn-primary" onclick="submitNewBrandAsset()">+ Publish Brand Standard</button>
+                </div>
+            </div>
+
             <div id="brandAssetGrid" class="asset-grid"></div>
         </section>
 
@@ -1147,6 +1179,10 @@
             const kpiGrid = document.querySelector('.kpi-grid');
             const adminTab = document.getElementById('tab-admin');
 
+            const canEditBrand = currentRole === 'BrandLead' || currentRole === 'Executive' || currentRole === 'SiteAdmin';
+            const addBrandCard = document.getElementById('addBrandAssetCard');
+            const brandReadOnly = document.getElementById('brandReadOnlyBadge');
+
             if (currentRole === 'Supplier') {
                 if (newReqBtn) newReqBtn.style.display = 'none';
                 if (boardTab) boardTab.style.display = 'none';
@@ -1155,6 +1191,7 @@
                 if (activityTab) activityTab.style.display = 'none';
                 if (kpiGrid) kpiGrid.style.display = 'none';
                 if (suppliersTab) switchView('suppliers', suppliersTab);
+                
             } else {
                 if (newReqBtn) newReqBtn.style.display = currentRole === 'Executive' ? 'none' : 'inline-block';
                 if (boardTab) boardTab.style.display = 'inline-block';
@@ -1172,6 +1209,9 @@
             if (adminTab) {
                 adminTab.style.display = currentRole === 'SiteAdmin' ? 'inline-block' : 'none';
             }
+
+            if (addBrandCard) addBrandCard.style.display = canEditBrand ? 'block' : 'none';
+            if (brandReadOnly) brandReadOnly.style.display = canEditBrand ? 'none' : 'inline-block';
 
             const adminOrgList = document.getElementById('adminOrgList');
             const admWsSelect = document.getElementById('admUserWorkspace');
