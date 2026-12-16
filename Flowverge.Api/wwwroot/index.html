@@ -704,6 +704,39 @@
                 border-radius: 8px;
             }
         }
+                /* Intentional SaaS Workspace Lockup Next to Flowverge Logo */
+        .fv-org-divider {
+            width: 1px;
+            height: 22px;
+            background: var(--border-strong);
+            margin: 0 4px;
+            flex-shrink: 0;
+        }
+        #staticOrgBadge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: linear-gradient(135deg, rgba(38, 180, 215, 0.14), rgba(12, 42, 59, 0.95));
+            border: 1px solid rgba(38, 180, 215, 0.42);
+            border-radius: 8px;
+            padding: 5px 12px;
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: -0.01em;
+            color: #FFFFFF;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+            white-space: nowrap;
+        }
+        .fv-org-tag {
+            font-size: 9.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--sky);
+            background: rgba(38, 180, 215, 0.14);
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
 
 
     </style>
@@ -714,6 +747,13 @@
         <div class="auth-gate-card">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
                 <div class="fv-logo-lockup">
+                    <span class="fv-org-divider"></span>
+                    <span id="staticOrgBadge" style="display: none;">
+                        <span class="fv-coral-dot"></span>
+                        <span id="staticOrgName">Tholacar</span>
+                        <span class="fv-org-tag">Workspace</span>
+                    </span>
+
                     <svg width="32" height="32" viewBox="0 0 36 36" fill="none" aria-hidden="true">
                         <path d="M5 10C5 7.23858 7.23858 5 10 5H26C28.7614 5 31 7.23858 31 10V20C31 26.0751 26.0751 31 20 31H16C9.92487 31 5 26.0751 5 20V10Z" stroke="#26B4D7" stroke-width="2.4"/>
                         <path d="M11.5 14.5L17.2 22.5L25.5 11.5" stroke="#26B4D7" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
@@ -758,13 +798,17 @@
                 </svg>
                 <span class="fv-logo-word" style="font-size: 17.5px;">Flowverge</span>
             </div>
-            <span id="staticOrgBadge" class="workspace-pill" style="display: none; font-weight: 700; color: #FFFFFF; border-color: var(--border-strong);">
-                Veld &amp; Coast Outdoors
+            <span class="fv-org-divider"></span>
+            <span id="staticOrgBadge" style="display: none;">
+                <span class="fv-coral-dot"></span>
+                <span id="staticOrgName">Tholacar</span>
+                <span class="fv-org-tag">Workspace</span>
             </span>
             <select id="workspaceSwitcher" class="workspace-pill" style="cursor: pointer; font-family: inherit; font-weight: 700; max-width: 220px; text-overflow: ellipsis;" onchange="switchWorkspace(this.value)">
                 <option value="1">Loading workspaces...</option>
             </select>
         </div>
+
         <button type="button" id="mobileNavToggle" class="mobile-nav-toggle" onclick="toggleMobileNav()">
             <span id="mobileActiveTabLabel">☰ Workflow Board</span>
             <span id="mobileNavArrow">▾</span>
@@ -1433,10 +1477,16 @@
             }
 
                     // Inside loadDashboard(), right after populating switcher.innerHTML:
-            const staticBadge = document.getElementById('staticOrgBadge');
+            /*const staticBadge = document.getElementById('staticOrgBadge');
             if (staticBadge && dashboardState.workspace) {
                 staticBadge.textContent = dashboardState.workspace.companyName;
+            }*/
+
+            const staticNameEl = document.getElementById('staticOrgName');
+            if (staticNameEl && dashboardState.workspace) {
+                staticNameEl.textContent = dashboardState.workspace.companyName;
             }
+
 
 
             document.getElementById('frictionSnapshotText').textContent =
