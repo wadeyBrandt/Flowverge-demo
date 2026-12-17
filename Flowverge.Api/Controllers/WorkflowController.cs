@@ -38,6 +38,10 @@ namespace Flowverge.Api.Controllers
                 .OrderByDescending(l => l.Timestamp)
                 .Take(25)
                 .ToListAsync();
+            var categories = await _db.WorkspaceCategories
+                .Where(c => c.WorkspaceId == activeId)
+                .OrderBy(c => c.Id)
+                .ToListAsync();
 
             var summary = new
             {
@@ -48,7 +52,7 @@ namespace Flowverge.Api.Controllers
                 hoursSavedWeekly = Math.Round(items.Count * 1.4, 1)
             };
 
-            return Ok(new { workspaces = allWorkspaces, workspace, summary, items, assets, logs });
+            return Ok(new { workspaces = allWorkspaces, workspace, summary, items, assets, logs, categories });
         }
 
         public record CreateWorkItemDto(
@@ -343,6 +347,87 @@ namespace Flowverge.Api.Controllers
 
             return Ok(new { user.Id, user.FullName, user.Email, user.WorkspaceId, user.Role, user.RoleLabel });
         }
+
+        public record CreateWorkspaceAdminDto(
+            string CompanyName,
+            string Industry,
+            string AdminName,
+            string AdminEmail,
+            string? CategoryPreset,
+            string? CustomCategories);
+
+        [HttpPost("admin/workspaces")]
+        public async Task<IActionResult> CreateWorkspaceAdmin([FromBody] CreateWorkspaceAdminDto dto)
+        {
+            if (string.IsNullOrWhiteSpace(dto.CompanyName))
+                return BadRequest(new { message = "Company name is required." });
+
+            var ws = new Workspace
+            {
+                CompanyName = dto.CompanyName.Trim(),
+                Industry = string.IsNullOrWhiteSpace(dto.Industry) ? "Brand & Marketing" : dto.Industry.Trim(),
+                FrictionSnapshot = "New workspace provisioned by Site Admin"
+            };
+            _db.Workspaces.Add(ws);
+            await _db.SaveChangesAsync();
+
+            // Seed chosen categories for this company
+            var preset = dto.CategoryPreset ?? "BrandRetail";
+            if (preset == "TechWeb" || preset == "FullSuite")
+            {
+                _db.WorkspaceCategories.AddRange(
+                    new WorkspaceCategory { WorkspaceId = ws.Id, Name = "Website UI & Landing Pages", DefaultSlaDays = 5 },
+                    new WorkspaceCategory { WorkspaceId = ws.Id, Name = "Booking & API Integration", DefaultSlaDays = 10 },
+                    new WorkspaceCategory { WorkspaceId = ws.Id, Name = "SEO, Analytics & Email Flows", DefaultSlaDays = 3 },
+                    new WorkspaceCategory { WorkspaceId = ws.Id, Name = "Bug Fix & QA Polish", DefaultSlaDays = 2 }
+                );
+            }
+            if (preset == "BrandRetail" || preset == "FullSuite")
+            {
+                _db.WorkspaceCategories.AddRange(
+                    new WorkspaceCategory { WorkspaceId = ws.Id, Name = "Paid Media & Social", DefaultSlaDays = 3 },
+                    new WorkspaceCategory { WorkspaceId = ws.Id, Name = "Print & Retail Display", DefaultSlaDays = 7 },
+                    new WorkspaceCategory { WorkspaceId = ws.Id, Name = "Packaging", DefaultSlaDays = 14 },
+                    new WorkspaceCategory { WorkspaceId = ws.Id, Name = "Sales Enablement", DefaultSlaDays = 5 }
+                );
+            }
+            if (!string.IsNullOrWhiteSpace(dto.CustomCategories))
+            {
+                foreach (var raw in dto.CustomCategories.Split(',', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var clean = raw.Trim();
+                    if (!string.IsNullOrEmpty(clean))
+                        _db.WorkspaceCategories.Add(new WorkspaceCategory { WorkspaceId = ws.Id, Name = clean, DefaultSlaDays = 5 });
+                }
+            }
+
+            _db.BrandAssets.Add(new BrandAsset
+            {
+                WorkspaceId = ws.Id,
+                Name = $"{ws.CompanyName} Core Brand Kit",
+                Category = "Visual Identity",
+                Version = "v1.0",
+                HexOrSpec = "Approved logos, typography & campaign safe-zones",
+                UpdatedAt = DateTime.UtcNow
+            });
+
+            if (!string.IsNullOrWhiteSpace(dto.AdminEmail))
+            {
+                _db.Users.Add(new AppUser
+                {
+                    WorkspaceId = ws.Id,
+                    FullName = string.IsNullOrWhiteSpace(dto.AdminName) ? "Brand Lead" : dto.AdminName.Trim(),
+                    Email = dto.AdminEmail.Trim().ToLower(),
+                    PasswordHash = AuthController.HashPassword("Flowverge123!"),
+                    Role = "BrandLead",
+                    RoleLabel = "Brand Lead"
+                });
+            }
+
+            await _db.SaveChangesAsync();
+            return Ok(ws);
+        }
+
 
     }
 }

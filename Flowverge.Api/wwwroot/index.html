@@ -1053,6 +1053,18 @@
                         <label>Primary Approver Email (Brand Lead)</label>
                         <input type="email" id="admLeadEmail" placeholder="Keron@tholacar.com">
                     </div>
+                    <div class="field">
+                        <label>Deliverable Categories Template</label>
+                        <select id="admCategoryPreset">
+                            <option value="BrandRetail">Brand, Print &amp; Retail (Paid Media, Print, Packaging, Sales)</option>
+                            <option value="TechWeb">Website, Software &amp; Product (UI, API, SEO, QA)</option>
+                            <option value="FullSuite">Full Suite (Both Marketing &amp; Web/Software)</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>Extra Custom Categories (optional, comma-separated)</label>
+                        <input type="text" id="admCustomCategories" placeholder="e.g., Fleet Photography, Partner Co-Branding">
+                    </div>
                     <div style="display: flex; justify-content: flex-end; margin-top: 14px;">
                         <button type="button" class="btn-primary" onclick="provisionNewTenant()">Create Organization &amp; Lead</button>
                     </div>
@@ -1460,7 +1472,7 @@
                 cache: 'no-store'
             });
             dashboardState = await res.json();
-
+            
             const switcher = document.getElementById('workspaceSwitcher');
             if (switcher && dashboardState.workspaces) {
                 switcher.innerHTML = dashboardState.workspaces.map(w =>
@@ -1497,6 +1509,7 @@
             renderSuppliers(dashboardState.items);
             renderBrandAssets(dashboardState.assets);
             renderActivityLogs(dashboardState.logs);
+            renderWorkspaceCategories(dashboardState.categories);
             applyRolePermissions();
         }
 
@@ -1940,13 +1953,36 @@
         };
 
 
+        let activeCategorySlaMap = {};
+
+        function renderWorkspaceCategories(categories) {
+            const channelSelect = document.getElementById('inChannel');
+            if (!channelSelect) return;
+
+            const list = (categories && categories.length > 0)
+                ? categories
+                : [
+                    { name: 'Paid Media & Social', defaultSlaDays: 3 },
+                    { name: 'Print & Retail Display', defaultSlaDays: 7 },
+                    { name: 'Packaging', defaultSlaDays: 14 },
+                    { name: 'Sales Enablement', defaultSlaDays: 5 }
+                ];
+
+            activeCategorySlaMap = {};
+            channelSelect.innerHTML = list.map(c => {
+                activeCategorySlaMap[c.name] = c.defaultSlaDays;
+                return `<option value="${c.name}">${c.name} (Auto-SLA: ${c.defaultSlaDays} Days)</option>`;
+            }).join('');
+        }
+
         function applyCategoryAutoSla() {
             const channel = document.getElementById('inChannel').value;
-            const days = CATEGORY_SLA_DAYS[channel] || 5;
+            const days = activeCategorySlaMap[channel] || 5;
             const dueSelect = document.getElementById('inDueDays');
             if (dueSelect) dueSelect.value = String(days);
             updateDueDatePreview(true);
         }
+
 
         function toggleMobileNav() {
             const nav = document.getElementById('mainNavTabs');
@@ -2045,13 +2081,16 @@
                     companyName,
                     industry: document.getElementById('admIndustry').value,
                     adminName: document.getElementById('admLeadName').value,
-                    adminEmail: document.getElementById('admLeadEmail').value
+                    adminEmail: document.getElementById('admLeadEmail').value,
+                    categoryPreset: document.getElementById('admCategoryPreset').value,
+                    customCategories: document.getElementById('admCustomCategories').value
                 })
             });
             if (res.ok) {
                 document.getElementById('admCompany').value = '';
                 document.getElementById('admLeadName').value = '';
                 document.getElementById('admLeadEmail').value = '';
+                document.getElementById('admCustomCategories').value = '';
                 await loadDashboard();
                 alert(`Organization '${companyName}' created in Supabase!`);
             }

@@ -12,10 +12,8 @@ namespace Flowverge.Api.Data
         public DbSet<WorkItem> WorkItems => Set<WorkItem>();
         public DbSet<BrandAsset> BrandAssets => Set<BrandAsset>();
         public DbSet<AppUser> Users => Set<AppUser>();
-
         public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
-
-
+        public DbSet<WorkspaceCategory> WorkspaceCategories => Set<WorkspaceCategory>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
