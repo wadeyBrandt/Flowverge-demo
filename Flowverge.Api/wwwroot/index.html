@@ -1639,6 +1639,13 @@
 
 
         function buildCardHtml(item) {
+            const canApproveRole = ['BrandLead', 'Executive', 'SiteAdmin'].includes(currentRole);
+            const isSelfOwned = loggedInUser &&
+                currentRole !== 'SiteAdmin' &&
+                item.ownerName &&
+                item.ownerName.trim().toLowerCase() === loggedInUser.name.trim().toLowerCase();
+
+            let actionHtml = '';
             const due = new Date(item.dueDate).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' });
             const badgeText = item.healthStatus === 'NeedsApproval' ? 'Needs Approval'
                 : item.healthStatus === 'AtRisk' ? 'At Risk' : 'On Track';
@@ -1657,6 +1664,15 @@
                         <button type="button" class="btn-ghost" onclick="reviewItem(${item.id}, false)">Request Changes</button>`;
                 } else {
                     actionButtons = `<span style="font-size:11.5px;color:var(--amber);">Locked · Requires Brand Lead / CMO sign-off</span>`;
+                }
+                if (!canApproveRole) {
+                    actionHtml = `<span style="font-size: 11.5px; color: var(--amber); font-weight: 700;">Locked · Requires Brand Lead / CMO sign-off</span>`;
+                } else if (isSelfOwned) {
+                    actionHtml = `<span style="font-size: 11.5px; color: var(--coral-accent); font-weight: 700;" title="Separation of duties: creator cannot self-approve">Self-Approval Locked · Requires Peer / CMO</span>`;
+                } else {
+                    actionHtml = `
+                        <button type="button" class="btn-primary" style="padding: 6px 11px; font-size: 12px;" onclick="reviewItem(${item.id}, true)">✓ Approve Brand</button>
+                        <button type="button" class="btn-ghost" onclick="reviewItem(${item.id}, false)">Request Changes</button>`;
                 }
             } else if (item.stage === 'Production') {
                 if (currentRole === 'MarketingOps' || currentRole === 'BrandLead') {
@@ -1763,6 +1779,7 @@
 
             document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
             if (btn) btn.classList.add('active');
+
             ['board', 'process', 'suppliers', 'brand', 'assessment', 'activity', 'admin'].forEach(v => {
                 const el = document.getElementById(`view-${v}`);
                 if (!el) return;
@@ -1772,6 +1789,13 @@
                     el.style.display = (v === 'board') ? 'grid' : 'block';
                 }
             });
+
+            // Only show Hero & KPI summary cards on operational views
+            const showOperationalHeader = ['board', 'process', 'suppliers'].includes(viewName) && currentRole !== 'Supplier';
+            const heroRow = document.querySelector('.hero-row');
+            const kpiGrid = document.querySelector('.kpi-grid');
+            if (heroRow) heroRow.style.display = showOperationalHeader ? 'flex' : 'none';
+            if (kpiGrid) kpiGrid.style.display = showOperationalHeader ? 'grid' : 'none';
         }
 
 

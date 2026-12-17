@@ -113,6 +113,14 @@ namespace Flowverge.Api.Controllers
             var item = await _db.WorkItems.FindAsync(id);
             if (item == null) return NotFound();
 
+            if (!string.IsNullOrWhiteSpace(dto.ActorName) &&
+                dto.ActorRole != "SiteAdmin" &&
+                string.Equals(item.OwnerName.Trim(), dto.ActorName.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                return BadRequest(new { message = "Self-approval blocked: a different Brand Lead or Executive must approve this deliverable." });
+            }
+
+
             item.BrandChecklistPassed = dto.BrandChecklistPassed;
             item.ApprovalNotes = dto.Notes;
 
