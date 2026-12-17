@@ -737,6 +737,40 @@
             padding: 2px 6px;
             border-radius: 4px;
         }
+                /* Single-Row Desktop Navigation Tabs */
+        @media (min-width: 769px) {
+            .topbar {
+                display: flex !important;
+                align-items: center !important;
+                justify-content: space-between !important;
+                flex-wrap: nowrap !important;
+                gap: 12px !important;
+                padding: 10px 20px !important;
+            }
+            .brand-lockup {
+                flex-shrink: 0 !important;
+            }
+            .nav-tabs {
+                display: flex !important;
+                flex-wrap: nowrap !important;
+                align-items: center !important;
+                gap: 4px !important;
+                background: rgba(12, 42, 59, 0.72);
+                border: 1px solid var(--border-subtle);
+                border-radius: 10px;
+                padding: 4px !important;
+            }
+            .nav-tabs .nav-tab {
+                padding: 6px 10px !important;
+                font-size: 12.5px !important;
+                white-space: nowrap !important;
+                border-radius: 7px !important;
+            }
+            .topbar > div:last-child {
+                flex-shrink: 0 !important;
+                gap: 8px !important;
+            }
+        }
 
 
     </style>
@@ -810,7 +844,7 @@
         <div class="nav-tabs" id="mainNavTabs">
             <button type="button" class="nav-tab active" onclick="switchView('board', this)">Workflow Board</button>
             <button type="button" class="nav-tab" id="tab-process" onclick="switchView('process', this)">Process Map</button>
-            <button type="button" class="nav-tab" onclick="switchView('suppliers', this)">Suppliers &amp; Deliveries</button>
+            <button type="button" class="nav-tab" onclick="switchView('suppliers', this)">Suppliers</button>
             <button type="button" class="nav-tab" onclick="switchView('brand', this)">Brand Guardrails</button>
             <button type="button" class="nav-tab" id="tab-assessment" onclick="switchView('assessment', this)">Diagnostic Assessment</button>
             <button type="button" class="nav-tab" id="tab-activity" onclick="switchView('activity', this)">Activity Log</button>
