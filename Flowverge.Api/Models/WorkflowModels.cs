@@ -80,5 +80,15 @@ namespace Flowverge.Api.Models
         public DateTime Timestamp { get; set; } = DateTime.UtcNow;
     }
 
+    public class WorkspaceCategory
+    {
+        [Key]
+        public int Id { get; set; }
+        public int WorkspaceId { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public int DefaultSlaDays { get; set; } = 5;
+    }
+
+
 
 }

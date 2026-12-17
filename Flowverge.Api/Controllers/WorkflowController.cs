@@ -263,7 +263,7 @@ namespace Flowverge.Api.Controllers
             return Ok(ws);
         }
 
-        public record CreateWorkspaceAdminDto(string CompanyName, string Industry, string AdminName, string AdminEmail);
+        /*public record CreateWorkspaceAdminDto(string CompanyName, string Industry, string AdminName, string AdminEmail);
 
         [HttpPost("admin/workspaces")]
         public async Task<IActionResult> CreateWorkspaceAdmin([FromBody] CreateWorkspaceAdminDto dto)
@@ -305,7 +305,7 @@ namespace Flowverge.Api.Controllers
 
             await _db.SaveChangesAsync();
             return Ok(ws);
-        }
+        } */
         public record CreateUserAdminDto(
             int WorkspaceId,
             string FullName,
