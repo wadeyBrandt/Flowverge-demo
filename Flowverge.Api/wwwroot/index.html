@@ -971,26 +971,84 @@
         /* ---------- Sidebar nav icons ---------- */
         .nav-ico { width: 18px; height: 18px; vertical-align: -4px; margin-right: 10px; flex-shrink: 0; }
 
+        /* ---------- Profile card (sidebar footer) ---------- */
+        .profile { position: relative; }
+        .profile-trigger {
+            width: 100%; display: flex; align-items: center; gap: 10px; text-align: left;
+            padding: 9px 10px; cursor: pointer; font-family: inherit; color: #F8FAFC;
+            background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(136, 184, 208, 0.22); border-radius: 12px;
+            transition: background .15s, border-color .15s;
+        }
+        .profile-trigger:hover, .profile-trigger[aria-expanded="true"] {
+            background: rgba(255, 255, 255, 0.11); border-color: rgba(38, 180, 215, 0.5);
+        }
+        .profile-trigger:focus-visible { outline: 2px solid #26B4D7; outline-offset: 2px; }
+        .avatar {
+            position: relative; flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%;
+            display: grid; place-items: center; font-family: 'Montserrat', 'DM Sans', sans-serif;
+            font-size: 13.5px; font-weight: 800; letter-spacing: 0.02em; color: #FFFFFF;
+            background: linear-gradient(135deg, #26B4D7, #1B6FD1);
+        }
+        .avatar.c1 { background: linear-gradient(135deg, #26B4D7, #1B6FD1); }
+        .avatar.c2 { background: linear-gradient(135deg, #F25438, #E0861F); }
+        .avatar.c3 { background: linear-gradient(135deg, #22C55E, #0F8FB3); }
+        .avatar.c4 { background: linear-gradient(135deg, #8B5CF6, #26B4D7); }
+        .avatar.guest { background: rgba(255, 255, 255, 0.12); color: #B7D0DF; }
+        .avatar.lg { width: 44px; height: 44px; font-size: 15px; }
+        .avatar .status-dot {
+            position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border-radius: 50%;
+            background: #22C55E; border: 2px solid #0A2B3D;
+        }
+        .profile-text { flex: 1; min-width: 0; line-height: 1.25; }
+        .profile-name { display: block; font-size: 13.5px; font-weight: 700; color: #FFFFFF; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .profile-role { display: block; font-size: 11.5px; color: #98B6C8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .profile-chevron { flex-shrink: 0; color: #98B6C8; transition: transform .15s; }
+        .profile-trigger[aria-expanded="true"] .profile-chevron { transform: rotate(180deg); }
+
+        .profile-menu {
+            display: none; position: absolute; left: 0; right: 0; bottom: calc(100% + 10px); z-index: 60;
+            background: #FFFFFF; color: #0B2230; border: 1px solid #E1E8EF; border-radius: 14px;
+            box-shadow: 0 18px 48px rgba(7, 30, 43, 0.35); padding: 8px;
+        }
+        .profile-menu.open { display: block; animation: fvmenu .14s ease-out; }
+        @keyframes fvmenu { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+        .profile-menu-head { display: flex; align-items: center; gap: 12px; padding: 10px 10px 12px; border-bottom: 1px solid #E8EEF4; margin-bottom: 6px; }
+        .profile-menu-head .who { min-width: 0; line-height: 1.3; }
+        .profile-menu-head .who strong { display: block; font-size: 14px; color: #0B2230; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .profile-menu-head .who span { display: block; font-size: 12px; color: #566B7C; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .role-chip {
+            display: inline-block !important; margin-top: 5px; padding: 2px 9px; border-radius: 999px;
+            background: #E0F5FB; border: 1px solid #8FD4E8; color: #0B6E8A !important; font-size: 11px !important; font-weight: 700;
+        }
+        .profile-item {
+            width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px; border: none; background: none;
+            border-radius: 9px; cursor: pointer; font-family: inherit; font-size: 13.5px; font-weight: 600; color: #0B2230; text-align: left;
+        }
+        .profile-item:hover, .profile-item:focus-visible { background: #F0F6FA; outline: none; }
+        .profile-item svg { width: 17px; height: 17px; flex-shrink: 0; color: #566B7C; }
+        .profile-item.danger { color: #B91C1C; }
+        .profile-item.danger svg { color: #DC2626; }
+        .profile-item.danger:hover, .profile-item.danger:focus-visible { background: #FEF2F2; }
+
         /* ---------- Desktop layout: left navy sidebar + light work area ---------- */
         @media (min-width: 769px) {
             #appShell {
-                display: grid !important;
-                grid-template-columns: 252px minmax(0, 1fr);
-                grid-template-rows: 1fr auto;
-                min-height: 100vh !important;
+                display: block !important;
+                padding-left: 252px;
+                min-height: 100vh;
             }
+            /* Sidebar is fixed to the viewport so it stays put however long the page gets */
             #appShell > .topbar {
-                grid-column: 1; grid-row: 1 / span 2;
-                position: sticky !important; top: 0; height: 100vh; align-self: start;
-                flex-direction: column !important; align-items: stretch !important;
+                position: fixed !important; top: 0; left: 0; bottom: 0; width: 252px; height: auto;
+                z-index: 50;
+                display: flex !important; flex-direction: column !important; align-items: stretch !important;
                 justify-content: flex-start !important; flex-wrap: nowrap !important;
-                gap: 14px !important; padding: 22px 14px !important;
+                gap: 14px !important; padding: 22px 14px !important; margin: 0;
                 background: linear-gradient(180deg, #08212F, #0A2B3D) !important;
                 border-right: 1px solid rgba(38, 180, 215, 0.18); border-bottom: none;
                 overflow-y: auto; backdrop-filter: none;
             }
-            #appShell > main.container { grid-column: 2; grid-row: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 30px 32px 40px !important; }
-            #appShell > .fv-footer { grid-column: 2; grid-row: 2; }
+            #appShell > main.container { width: 100%; max-width: 1280px; margin: 0 auto; padding: 30px 32px 40px !important; }
 
             .topbar .brand-lockup {
                 order: 1; flex-direction: column; align-items: stretch; gap: 12px; width: 100%;
@@ -1018,21 +1076,20 @@
                 background: rgba(38, 180, 215, 0.18); border-color: rgba(38, 180, 215, 0.45); color: #FFFFFF;
             }
             .topbar .nav-tabs .nav-tab.active .nav-ico { color: #26B4D7; }
-            .topbar #authStatusBtn {
-                order: 9; margin-top: auto; width: 100%; text-align: left;
-                white-space: normal !important; background: rgba(255, 255, 255, 0.06);
-                color: #F8FAFC; border: 1px solid rgba(136, 184, 208, 0.25) !important;
-            }
-            .topbar #authStatusBtn:hover { background: rgba(255, 255, 255, 0.12); }
+            .topbar .profile { order: 9; margin-top: auto; width: 100%; }
         }
 
-        /* Mobile top bar keeps brand navy */
+        /* Mobile top bar keeps brand navy; profile menu drops down instead of up */
         @media (max-width: 768px) {
             .topbar { background: #08212F !important; }
             .topbar .btn-ghost { background: rgba(255, 255, 255, 0.06); color: #F8FAFC; border-color: rgba(136, 184, 208, 0.25); }
             .topbar #workspaceSwitcher { background: rgba(255, 255, 255, 0.06); color: #F8FAFC; border: 1px solid rgba(136, 184, 208, 0.25); }
             .topbar #workspaceSwitcher option { color: #0B2230; }
             .nav-ico { margin-right: 8px; }
+            .topbar .profile { flex: 1; min-width: 0; }
+            .profile-trigger { padding: 6px 8px; }
+            .avatar { width: 32px; height: 32px; font-size: 12px; }
+            .profile-menu { bottom: auto; top: calc(100% + 8px); right: auto; min-width: 250px; }
         }
     </style>
 </head>
@@ -1140,9 +1197,28 @@
             <button type="button" class="nav-tab" id="tab-admin" style="display: none;" onclick="switchView('admin', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M17 11a3 3 0 100-6M21 20c0-2.6-1.4-4.6-3.5-5.5"/></svg>Site Admin</button>
         </div>
         <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
-        <button type="button" id="authStatusBtn" class="btn-ghost" style="border-color: var(--border-strong); white-space: nowrap;" onclick="openLoginModal()">
-            Sign In / Switch User
-        </button>
+        <div class="profile" id="profileMenu">
+            <button type="button" id="authStatusBtn" class="profile-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="profileDropdown" onclick="handleProfileClick(event)">
+                <span class="avatar guest" id="profileAvatar">?</span>
+                <span class="profile-text">
+                    <span class="profile-name" id="profileName">Guest</span>
+                    <span class="profile-role" id="profileRole">Sign in to continue</span>
+                </span>
+                <svg class="profile-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+            </button>
+            <div class="profile-menu" id="profileDropdown" role="menu">
+                <div class="profile-menu-head">
+                    <span class="avatar lg c1" id="profileAvatarLg">?</span>
+                    <div class="who">
+                        <strong id="profileMenuName">Guest</strong>
+                        <span id="profileMenuEmail"></span>
+                        <span class="role-chip" id="profileMenuRole"></span>
+                    </div>
+                </div>
+                <button type="button" class="profile-item" role="menuitem" onclick="closeProfileMenu(); openLoginModal();"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h13l-3-3M17 17H4l3 3"/></svg>Switch account</button>
+                <button type="button" class="profile-item danger" role="menuitem" onclick="closeProfileMenu(); returnToLoginScreen();"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>Sign out</button>
+            </div>
+        </div>
         <button type="button" class="btn-primary" style="white-space: nowrap;" onclick="openIntakeModal()">+ New Work Request</button>
     </div>
 
@@ -1768,16 +1844,79 @@
             if (staticBadge) {
                 staticBadge.style.display = isSiteAdmin ? 'none' : 'inline-flex';
             }
-            // Inside applyAuthenticatedUser(u) in Flowverge.Api/wwwroot/index.html:
-            if (authBtn) {
-                authBtn.textContent = `${u.name} · Switch`;
-                authBtn.title = `Authenticated via Supabase (${u.email} · ${u.roleLabel})`;
-            }
+            renderProfile(u);
 
 
             await loadDashboard();
         }
 
+
+        // ---------- Profile card ----------
+        function profileDisplayName(raw) {
+            // "Wade Brandt (Marketing Ops & Web Dev)" -> "Wade Brandt";  "Keron / Site Admin" -> "Keron"
+            const first = String(raw || '').split(/\s*[\/(·|–—]\s*/)[0].trim();
+            return first || 'User';
+        }
+        function profileInitials(name) {
+            const words = name.split(/\s+/).filter(w => /^[A-Za-z\u00C0-\u024F]/.test(w));
+            if (words.length === 0) return '?';
+            if (words.length === 1) return words[0][0].toUpperCase();
+            return (words[0][0] + words[words.length - 1][0]).toUpperCase();
+        }
+        function profileColorClass(seed) {
+            let h = 0;
+            for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+            return 'c' + (1 + (h % 4));
+        }
+        function renderProfile(u) {
+            const $ = id => document.getElementById(id);
+            if (!$('profileAvatar')) return;
+            if (!u) {
+                $('profileAvatar').className = 'avatar guest';
+                $('profileAvatar').textContent = '?';
+                $('profileName').textContent = 'Guest';
+                $('profileRole').textContent = 'Sign in to continue';
+                $('authStatusBtn').title = 'Sign in';
+                return;
+            }
+            const name = profileDisplayName(u.name);
+            const initials = profileInitials(name);
+            const color = profileColorClass(u.email || name);
+            const av = $('profileAvatar');
+            av.className = 'avatar ' + color;
+            av.textContent = initials;
+            const dot = document.createElement('span');
+            dot.className = 'status-dot';
+            av.appendChild(dot);
+            $('profileName').textContent = name;
+            $('profileRole').textContent = u.roleLabel || '';
+            $('profileAvatarLg').className = 'avatar lg ' + color;
+            $('profileAvatarLg').textContent = initials;
+            $('profileMenuName').textContent = name;
+            $('profileMenuEmail').textContent = u.email || '';
+            $('profileMenuRole').textContent = u.roleLabel || '';
+            $('authStatusBtn').title = `${u.email || ''} · ${u.roleLabel || ''}`;
+        }
+        function closeProfileMenu() {
+            const m = document.getElementById('profileDropdown');
+            const b = document.getElementById('authStatusBtn');
+            if (m) m.classList.remove('open');
+            if (b) b.setAttribute('aria-expanded', 'false');
+        }
+        function handleProfileClick(e) {
+            e.stopPropagation();
+            if (!loggedInUser) { openLoginModal(); return; }
+            const m = document.getElementById('profileDropdown');
+            const b = document.getElementById('authStatusBtn');
+            const open = !m.classList.contains('open');
+            m.classList.toggle('open', open);
+            b.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+        document.addEventListener('click', e => {
+            const wrap = document.getElementById('profileMenu');
+            if (wrap && !wrap.contains(e.target)) closeProfileMenu();
+        });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeProfileMenu(); });
 
         async function logoutToSandbox() {
             authToken = null;
@@ -1791,7 +1930,7 @@
 
             if (wsSelect) { wsSelect.style.display = 'inline-block'; wsSelect.disabled = false; wsSelect.style.opacity = '1'; wsSelect.title = ''; }
             if (staticBadge) { staticBadge.style.display = 'none'; }
-            if (authBtn) { authBtn.textContent = 'Sign In / Switch User'; authBtn.title = ''; }
+            renderProfile(null);
 
             closeLoginModal();
             await loadDashboard();
@@ -2403,6 +2542,8 @@
         }
 
         function returnToLoginScreen() {
+            renderProfile(null);
+            closeProfileMenu();
             authToken = null;
             loggedInUser = null;
             localStorage.removeItem('fv_token');
