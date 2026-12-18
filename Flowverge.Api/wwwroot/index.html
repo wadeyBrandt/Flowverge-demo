@@ -4821,9 +4821,10 @@
 </script>
 
 <!-- ============================================================
-     FLOWVERGE · DEMO POLISH ADD-ON  (guided walkthrough + client-facing wording)
-     Paste this whole block just BEFORE the closing </body> tag,
-     AFTER the main </script> and the other add-on blocks (proofing, weekly summary...).
+     FLOWVERGE · DEMO POLISH ADD-ON  (guided walkthrough + client-facing wording)   v2
+     REPLACES the earlier demo-polish block. Delete the old one first (search for
+     "DEMO POLISH ADD-ON" up to its closing </script>), then paste this whole block
+     just BEFORE the closing </body> tag, AFTER the main </script> and the other add-ons.
      The guide only appears for the Site Admin account (e.g. admin@flowverge.co).
      ============================================================ -->
 <style>
@@ -4863,6 +4864,7 @@
     }
     .fvg-note { margin-top: 10px; font-size: 12px; font-weight: 600; color: #92400E; background: #FEF3C7; border: 1px solid #FCD34D; border-radius: 9px; padding: 7px 10px; }
     .fvg-note[hidden] { display: none; }
+    .fvg-note.info { color: #0B6E8A; background: #E0F5FB; border-color: #8FD4E8; }
     .fvg-actions { display: flex; gap: 8px; margin-top: 14px; }
     .fvg-b {
         font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; padding: 8px 14px; border-radius: 10px;
@@ -4873,6 +4875,15 @@
     .fvg-b.primary { flex: 1; background: #26B4D7; border-color: #26B4D7; color: #04202D; }
     .fvg-b.primary:hover { background: #38C6E8; }
     .fvg-tip { margin-top: 10px; font-size: 11.5px; color: #7A8FA0; }
+
+    /* Pulsing highlight on the button the presenter should press next */
+    .fvg-spot { position: relative; z-index: 3; animation: fvgspot 1.6s ease-in-out infinite; border-radius: 10px; }
+    @keyframes fvgspot {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(242, 84, 56, 0.65); }
+        50% { box-shadow: 0 0 0 7px rgba(242, 84, 56, 0); }
+    }
+    @media (prefers-reduced-motion: reduce) { .fvg-spot { animation: none; box-shadow: 0 0 0 3px rgba(242, 84, 56, 0.7); } }
+
     @media (max-width: 900px) { #fvGuide, #tab-demoguide { display: none !important; } }
     @media print { #fvGuide { display: none !important; } }
 </style>
@@ -4881,7 +4892,7 @@
 (function () {
     'use strict';
     try {
-        var KEY = 'fv_demo_guide';
+        var KEY = 'fv_demo_guide_v2';
         var PLAY = '<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/></svg>';
 
         // ---------- helpers that talk to the app (all guarded) ----------
@@ -4903,12 +4914,54 @@
         function asRole(role) { need(window.setViewAs, 'View as'); window.setViewAs(role); }
         function go(view) { need(window.switchView, 'Navigation'); window.switchView(view); }
         function items() { return (typeof dashboardState !== 'undefined' && dashboardState && dashboardState.items) || []; }
+        // Remember which deliverables already existed when the guide was first opened,
+        // so anything created afterwards is recognised as "the request you just made".
+        function maxId() {
+            var m = 0, list = items();
+            for (var i = 0; i < list.length; i++) { if (Number(list[i].id) > m) m = Number(list[i].id); }
+            return m;
+        }
+        function ensureBase() {
+            if (S.base == null && items().length > 0) { S.base = maxId(); persist(); }
+        }
+        function proofPick() {
+            var list = items(), mine = null, i;
+            if (S.base != null) {
+                for (i = 0; i < list.length; i++) {
+                    var it = list[i];
+                    if (Number(it.id) > S.base && it.stage !== 'Completed' && (!mine || Number(it.id) > Number(mine.id))) mine = it;
+                }
+            }
+            if (mine) return { item: mine, mine: true };
+            var fallback = proofItem();
+            return fallback ? { item: fallback, mine: false } : null;
+        }
         function proofItem() {
             var list = items(), i;
             for (i = 0; i < list.length; i++) { if (list[i].referenceCode === 'FV-106') return list[i]; }
             for (i = 0; i < list.length; i++) { if (list[i].stage === 'Production') return list[i]; }
             for (i = 0; i < list.length; i++) { if (list[i].stage !== 'Completed') return list[i]; }
             return null;
+        }
+
+        // ---------- spotlight: pulse the "Send for Approval" button so it is obvious what to press ----------
+        function clearSpot() {
+            document.querySelectorAll('.fvg-spot').forEach(function (n) { n.classList.remove('fvg-spot'); });
+        }
+        function applySpot() {
+            clearSpot();
+            var found = null;
+            document.querySelectorAll('#view-board button').forEach(function (b) {
+                if (!found && /send for approval/i.test(b.textContent) && b.offsetParent !== null) found = b;
+            });
+            if (found) {
+                found.classList.add('fvg-spot');
+                if (!found.__fvSeen) {
+                    found.__fvSeen = true;
+                    try { found.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* ignore */ }
+                }
+            }
+            return !!found;
         }
 
         // ---------- the walkthrough ----------
@@ -4927,28 +4980,40 @@
             },
             {
                 title: 'Start a request',
-                show: 'The New Work Request form opens. Pick a category and watch the deadline fill itself.',
-                say: 'Nobody has to chase for deadlines. The category sets the turnaround, and the request lands on the board in stage one.',
-                note: 'Close the form without saving if you do not want a new card.',
-                run: function () { asRole('MarketingOps'); go('board'); need(window.openIntakeModal, 'New request'); window.openIntakeModal(); }
+                show: 'The New Work Request form opens. Enter a title, pick a category (the deadline fills itself), then select Create Request.',
+                say: 'Nobody has to chase for deadlines. The category sets the turnaround, and the request lands on the board in stage one: Getting Work Started.',
+                note: 'This adds a real card. Close the form without saving if you do not want one.',
+                run: function () { ensureBase(); asRole('MarketingOps'); go('board'); need(window.openIntakeModal, 'New request'); window.openIntakeModal(); }
+            },
+            {
+                title: 'Send it for approval',
+                show: 'Your new card in Getting Work Started. Select the pulsing Send for Approval button.',
+                say: 'Creating a request is only the start. Sending it for approval hands it to the Brand Lead, and it jumps to stage two. Watch the red number on Approvals go up.',
+                note: 'No card in stage one? Go back a step and create a request first.',
+                spot: true,
+                run: function () { asRole('MarketingOps'); go('board'); applySpot(); }
             },
             {
                 title: 'The Brand Lead approves',
-                show: 'Approvals queue (as Brand Lead)',
+                show: 'Approvals queue (as Brand Lead). Your new request is waiting here.',
                 say: 'Work waits here for brand sign-off. Approve it, or request changes with a reason. Nobody can approve their own work.',
                 note: 'To show the self-approval lock, sign in as the deliverable owner (for example Naledi on the Q1 Brand Guidelines deck).',
                 run: function () { asRole('BrandLead'); go('approvals'); }
             },
             {
                 title: 'Proof it together',
-                show: 'The proofing panel. Upload > Use sample artwork > Drop a pin > add a comment.',
+                show: 'The proofing panel opens on the request you created. Upload > Use sample artwork > Drop a pin > add a comment.',
                 say: 'Reviewers comment right on the artwork. A version cannot be approved until every comment is resolved, and every round is kept as v1, v2 and so on.',
                 run: function () {
                     asRole('BrandLead'); go('board');
                     if (!window.__fvProof || !window.__fvProof.open) throw new Error('Proofing is not installed.');
-                    var it = proofItem();
-                    if (!it) throw new Error('There is no deliverable to proof yet.');
-                    window.__fvProof.open(it.id);
+                    var pick = proofPick();
+                    if (!pick) throw new Error('There is no deliverable to proof yet.');
+                    window.__fvProof.open(pick.item.id);
+                    var label = pick.item.referenceCode + ' ' + (pick.item.title || '');
+                    return pick.mine
+                        ? 'Opened ' + label + ', the request you created.'
+                        : 'No new request found, so a sample deliverable is open: ' + label + '.';
                 }
             },
             {
@@ -4995,10 +5060,10 @@
         ];
 
         // ---------- state ----------
-        var S = { open: false, min: false, i: 0 };
+        var S = { open: false, min: false, i: 0, base: null };
         try {
             var saved = JSON.parse(sessionStorage.getItem(KEY) || 'null');
-            if (saved) { S.open = !!saved.open; S.min = !!saved.min; S.i = Math.min(Math.max(0, saved.i | 0), STEPS.length - 1); }
+            if (saved) { S.open = !!saved.open; S.min = !!saved.min; S.i = Math.min(Math.max(0, saved.i | 0), STEPS.length - 1); S.base = (saved.base == null) ? null : Number(saved.base); }
         } catch (e) { /* ignore */ }
         function persist() { try { sessionStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } }
         function el(id) { return document.getElementById(id); }
@@ -5030,7 +5095,7 @@
             el('fvgBack').addEventListener('click', function () { if (S.i > 0) { S.i--; persist(); runStep(); } });
             el('fvgAgain').addEventListener('click', runStep);
             el('fvgNext').addEventListener('click', function () {
-                if (S.i < STEPS.length - 1) { S.i++; persist(); runStep(); } else { tidy(); setOpen(false); }
+                if (S.i < STEPS.length - 1) { S.i++; persist(); runStep(); } else { tidy(); clearSpot(); S.base = null; setOpen(false); }
             });
             el('fvgDots').addEventListener('click', function (e) {
                 var b = e.target.closest('[data-i]'); if (!b) return;
@@ -5069,6 +5134,7 @@
             el('fvgShow').textContent = step.show;
             el('fvgSay').textContent = step.say;
             var n = el('fvgNote');
+            n.className = 'fvg-note';
             if (step.note) { n.textContent = step.note; n.hidden = false; } else { n.hidden = true; n.textContent = ''; }
             el('fvgBack').disabled = S.i === 0;
             el('fvgNext').textContent = S.i === STEPS.length - 1 ? 'Finish' : 'Next';
@@ -5080,19 +5146,22 @@
 
         function runStep() {
             paint();
+            clearSpot();
             var n = el('fvgNote'), step = STEPS[S.i];
             tidy();
             try {
-                step.run();
+                var info = step.run();
+                if (typeof info === 'string' && info) { n.textContent = info; n.className = 'fvg-note info'; n.hidden = false; }
             } catch (e) {
+                n.className = 'fvg-note';
                 n.textContent = 'Could not do that automatically: ' + ((e && e.message) || 'something went wrong') + ' You can still do this step by hand.';
                 n.hidden = false;
             }
         }
 
         function setOpen(open) {
-            S.open = open; if (open) S.min = false; persist(); paint();
-            if (open) runStep();
+            S.open = open; if (open) { S.min = false; ensureBase(); } persist(); paint();
+            if (open) runStep(); else clearSpot();
         }
 
         // ---------- sidebar entry (Site Admin only) ----------
@@ -5111,8 +5180,10 @@
             var tab = el('tab-demoguide');
             if (tab) tab.style.display = show ? '' : 'none';
             var p = el('fvGuide');
-            if (!show && p && !p.hidden) { p.hidden = true; }
+            if (!show && p && !p.hidden) { p.hidden = true; clearSpot(); }
             if (show && S.open && p && p.hidden) { paint(); }
+            // Keep the Send for Approval highlight on the right button while that step is showing
+            if (show && S.open && !S.min && STEPS[S.i] && STEPS[S.i].spot) { applySpot(); } else { clearSpot(); }
         }
         // The guide lives outside the app shell, so it is hidden whenever nobody is signed in as Site Admin
         setInterval(sync, 1000);
@@ -5154,6 +5225,7 @@
     }
 })();
 </script>
+
 
 
 
