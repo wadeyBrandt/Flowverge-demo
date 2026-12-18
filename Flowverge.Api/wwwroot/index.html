@@ -4821,7 +4821,7 @@
 </script>
 
 <!-- ============================================================
-     FLOWVERGE · DEMO POLISH ADD-ON  (guided walkthrough + client-facing wording)   v2
+     FLOWVERGE · DEMO POLISH ADD-ON  (guided walkthrough + client-facing wording)   v3
      REPLACES the earlier demo-polish block. Delete the old one first (search for
      "DEMO POLISH ADD-ON" up to its closing </script>), then paste this whole block
      just BEFORE the closing </body> tag, AFTER the main </script> and the other add-ons.
@@ -4892,7 +4892,7 @@
 (function () {
     'use strict';
     try {
-        var KEY = 'fv_demo_guide_v2';
+        var KEY = 'fv_demo_guide_v3';
         var PLAY = '<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/></svg>';
 
         // ---------- helpers that talk to the app (all guarded) ----------
@@ -4944,24 +4944,75 @@
             return null;
         }
 
-        // ---------- spotlight: pulse the "Send for Approval" button so it is obvious what to press ----------
+        // ---------- spotlight: pulse the button the presenter should press next ----------
+        var expandTries = 0;
         function clearSpot() {
             document.querySelectorAll('.fvg-spot').forEach(function (n) { n.classList.remove('fvg-spot'); });
         }
-        function applySpot() {
-            clearSpot();
-            var found = null;
-            document.querySelectorAll('#view-board button').forEach(function (b) {
-                if (!found && /send for approval/i.test(b.textContent) && b.offsetParent !== null) found = b;
+        function escRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+        function mineItem() { var pk = proofPick(); return (pk && pk.mine) ? pk.item : null; }
+        function cardFor(code) {
+            if (!code) return null;
+            var re = new RegExp('(^|[^A-Za-z0-9-])' + escRe(code) + '(?![A-Za-z0-9-])');
+            var cards = document.querySelectorAll('#view-board .work-card');
+            for (var i = 0; i < cards.length; i++) { if (re.test(cards[i].textContent || '')) return cards[i]; }
+            return null;
+        }
+        function findButton(root, re) {
+            var seen = null, hidden = null;
+            root.querySelectorAll('button').forEach(function (b) {
+                if (!re.test(b.textContent)) return;
+                if (b.offsetParent !== null) { if (!seen) seen = b; } else if (!hidden) { hidden = b; }
             });
-            if (found) {
-                found.classList.add('fvg-spot');
-                if (!found.__fvSeen) {
-                    found.__fvSeen = true;
-                    try { found.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* ignore */ }
+            return { seen: seen, hidden: hidden };
+        }
+        // A column can fold extra cards behind "Show N more deliverables". Open it if the card we need is folded away.
+        function reveal(btn) {
+            try {
+                var col = btn.closest('.stage-col');
+                if (!col) return;
+                var toggles = col.querySelectorAll('.stage-dropdown-btn, button');
+                for (var i = 0; i < toggles.length; i++) {
+                    if (/more deliverable|show extra|show \d+ more/i.test(toggles[i].textContent)) { toggles[i].click(); return; }
+                }
+            } catch (e) { /* ignore */ }
+        }
+        function applySpot(kind) {
+            clearSpot();
+            var re = kind === 'handoff' ? /hand off to supplier/i : /send for approval/i;
+            var root = document.getElementById('view-board');
+            if (!root) return false;
+            var it = mineItem();
+            if (it) {
+                // Only ever point at the request the presenter created
+                root = cardFor(it.referenceCode);
+                if (!root) return false;
+            }
+            var r = findButton(root, re);
+            if (!r.seen && r.hidden && expandTries < 3) { expandTries++; reveal(r.hidden); r = findButton(root, re); }
+            if (r.seen) {
+                r.seen.classList.add('fvg-spot');
+                if (!r.seen.__fvSeen) {
+                    r.seen.__fvSeen = true;
+                    try { r.seen.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* ignore */ }
                 }
             }
-            return !!found;
+            return !!r.seen;
+        }
+        // Live hint under the step: tells the presenter where their request is right now
+        function hintFor(kind) {
+            var it = mineItem();
+            if (!it) return null;
+            var tag = it.referenceCode, st = it.stage;
+            if (kind === 'send') {
+                if (st === 'Intake') return 'Select the pulsing Send for Approval button on ' + tag + '.';
+                if (st === 'Approval') return tag + ' is now waiting for approval. Carry on to the next step.';
+                return tag + ' has already moved past this stage. Carry on to the next step.';
+            }
+            if (st === 'Production') return 'Select the pulsing Hand Off to Supplier button on ' + tag + '.';
+            if (st === 'Intake') return tag + ' is still in Getting Work Started. Go back, send it for approval and approve it first.';
+            if (st === 'Approval') return tag + ' is still waiting for approval. Go back and approve it as the Brand Lead first.';
+            return tag + ' is already in Suppliers & Delivery. Carry on to the next step.';
         }
 
         // ---------- the walkthrough ----------
@@ -4980,9 +5031,9 @@
             },
             {
                 title: 'Start a request',
-                show: 'The New Work Request form opens. Enter a title, pick a category (the deadline fills itself), then select Create Request.',
+                show: 'The New Work Request form opens. Enter a title, pick a category (the deadline fills itself), leave Supplier blank, then select Create Request.',
                 say: 'Nobody has to chase for deadlines. The category sets the turnaround, and the request lands on the board in stage one: Getting Work Started.',
-                note: 'This adds a real card. Close the form without saving if you do not want one.',
+                note: 'This adds a real card. Leaving Supplier blank lets it follow the full path: approval, In Production, then Hand Off to Supplier. Entering a supplier sends it straight to that supplier once approved. Close the form without saving if you do not want a card.',
                 run: function () { ensureBase(); asRole('MarketingOps'); go('board'); need(window.openIntakeModal, 'New request'); window.openIntakeModal(); }
             },
             {
@@ -4990,12 +5041,13 @@
                 show: 'Your new card in Getting Work Started. Select the pulsing Send for Approval button.',
                 say: 'Creating a request is only the start. Sending it for approval hands it to the Brand Lead, and it jumps to stage two. Watch the red number on Approvals go up.',
                 note: 'No card in stage one? Go back a step and create a request first.',
-                spot: true,
-                run: function () { asRole('MarketingOps'); go('board'); applySpot(); }
+                spot: 'send',
+                hint: 'send',
+                run: function () { asRole('MarketingOps'); go('board'); applySpot('send'); return hintFor('send') || undefined; }
             },
             {
                 title: 'The Brand Lead approves',
-                show: 'Approvals queue (as Brand Lead). Your new request is waiting here.',
+                show: 'Approvals queue (as Brand Lead). Your new request is waiting here. Approve it and it moves to In Production.',
                 say: 'Work waits here for brand sign-off. Approve it, or request changes with a reason. Nobody can approve their own work.',
                 note: 'To show the self-approval lock, sign in as the deliverable owner (for example Naledi on the Q1 Brand Guidelines deck).',
                 run: function () { asRole('BrandLead'); go('approvals'); }
@@ -5017,20 +5069,38 @@
                 }
             },
             {
+                title: 'Hand it to the supplier',
+                show: 'Back on the board as Marketing Ops. Select the pulsing Hand Off to Supplier button on your request.',
+                say: 'Once the work is approved and proofed, the team hands it over. It moves to stage four, Suppliers & Delivery, where it is tracked until it is delivered.',
+                note: 'No request of your own? Create one and approve it first. Any card in In Production can be handed off.',
+                spot: 'handoff',
+                hint: 'handoff',
+                run: function () { asRole('MarketingOps'); go('board'); applySpot('handoff'); return hintFor('handoff') || undefined; }
+            },
+            {
                 title: 'Suppliers see only their own work',
                 show: 'My Deliverables (as an external supplier)',
                 say: 'An outside partner gets a focused page with just their deliverables. They update status as they proof and dispatch, and see nothing else.',
                 run: function () {
                     asRole('Supplier');
-                    if (typeof window.setViewAsSupplier === 'function') {
-                        var names = [], list = items(), i;
-                        for (i = 0; i < list.length; i++) {
-                            var n = list[i].supplierName;
-                            if (n && !/internal/i.test(n) && names.indexOf(n) < 0) names.push(n);
-                        }
-                        for (i = 0; i < names.length; i++) { if (/capeprint/i.test(names[i])) { window.setViewAsSupplier(names[i]); break; } }
+                    var names = [], list = items(), i;
+                    for (i = 0; i < list.length; i++) {
+                        var n = list[i].supplierName;
+                        if (n && !/internal/i.test(n) && names.indexOf(n) < 0) names.push(n);
                     }
+                    var it = mineItem(), chosen = null, msg;
+                    if (it && it.supplierName && !/internal/i.test(it.supplierName) && names.indexOf(it.supplierName) >= 0) {
+                        chosen = it.supplierName;
+                        msg = 'Showing ' + chosen + ', the supplier on ' + it.referenceCode + '.';
+                    } else {
+                        for (i = 0; i < names.length; i++) { if (/capeprint/i.test(names[i])) { chosen = names[i]; break; } }
+                        if (it) {
+                            msg = it.referenceCode + ' is not listed here because it is an internal request. Showing CapePrint\'s existing work instead. Give a request a supplier name when you create it to see it on this page.';
+                        }
+                    }
+                    if (chosen && typeof window.setViewAsSupplier === 'function') window.setViewAsSupplier(chosen);
                     go('suppliers');
+                    return msg;
                 }
             },
             {
@@ -5147,6 +5217,7 @@
         function runStep() {
             paint();
             clearSpot();
+            expandTries = 0;
             var n = el('fvgNote'), step = STEPS[S.i];
             tidy();
             try {
@@ -5182,8 +5253,13 @@
             var p = el('fvGuide');
             if (!show && p && !p.hidden) { p.hidden = true; clearSpot(); }
             if (show && S.open && p && p.hidden) { paint(); }
-            // Keep the Send for Approval highlight on the right button while that step is showing
-            if (show && S.open && !S.min && STEPS[S.i] && STEPS[S.i].spot) { applySpot(); } else { clearSpot(); }
+            // Keep the highlight on the right button, and the hint under the step up to date, while that step is showing
+            var cur = STEPS[S.i];
+            if (show && S.open && !S.min && cur && cur.spot) {
+                applySpot(cur.spot);
+                var h = cur.hint ? hintFor(cur.hint) : null, nb = el('fvgNote');
+                if (h && nb && nb.textContent !== h) { nb.textContent = h; nb.className = 'fvg-note info'; nb.hidden = false; }
+            } else { clearSpot(); }
         }
         // The guide lives outside the app shell, so it is hidden whenever nobody is signed in as Site Admin
         setInterval(sync, 1000);
@@ -5225,6 +5301,7 @@
     }
 })();
 </script>
+
 
 
 
