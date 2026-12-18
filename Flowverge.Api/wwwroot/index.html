@@ -5,9 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Flowverge | Brand & Marketing Operations Workspace</title>
-    <link rel="preconnect" href="https://googleapis.com">
-    <link rel="preconnect" href="https://gstatic.com" crossorigin>
-    <link href="https://googleapis.com" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
     <style>
         :root {
             --bg-deep: #0B2230;
@@ -773,13 +773,274 @@
         }
 
 
+    
+        /* =====================================================================
+           FLOWVERGE — LIGHT WORKSPACE THEME (navy sidebar + white work area)
+           Keeps brand navy / cyan / coral. Adds white surfaces & soft shadows.
+           ===================================================================== */
+        :root {
+            --bg-deep: #EEF3F8;
+            --bg-surface: #FFFFFF;
+            --bg-elevated: #F3F7FB;
+            --border-subtle: #E1E8EF;
+            --border-strong: #B9DDE9;
+            --sky: #0F8FB3;
+            --sky-hover: #26B4D7;
+            --ink-primary: #0B2230;
+            --ink-secondary: #566B7C;
+            --green: #16A34A;
+            --amber: #D97706;
+            --coral: #F25438;
+            --coral-accent: #F25438;
+            --brand-cyan: #26B4D7;
+            --shadow-card: 0 1px 2px rgba(11, 34, 48, 0.05), 0 8px 24px rgba(11, 34, 48, 0.06);
+        }
+        /* Dark brand zones (sidebar, footer, login backdrop) */
+        .topbar, .fv-footer, .auth-gate {
+            --bg-deep: #071E2B;
+            --bg-surface: #0C2A3B;
+            --bg-elevated: #11354A;
+            --border-subtle: rgba(136, 184, 208, 0.18);
+            --border-strong: rgba(38, 180, 215, 0.45);
+            --sky: #26B4D7;
+            --sky-hover: #38C6E8;
+            --ink-primary: #F8FAFC;
+            --ink-secondary: #98B6C8;
+        }
+        body {
+            font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background-color: #EEF3F8;
+            background-image: none;
+            color: var(--ink-primary);
+        }
+        h1, h2, h3, .fv-logo-word, .kpi-card .num {
+            font-family: 'Montserrat', 'DM Sans', sans-serif;
+        }
+
+        /* ---------- Buttons ---------- */
+        .btn-primary {
+            background: #26B4D7; color: #04202D; border-radius: 10px; font-weight: 700;
+            transition: background .15s, transform .15s, box-shadow .15s;
+        }
+        .btn-primary:hover { background: #38C6E8; transform: translateY(-1px); box-shadow: 0 6px 16px rgba(38, 180, 215, 0.35); }
+        .btn-ghost {
+            background: #FFFFFF; color: var(--ink-primary); border: 1px solid #CFDCE6; border-radius: 9px;
+            transition: border-color .15s, background .15s;
+        }
+        .btn-ghost:hover { border-color: #26B4D7; background: #F3FAFD; }
+
+        /* ---------- Inputs ---------- */
+        .field label { color: var(--ink-primary); font-weight: 600; }
+        .field input, .field select, .field textarea {
+            background: #FFFFFF; color: var(--ink-primary); border: 1px solid #CFDCE6; border-radius: 10px;
+            padding: 10px 12px; transition: border-color .15s, box-shadow .15s;
+        }
+        .field input::placeholder, .field textarea::placeholder { color: #8DA2B2; }
+        .field input:focus, .field select:focus, .field textarea:focus {
+            outline: none; border-color: #26B4D7; box-shadow: 0 0 0 3px rgba(38, 180, 215, 0.2);
+        }
+
+        /* ---------- Page header & KPIs ---------- */
+        .eyebrow { color: var(--sky); }
+        .hero-row h1 { color: var(--ink-primary); font-weight: 800; }
+        .friction-banner {
+            background: #FFFFFF; border: 1px solid var(--border-subtle); border-radius: 12px;
+            box-shadow: var(--shadow-card); color: var(--ink-secondary);
+        }
+        .friction-banner strong { color: var(--ink-primary); }
+        .kpi-card {
+            background: #FFFFFF; border: 1px solid var(--border-subtle); border-radius: 12px;
+            box-shadow: var(--shadow-card); padding: 18px 20px;
+        }
+        .kpi-card .num { font-weight: 800; }
+
+        /* ---------- Board ---------- */
+        .stage-col { background: #E6EEF5; border: 1px solid #DAE5EE; border-radius: 14px; }
+        .stage-header { border-bottom: 1px solid #D3DFE9; }
+        .stage-header h3 { color: var(--ink-primary); }
+        .stage-count { background: #FFFFFF; color: var(--sky); border: 1px solid #D3DFE9; }
+        .stage-dropdown-btn { background: #FFFFFF; border: 1px dashed #9ED6E6; color: var(--sky); }
+        .stage-dropdown-btn:hover { background: #F0FAFD; }
+
+        .work-card {
+            --accent: #26B4D7;
+            background: #FFFFFF !important;
+            border: 1px solid var(--border-subtle) !important;
+            border-radius: 12px !important;
+            box-shadow: inset 4px 0 0 var(--accent), var(--shadow-card) !important;
+            color: var(--ink-primary);
+        }
+        .work-card:has(.health-OnTrack) { --accent: #22C55E; }
+        .work-card:has(.health-NeedsApproval) { --accent: #F59E0B; }
+        .work-card:has(.health-AtRisk) { --accent: #F25438; }
+        .work-card:hover {
+            border-color: #BFD6E4 !important;
+            box-shadow: inset 4px 0 0 var(--accent), 0 10px 28px rgba(11, 34, 48, 0.12) !important;
+        }
+        .work-card h4 { color: var(--ink-primary); }
+        .work-card p { color: var(--ink-secondary); }
+        .meta-row { border-top: 1px solid var(--border-subtle); }
+        .meta-row strong { color: var(--ink-primary); }
+        .ref-tag {
+            font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+            color: var(--ink-secondary);
+        }
+
+        /* Status pills (light) */
+        .health-OnTrack { background: #DCFCE7 !important; border: 1px solid #86EFAC !important; color: #166534 !important; }
+        .health-NeedsApproval { background: #FEF3C7 !important; border: 1px solid #FCD34D !important; color: #92400E !important; }
+        .health-AtRisk { background: #FEE2E2 !important; border: 1px solid #FCA5A5 !important; color: #B91C1C !important; }
+        .health-Delivered { background: #E0F5FB !important; border: 1px solid #8FD4E8 !important; color: #0B6E8A !important; }
+
+        /* ---------- Process map ---------- */
+        .process-map-card {
+            background: #FFFFFF; border: 1px solid var(--border-subtle); border-radius: 14px;
+            box-shadow: var(--shadow-card);
+        }
+        .flow-node { background: #F6F9FC; border: 1.5px solid var(--border-subtle); }
+        .flow-node:hover { border-color: #26B4D7; box-shadow: 0 6px 16px rgba(11, 34, 48, 0.08); }
+        .flow-node.node-selected { border-color: #26B4D7; box-shadow: 0 0 0 3px rgba(38, 180, 215, 0.22); }
+        .flow-node.node-bottleneck { border-color: #F25438; background: #FFF3EF; }
+        .flow-node.node-warning { border-color: #F59E0B; background: #FFFBEB; }
+        .flow-node-title { color: var(--ink-primary); }
+        .flow-connector { color: #9DB6C7; }
+        .bottleneck-alert { background: #FFF1EC; border: 1px solid #F9B8A8; color: #B4381F; }
+        .bottleneck-alert.healthy { background: #E8F8EE; border: 1px solid #A7E3BC; color: #15803D; }
+
+        /* ---------- Modals ---------- */
+        .modal-backdrop { background: rgba(7, 30, 43, 0.55); backdrop-filter: blur(3px); }
+        .modal-card {
+            background: #FFFFFF; border: none; border-radius: 16px;
+            box-shadow: 0 30px 80px rgba(7, 30, 43, 0.35);
+        }
+        .modal-card h2 { color: var(--ink-primary); }
+
+        /* ---------- Login screen: navy backdrop, hero left, white card right ---------- */
+        .auth-gate {
+            background-color: #071E2B;
+            background-image:
+                radial-gradient(circle at 78% 30%, rgba(38, 180, 215, 0.16), transparent 48%),
+                linear-gradient(to right, rgba(38, 180, 215, 0.05) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(38, 180, 215, 0.05) 1px, transparent 1px);
+            background-size: 100% 100%, 48px 48px, 48px 48px;
+            padding: 32px 24px;
+            color: #F8FAFC;
+        }
+        .auth-split {
+            display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 440px);
+            gap: 64px; align-items: center; width: 100%; max-width: 1120px; margin: 0 auto;
+        }
+        .auth-hero .fv-logo-lockup { display: flex; margin-bottom: 22px; }
+        .auth-hero-title {
+            font-size: clamp(2rem, 4.2vw, 3.2rem); font-weight: 800; line-height: 1.1;
+            letter-spacing: -0.03em; margin: 18px 0 0; color: #FFFFFF;
+        }
+        .auth-hero-title span { color: #26B4D7; }
+        .auth-hero-text { font-size: 15.5px; color: #B7CFDE; max-width: 520px; margin: 0 0 22px; }
+        .auth-points { list-style: none; padding: 0; margin: 0 0 26px; display: grid; gap: 12px; }
+        .auth-points li { display: flex; gap: 12px; align-items: center; font-size: 14px; color: #CBDDE9; }
+        .auth-points .tick {
+            width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+            background: rgba(38, 180, 215, 0.16); color: #26B4D7; display: grid; place-items: center;
+        }
+        .auth-flow { width: 100%; max-width: 520px; height: auto; display: block; }
+        .fv-pulse use { stroke: #FFFFFF; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 4 96; animation: fvpulse 3.6s linear infinite; }
+        .fv-pulse use:nth-child(2) { animation-delay: -1.2s; }
+        .fv-pulse use:nth-child(3) { animation-delay: -2.4s; }
+        .fv-pulse use:nth-child(4) { animation-delay: -0.6s; }
+        @keyframes fvpulse { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+        @media (prefers-reduced-motion: reduce) { .fv-pulse use { animation: none; } }
+
+        .auth-gate-card {
+            --bg-surface: #FFFFFF; --bg-elevated: #F3F7FB; --border-subtle: #E1E8EF;
+            --ink-primary: #0B2230; --ink-secondary: #566B7C; --sky: #0F8FB3;
+            background: #FFFFFF; color: #0B2230; border: none; border-radius: 20px;
+            padding: 34px 32px; max-width: 440px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+        }
+        .auth-gate-card h2 { margin: 0 0 6px; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; color: #0B2230; }
+        .auth-gate-card .auth-sub { font-size: 13.5px; color: #566B7C; margin: 0 0 20px; }
+        .auth-gate-card .btn-primary { padding: 12px; font-size: 14.5px; }
+        .auth-gate-card .auth-help { margin: 16px 0 0; font-size: 12.5px; color: #566B7C; text-align: center; }
+        .auth-gate-card .auth-help a { color: #0F8FB3; font-weight: 600; text-decoration: none; }
+        @media (max-width: 900px) {
+            .auth-split { grid-template-columns: 1fr; gap: 28px; }
+            .auth-points, .auth-flow { display: none; }
+            .auth-hero-text { margin-bottom: 0; }
+        }
+
+        /* ---------- Sidebar nav icons ---------- */
+        .nav-ico { width: 18px; height: 18px; vertical-align: -4px; margin-right: 10px; flex-shrink: 0; }
+
+        /* ---------- Desktop layout: left navy sidebar + light work area ---------- */
+        @media (min-width: 769px) {
+            #appShell {
+                display: grid !important;
+                grid-template-columns: 252px minmax(0, 1fr);
+                grid-template-rows: 1fr auto;
+                min-height: 100vh !important;
+            }
+            #appShell > .topbar {
+                grid-column: 1; grid-row: 1 / span 2;
+                position: sticky !important; top: 0; height: 100vh; align-self: start;
+                flex-direction: column !important; align-items: stretch !important;
+                justify-content: flex-start !important; flex-wrap: nowrap !important;
+                gap: 14px !important; padding: 22px 14px !important;
+                background: linear-gradient(180deg, #08212F, #0A2B3D) !important;
+                border-right: 1px solid rgba(38, 180, 215, 0.18); border-bottom: none;
+                overflow-y: auto; backdrop-filter: none;
+            }
+            #appShell > main.container { grid-column: 2; grid-row: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 30px 32px 40px !important; }
+            #appShell > .fv-footer { grid-column: 2; grid-row: 2; }
+
+            .topbar .brand-lockup {
+                order: 1; flex-direction: column; align-items: stretch; gap: 12px; width: 100%;
+                padding: 0 6px 16px; border-bottom: 1px solid rgba(136, 184, 208, 0.16);
+            }
+            .topbar .fv-org-divider { display: none; }
+            .topbar #staticOrgBadge { align-self: flex-start; }
+            .topbar #workspaceSwitcher {
+                max-width: none !important; width: 100%; background: rgba(255, 255, 255, 0.06);
+                color: #F8FAFC; border: 1px solid rgba(136, 184, 208, 0.25); border-radius: 9px; padding: 8px 10px;
+            }
+            .topbar #workspaceSwitcher option { color: #0B2230; }
+            .topbar > div:last-child { display: contents !important; }
+            .topbar .btn-primary { order: 2; width: 100%; padding: 11px 14px !important; font-size: 13.5px; }
+            .topbar .nav-tabs {
+                order: 3; flex-direction: column !important; align-items: stretch !important;
+                background: none !important; border: none !important; padding: 0 !important; gap: 4px !important;
+            }
+            .topbar .nav-tabs .nav-tab {
+                width: 100%; text-align: left; padding: 10px 12px !important; font-size: 13.5px !important;
+                font-weight: 600; color: #B7D0DF; border-radius: 10px !important; border: 1px solid transparent;
+            }
+            .topbar .nav-tabs .nav-tab:hover { background: rgba(255, 255, 255, 0.07); color: #FFFFFF; }
+            .topbar .nav-tabs .nav-tab.active {
+                background: rgba(38, 180, 215, 0.18); border-color: rgba(38, 180, 215, 0.45); color: #FFFFFF;
+            }
+            .topbar .nav-tabs .nav-tab.active .nav-ico { color: #26B4D7; }
+            .topbar #authStatusBtn {
+                order: 9; margin-top: auto; width: 100%; text-align: left;
+                white-space: normal !important; background: rgba(255, 255, 255, 0.06);
+                color: #F8FAFC; border: 1px solid rgba(136, 184, 208, 0.25) !important;
+            }
+            .topbar #authStatusBtn:hover { background: rgba(255, 255, 255, 0.12); }
+        }
+
+        /* Mobile top bar keeps brand navy */
+        @media (max-width: 768px) {
+            .topbar { background: #08212F !important; }
+            .topbar .btn-ghost { background: rgba(255, 255, 255, 0.06); color: #F8FAFC; border-color: rgba(136, 184, 208, 0.25); }
+            .topbar #workspaceSwitcher { background: rgba(255, 255, 255, 0.06); color: #F8FAFC; border: 1px solid rgba(136, 184, 208, 0.25); }
+            .topbar #workspaceSwitcher option { color: #0B2230; }
+            .nav-ico { margin-right: 8px; }
+        }
     </style>
 </head>
 <body>
         <!-- Full-Screen SaaS Login Screen -->
     <div id="authGateScreen" class="auth-gate">
-        <div class="auth-gate-card">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
+        <div class="auth-split">
+            <section class="auth-hero">
                 <div class="fv-logo-lockup">
                     <svg width="32" height="32" viewBox="0 0 36 36" fill="none" aria-hidden="true">
                         <path d="M5 10C5 7.23858 7.23858 5 10 5H26C28.7614 5 31 7.23858 31 10V20C31 26.0751 26.0751 31 20 31H16C9.92487 31 5 26.0751 5 20V10Z" stroke="#26B4D7" stroke-width="2.4"/>
@@ -788,29 +1049,57 @@
                     <span class="fv-logo-word">Flowverge</span>
                 </div>
                 <span class="fv-pill-badge"><span class="fv-coral-dot"></span> Governed Workspace</span>
-            </div>
+                <h1 class="auth-hero-title">Where brand and marketing is <span>governed.</span></h1>
+                <div class="fv-coral-rule"></div>
+                <p class="auth-hero-text">One place to move work from brief to delivery, with approvals, brand guardrails and supplier hand-offs built in.</p>
+                <ul class="auth-points">
+                    <li><span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span> A 4-stage workflow board that shows what is on track</li>
+                    <li><span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span> Brand sign-off with separation of duties</li>
+                    <li><span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span> Supplier and delivery tracking in one view</li>
+                </ul>
+                <svg class="auth-flow" viewBox="0 0 520 250" fill="none" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="fvFlowGrad" x1="0" y1="0" x2="1" y2="0">
+                            <stop offset="0" stop-color="#26B4D7" stop-opacity="0.25"/>
+                            <stop offset="1" stop-color="#26B4D7"/>
+                        </linearGradient>
+                        <path id="fvP1" pathLength="100" d="M24 28 C170 30 300 100 420 125"/>
+                        <path id="fvP2" pathLength="100" d="M14 120 C160 118 300 122 420 125"/>
+                        <path id="fvP3" pathLength="100" d="M70 215 C200 210 320 150 420 125"/>
+                        <path id="fvP4" pathLength="100" d="M130 244 C230 220 340 160 420 125"/>
+                    </defs>
+                    <g stroke="url(#fvFlowGrad)" stroke-width="2" stroke-linecap="round">
+                        <use href="#fvP1"/><use href="#fvP2"/><use href="#fvP3"/><use href="#fvP4"/>
+                        <path d="M420 125H520" stroke="#26B4D7" stroke-width="2.4"/>
+                    </g>
+                    <g class="fv-pulse"><use href="#fvP1"/><use href="#fvP2"/><use href="#fvP3"/><use href="#fvP4"/></g>
+                    <circle cx="24" cy="28" r="5" stroke="#26B4D7" stroke-width="2"/>
+                    <circle cx="14" cy="120" r="5" stroke="#26B4D7" stroke-width="2"/>
+                    <circle cx="70" cy="215" r="5" fill="#F25438"/>
+                    <circle cx="130" cy="244" r="5" stroke="#26B4D7" stroke-width="2"/>
+                    <circle cx="420" cy="125" r="20" fill="#26B4D7" fill-opacity="0.15"/>
+                    <circle cx="420" cy="125" r="11" fill="#26B4D7" fill-opacity="0.3"/>
+                    <circle cx="420" cy="125" r="6" fill="#FFFFFF"/>
+                </svg>
+            </section>
 
-            <h1 style="margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2;">
-                Where brand and marketing is <span style="color: var(--sky);">governed.</span>
-            </h1>
-            <div class="fv-coral-rule"></div>
-            <p style="font-size: 13.5px; color: var(--ink-secondary); margin: 0 0 18px;">
-                Sign in to load your organization's workflow pipeline, brand guardrails, and role permissions.
-            </p>
-
-            <div class="field">
-                <label>Work Email</label>
-                <input type="email" id="gateEmail" placeholder="admin@flowverge.co">
+            <div class="auth-gate-card">
+                <h2>Sign in to your workspace</h2>
+                <p class="auth-sub">Load your organization's workflow pipeline, brand guardrails and role permissions.</p>
+                <div class="field">
+                    <label for="gateEmail">Work Email</label>
+                    <input type="email" id="gateEmail" placeholder="admin@flowverge.co" autocomplete="username">
+                </div>
+                <div class="field">
+                    <label for="gatePassword">Password</label>
+                    <input type="password" id="gatePassword" placeholder="••••••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')submitGateLogin()">
+                </div>
+                <div id="gateErrorMsg" style="display: none; color: #DC2626; font-size: 12.5px; margin-bottom: 12px;"></div>
+                <button type="button" class="btn-primary" style="width: 100%;" onclick="submitGateLogin()">
+                    Sign In to Workspace →
+                </button>
+                <p class="auth-help">Need access? <a href="mailto:hello@flowverge.co">hello@flowverge.co</a></p>
             </div>
-            <div class="field">
-                <label>Password</label>
-                <input type="password" id="gatePassword" placeholder="••••••••••••">
-            </div>
-            <div id="gateErrorMsg" style="display: none; color: #FCA5A5; font-size: 12.5px; margin-bottom: 12px;"></div>
-
-            <button type="button" class="btn-primary" style="width: 100%; padding: 11px; font-size: 14px;" onclick="submitGateLogin()">
-                Sign In to Workspace →
-            </button>
         </div>
     </div>
 
@@ -842,13 +1131,13 @@
         </button>
 
         <div class="nav-tabs" id="mainNavTabs">
-            <button type="button" class="nav-tab active" onclick="switchView('board', this)">Workflow Board</button>
-            <button type="button" class="nav-tab" id="tab-process" onclick="switchView('process', this)">Process Map</button>
-            <button type="button" class="nav-tab" onclick="switchView('suppliers', this)">Suppliers</button>
-            <button type="button" class="nav-tab" onclick="switchView('brand', this)">Brand Guardrails</button>
-            <button type="button" class="nav-tab" id="tab-assessment" onclick="switchView('assessment', this)">Diagnostic Assessment</button>
-            <button type="button" class="nav-tab" id="tab-activity" onclick="switchView('activity', this)">Activity Log</button>
-            <button type="button" class="nav-tab" id="tab-admin" style="display: none;" onclick="switchView('admin', this)">Site Admin</button>
+            <button type="button" class="nav-tab active" onclick="switchView('board', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="18" rx="1.8"/><rect x="14" y="3" width="7" height="11" rx="1.8"/></svg>Workflow Board</button>
+            <button type="button" class="nav-tab" id="tab-process" onclick="switchView('process', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M7.5 6h9M6.2 8.2l4.5 7.6M17.8 8.2l-4.5 7.6"/></svg>Process Map</button>
+            <button type="button" class="nav-tab" onclick="switchView('suppliers', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Suppliers</button>
+            <button type="button" class="nav-tab" onclick="switchView('brand', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>Brand Guardrails</button>
+            <button type="button" class="nav-tab" id="tab-assessment" onclick="switchView('assessment', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/></svg>Diagnostic Assessment</button>
+            <button type="button" class="nav-tab" id="tab-activity" onclick="switchView('activity', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Activity Log</button>
+            <button type="button" class="nav-tab" id="tab-admin" style="display: none;" onclick="switchView('admin', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M17 11a3 3 0 100-6M21 20c0-2.6-1.4-4.6-3.5-5.5"/></svg>Site Admin</button>
         </div>
         <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
         <button type="button" id="authStatusBtn" class="btn-ghost" style="border-color: var(--border-strong); white-space: nowrap;" onclick="openLoginModal()">
@@ -953,7 +1242,7 @@
                         <label>Category</label>
                         <select id="assetCategory">
                             <option value="Logo Pack">Logo Pack</option>
-                            <option value="Visual Identity"></option>
+                            <option value="Visual Identity">Visual Identity</option>
                             <option value="Campaign Template">Campaign Template</option>
                             <option value="Print Standards">Print Standards</option>
                             <option value="Tone & Copy">Tone &amp; Copy</option>
@@ -1146,8 +1435,6 @@
 
     </main>
 
-            </main>
-
     <footer class="fv-footer">
             <div>© 2026 Flowverge (Pty) Ltd. All rights reserved.</div>
             <div style="display: flex; gap: 16px;">
@@ -1199,6 +1486,24 @@
                     <option value="14">Packaging &amp; Tooling — 14 Days</option>
                 </select>
             </div>
+            <div class="field">
+                <label>Brief Summary</label>
+                <textarea id="inBrief" rows="3" placeholder="What needs to be produced, for whom, and any key constraints?"></textarea>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div class="field">
+                    <label>Owner</label>
+                    <input id="inOwner" type="text" placeholder="e.g., Wade Brandt">
+                </div>
+                <div class="field">
+                    <label>Supplier (optional)</label>
+                    <input id="inSupplier" type="text" placeholder="Leave blank if internal">
+                </div>
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px;">
+                <button type="button" class="btn-ghost" onclick="closeIntakeModal()">Cancel</button>
+                <button type="button" class="btn-primary" onclick="submitNewWorkItem()">Create Request →</button>
+            </div>
         </div>
     </div>
 
@@ -1220,7 +1525,7 @@
                 <label>Password</label>
                 <input type="password" id="loginPassword" placeholder="••••••••••••">
             </div>
-            <div id="loginErrorMsg" style="display: none; color: #FCA5A5; font-size: 12.5px; margin-bottom: 10px;"></div>
+            <div id="loginErrorMsg" style="display: none; color: #DC2626; font-size: 12.5px; margin-bottom: 10px;"></div>
 
             <div style="display: flex; justify-content: flex-end; gap: 10px; margin-bottom: 16px;">
                 <button type="button" class="btn-ghost" onclick="closeLoginModal()">Cancel</button>
@@ -1241,6 +1546,7 @@
 
     <script>
 
+        let dashboardState = null;
         let currentRole = 'BrandLead';
 
         function switchRole(role) {
@@ -1643,7 +1949,7 @@
                         <div class="flow-node-step">${st.step}</div>
                         <div class="flow-node-title">${st.label}</div>
                         <div class="flow-node-metrics">
-                            <span class="flow-node-count" style="color: ${st.key === 'Completed' ? 'var(--green)' : '#FFFFFF'};">${stageItems.length}</span>
+                            <span class="flow-node-count" style="color: ${st.key === 'Completed' ? 'var(--green)' : 'var(--ink-primary)'};">${stageItems.length}</span>
                             <span class="flow-node-status">${statusText}</span>
                         </div>
                     </div>${arrowSvg}`;
@@ -1676,7 +1982,7 @@
 
             const matching = dashboardState.items.filter(i => i.stage === stageKey);
             const listSummary = matching.length > 0
-                ? matching.map(m => `<strong style="color:#FFFFFF;">${m.referenceCode}</strong> (${m.title})`).join(' · ')
+                ? matching.map(m => `<strong style="color:var(--ink-primary);">${m.referenceCode}</strong> (${m.title})`).join(' · ')
                 : 'No deliverables currently in this stage.';
 
             inspector.innerHTML = `
@@ -1871,9 +2177,9 @@
                             <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
                                 <span class="ref-tag">${log.referenceCode}</span>
                                 <span class="health-badge ${badgeClass}">${log.actionType}</span>
-                                <span style="font-size: 12px; color: var(--ink-secondary);">by <strong style="color: #FFFFFF;">${log.actorName}</strong> (${log.actorRole})</span>
+                                <span style="font-size: 12px; color: var(--ink-secondary);">by <strong style="color: var(--ink-primary);">${log.actorName}</strong> (${log.actorRole})</span>
                             </div>
-                            <div style="font-size: 14px; color: #FFFFFF;">${log.description}</div>
+                            <div style="font-size: 14px; color: var(--ink-primary);">${log.description}</div>
                         </div>
                         <div style="font-size: 12px; color: var(--ink-secondary); white-space: nowrap;">${timeStr}</div>
                     </div>`;
