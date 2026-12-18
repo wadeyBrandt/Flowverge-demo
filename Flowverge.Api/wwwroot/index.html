@@ -1094,6 +1094,146 @@
             .avatar { width: 32px; height: 32px; font-size: 12px; }
             .profile-menu { bottom: auto; top: calc(100% + 8px); right: auto; min-width: 250px; }
         }
+    
+        /* =====================================================================
+           ROLE-BASED VIEWS
+           ===================================================================== */
+        .nav-tabs .nav-tab { display: flex; align-items: center; }
+        .nav-badge {
+            margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px;
+            background: #F25438; color: #FFFFFF; font-size: 11px; font-weight: 800; line-height: 1;
+            display: inline-grid; place-items: center;
+        }
+
+        /* Role banner */
+        .role-banner {
+            display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+            background: #FFFFFF; border: 1px solid var(--border-subtle); border-radius: 12px;
+            padding: 10px 14px; margin-bottom: 18px; box-shadow: var(--shadow-card);
+            font-size: 13px; color: var(--ink-secondary);
+        }
+        .role-pill {
+            display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border-radius: 999px;
+            font-weight: 800; font-size: 11.5px; letter-spacing: 0.02em; white-space: nowrap; border: 1px solid transparent;
+        }
+        .role-pill .dot { width: 7px; height: 7px; border-radius: 50%; }
+        .role-banner .rb-text { flex: 1; min-width: 220px; }
+        .role-banner .rb-text strong { color: var(--ink-primary); }
+        .role-banner .rb-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .role-banner select {
+            font-family: inherit; font-size: 12.5px; font-weight: 600; color: var(--ink-primary);
+            background: #FFFFFF; border: 1px solid #CFDCE6; border-radius: 8px; padding: 6px 10px; max-width: 220px;
+        }
+        .role-banner.viewing { border-color: #C9B8F5; background: #FAF7FF; }
+
+        /* Shared panels */
+        .panel {
+            background: #FFFFFF; border: 1px solid var(--border-subtle); border-radius: 14px;
+            box-shadow: var(--shadow-card); padding: 18px 20px;
+        }
+        .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+        .panel-head h3 { margin: 0; font-size: 15px; font-weight: 800; color: var(--ink-primary); }
+        .count-pill {
+            font-size: 11.5px; font-weight: 800; padding: 2px 9px; border-radius: 999px;
+            background: #E0F5FB; color: #0B6E8A; border: 1px solid #8FD4E8;
+        }
+        .count-pill.warn { background: #FEF3C7; color: #92400E; border-color: #FCD34D; }
+        .count-pill.risk { background: #FEE2E2; color: #B91C1C; border-color: #FCA5A5; }
+        .empty-state {
+            display: flex; align-items: center; gap: 12px; padding: 18px 14px; border-radius: 12px;
+            background: #F6F9FC; border: 1px dashed #CFDCE6; color: var(--ink-secondary); font-size: 13.5px;
+        }
+        .empty-state .ok {
+            width: 30px; height: 30px; border-radius: 50%; background: #DCFCE7; color: #16A34A;
+            display: grid; place-items: center; flex-shrink: 0;
+        }
+
+        /* Executive overview */
+        .exec-head h2 { margin: 0 0 4px; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+        .exec-head p { margin: 0 0 18px; color: var(--ink-secondary); font-size: 14px; }
+        .exec-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
+        .exec-stat {
+            background: #FFFFFF; border: 1px solid var(--border-subtle); border-radius: 12px; box-shadow: var(--shadow-card);
+            padding: 16px 18px; border-top: 3px solid var(--sc, #26B4D7);
+        }
+        .exec-stat .lbl { font-size: 12px; font-weight: 700; color: var(--ink-secondary); text-transform: uppercase; letter-spacing: 0.05em; }
+        .exec-stat .num { font-family: 'Montserrat', 'DM Sans', sans-serif; font-size: 30px; font-weight: 800; margin: 6px 0 2px; color: var(--sc, #0B2230); }
+        .exec-stat .sub { font-size: 12.5px; color: var(--ink-secondary); }
+        .exec-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+        @media (max-width: 960px) { .exec-grid { grid-template-columns: 1fr; } }
+
+        .q-list { display: flex; flex-direction: column; gap: 10px; }
+        .q-item {
+            display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;
+            border: 1px solid var(--border-subtle); border-radius: 12px; padding: 12px 14px; background: #FBFDFE;
+            box-shadow: inset 4px 0 0 var(--qa, #F59E0B);
+        }
+        .q-item.risk { --qa: #F25438; }
+        .q-main { min-width: 0; flex: 1 1 240px; }
+        .q-ref { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-secondary); }
+        .q-title { font-size: 14.5px; font-weight: 700; color: var(--ink-primary); margin: 2px 0 4px; }
+        .q-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-secondary); }
+        .q-meta strong { color: var(--ink-primary); }
+        .q-meta .overdue { color: #B91C1C; font-weight: 700; }
+        .q-brief { font-size: 12.5px; color: var(--ink-secondary); margin: 0 0 6px; }
+        .q-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+        .q-note { font-size: 11.5px; font-weight: 700; color: #B45309; }
+        .q-note.lock { color: #B91C1C; }
+
+        .stage-bars { display: flex; flex-direction: column; gap: 10px; }
+        .stage-bar-row { display: grid; grid-template-columns: 130px 1fr 28px; align-items: center; gap: 10px; font-size: 12.5px; }
+        .stage-bar-row .nm { color: var(--ink-secondary); font-weight: 600; }
+        .stage-bar-row .track { height: 10px; background: #E6EEF5; border-radius: 999px; overflow: hidden; }
+        .stage-bar-row .fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #26B4D7, #1B93B3); }
+        .stage-bar-row .fill.warn { background: linear-gradient(90deg, #F59E0B, #D97706); }
+        .stage-bar-row .fill.done { background: linear-gradient(90deg, #22C55E, #16A34A); }
+        .stage-bar-row .val { font-weight: 800; color: var(--ink-primary); text-align: right; }
+        .mini-feed { display: flex; flex-direction: column; gap: 10px; }
+        .mini-feed .row { display: flex; gap: 10px; align-items: flex-start; font-size: 12.5px; color: var(--ink-secondary); }
+        .mini-feed .row .dot { width: 8px; height: 8px; border-radius: 50%; background: #26B4D7; margin-top: 6px; flex-shrink: 0; }
+        .mini-feed .row .dot.good { background: #22C55E; }
+        .mini-feed .row .dot.bad { background: #F25438; }
+        .mini-feed .row strong { color: var(--ink-primary); }
+        .mini-feed .when { font-size: 11px; color: #8DA2B2; }
+
+        /* Approvals */
+        .appr-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+        @media (max-width: 960px) { .appr-layout { grid-template-columns: 1fr; } }
+        .appr-card {
+            border: 1px solid var(--border-subtle); border-radius: 12px; padding: 14px 16px; background: #FFFFFF;
+            box-shadow: inset 4px 0 0 #F59E0B, var(--shadow-card);
+        }
+        .appr-card h4 { margin: 2px 0 6px; font-size: 16px; font-weight: 700; }
+        .appr-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+        .chip {
+            font-size: 11.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+            background: #F0F6FA; color: #3C5368; border: 1px solid #DCE7EF;
+        }
+        .chip.ok { background: #DCFCE7; color: #166534; border-color: #86EFAC; }
+        .chip.warn { background: #FEF3C7; color: #92400E; border-color: #FCD34D; }
+        .chip.risk { background: #FEE2E2; color: #B91C1C; border-color: #FCA5A5; }
+        .std-list { display: flex; flex-direction: column; gap: 10px; }
+        .std-item { font-size: 12.5px; color: var(--ink-secondary); padding-bottom: 10px; border-bottom: 1px solid var(--border-subtle); }
+        .std-item:last-child { border-bottom: none; padding-bottom: 0; }
+        .std-item strong { display: block; color: var(--ink-primary); font-size: 13px; }
+
+        /* View-as menu (profile dropdown) */
+        .profile-section-label {
+            padding: 6px 10px 4px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #7A8FA0;
+        }
+        .profile-divider { height: 1px; background: #E8EEF4; margin: 6px 0; }
+        .viewas-item { font-size: 13px; }
+        .viewas-item .va-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+        .viewas-item .va-check { margin-left: auto; color: #0F8FB3; font-weight: 800; }
+        .viewas-item.active { background: #F0F8FC; }
+        .profile-menu { max-height: calc(100vh - 120px); overflow-y: auto; }
+
+        /* Sidebar polish: long org names and mobile profile alignment */
+        #staticOrgBadge { max-width: 100%; min-width: 0; }
+        #staticOrgName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+        #staticOrgBadge .fv-org-tag { flex-shrink: 0; }
+        .profile-trigger, #authStatusBtn.profile-trigger { text-align: left !important; }
+        @media (min-width: 769px) { .topbar #staticOrgBadge .fv-org-tag { display: none; } }
     </style>
 </head>
 <body>
@@ -1191,13 +1331,15 @@
         </button>
 
         <div class="nav-tabs" id="mainNavTabs">
-            <button type="button" class="nav-tab active" onclick="switchView('board', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="18" rx="1.8"/><rect x="14" y="3" width="7" height="11" rx="1.8"/></svg>Workflow Board</button>
-            <button type="button" class="nav-tab" id="tab-process" onclick="switchView('process', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M7.5 6h9M6.2 8.2l4.5 7.6M17.8 8.2l-4.5 7.6"/></svg>Process Map</button>
-            <button type="button" class="nav-tab" onclick="switchView('suppliers', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Suppliers</button>
-            <button type="button" class="nav-tab" onclick="switchView('brand', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>Brand Guardrails</button>
-            <button type="button" class="nav-tab" id="tab-assessment" onclick="switchView('assessment', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/></svg>Diagnostic Assessment</button>
-            <button type="button" class="nav-tab" id="tab-activity" onclick="switchView('activity', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Activity Log</button>
-            <button type="button" class="nav-tab" id="tab-admin" style="display: none;" onclick="switchView('admin', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M17 11a3 3 0 100-6M21 20c0-2.6-1.4-4.6-3.5-5.5"/></svg>Site Admin</button>
+            <button type="button" class="nav-tab" id="tab-executive" data-view="executive" style="display: none;" onclick="switchView('executive', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="tab-label">Executive Overview</span></button>
+            <button type="button" class="nav-tab" id="tab-approvals" data-view="approvals" style="display: none;" onclick="switchView('approvals', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg><span class="tab-label">Approvals</span></button>
+            <button type="button" class="nav-tab active" data-view="board" onclick="switchView('board', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="18" rx="1.8"/><rect x="14" y="3" width="7" height="11" rx="1.8"/></svg><span class="tab-label">Workflow Board</span></button>
+            <button type="button" class="nav-tab" id="tab-process" data-view="process" onclick="switchView('process', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M7.5 6h9M6.2 8.2l4.5 7.6M17.8 8.2l-4.5 7.6"/></svg><span class="tab-label">Process Map</span></button>
+            <button type="button" class="nav-tab" data-view="suppliers" onclick="switchView('suppliers', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span class="tab-label">Suppliers</span></button>
+            <button type="button" class="nav-tab" data-view="brand" onclick="switchView('brand', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><span class="tab-label">Brand Guardrails</span></button>
+            <button type="button" class="nav-tab" id="tab-assessment" data-view="assessment" onclick="switchView('assessment', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/></svg><span class="tab-label">Diagnostic Assessment</span></button>
+            <button type="button" class="nav-tab" id="tab-activity" data-view="activity" onclick="switchView('activity', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="tab-label">Activity Log</span></button>
+            <button type="button" class="nav-tab" id="tab-admin" style="display: none;" data-view="admin" onclick="switchView('admin', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M17 11a3 3 0 100-6M21 20c0-2.6-1.4-4.6-3.5-5.5"/></svg><span class="tab-label">Site Admin</span></button>
         </div>
         <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
         <div class="profile" id="profileMenu">
@@ -1218,16 +1360,18 @@
                         <span class="role-chip" id="profileMenuRole"></span>
                     </div>
                 </div>
+                <div id="viewAsBlock"></div>
                 <button type="button" class="profile-item" role="menuitem" onclick="closeProfileMenu(); openLoginModal();"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h13l-3-3M17 17H4l3 3"/></svg>Switch account</button>
                 <button type="button" class="profile-item danger" role="menuitem" onclick="closeProfileMenu(); returnToLoginScreen();"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>Sign out</button>
             </div>
         </div>
-        <button type="button" class="btn-primary" style="white-space: nowrap;" onclick="openIntakeModal()">+ New Work Request</button>
+        <button type="button" id="newRequestBtn" class="btn-primary" style="white-space: nowrap;" onclick="openIntakeModal()">+ New Work Request</button>
     </div>
 
     </header>
 
     <main class="container">
+        <div id="roleBanner" class="role-banner" style="display: none;"></div>
         <div class="hero-row">
             <div>
                 <div class="eyebrow">Knowing What's On Track · Live Workspace</div>
@@ -1266,6 +1410,26 @@
             </div>
         </section>
 
+        <!-- VIEW 0a: Executive Overview (CMO / Executive) -->
+        <section id="view-executive" style="display: none;">
+            <div class="eyebrow">Executive Overview · Sign-Off &amp; Portfolio Health</div>
+            <div class="exec-head">
+                <h2 id="execGreeting">Executive Overview</h2>
+                <p id="execSub"></p>
+            </div>
+            <div id="execBody"></div>
+        </section>
+
+        <!-- VIEW 0b: Approvals queue (Brand Lead) -->
+        <section id="view-approvals" style="display: none;">
+            <div class="eyebrow">Brand Governance · Approvals Queue</div>
+            <div class="exec-head">
+                <h2>Awaiting Your Sign-Off</h2>
+                <p id="approvalsSub"></p>
+            </div>
+            <div id="approvalsBody"></div>
+        </section>
+
         <!-- VIEW 1: 4-Stage Workflow Board -->
         <section id="view-board" class="stage-flow">
             <div class="stage-col">
@@ -1300,15 +1464,15 @@
 
         <!-- VIEW 2: Suppliers & Deliveries -->
         <section id="view-suppliers" style="display: none;">
-            <div class="eyebrow">External Agencies, Printers &amp; Production Partners</div>
-            <h2 style="margin: 0 0 16px;">Supplier &amp; Delivery Tracker</h2>
+            <div class="eyebrow" id="suppliersEyebrow">External Agencies, Printers &amp; Production Partners</div>
+            <h2 id="suppliersTitle" style="margin: 0 0 16px;">Supplier &amp; Delivery Tracker</h2>
             <div id="supplierGrid" class="asset-grid"></div>
         </section>
 
         <!-- VIEW 3: Brand Guardrails -->
         <section id="view-brand" style="display: none;">
             <div class="eyebrow">Keeping Brand Materials Consistent</div>
-            <h2 style="margin: 0 0 16px;">Approved Brand Standards &amp; Templates</h2>
+            <h2 style="margin: 0 0 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">Approved Brand Standards &amp; Templates <span id="brandReadOnlyBadge" class="health-badge health-NeedsApproval" style="display: none;">Read-only for your role</span></h2>
             <div id="addBrandAssetCard" class="work-card" style="margin-bottom: 20px; border-color: var(--border-strong); display: none;">
                 <div class="eyebrow">Governance · Publish New Brand Standard</div>
                 <h3 style="margin: 0 0 12px; font-size: 16px;">Add Brand Standard or Approved Template</h3>
@@ -1628,59 +1792,355 @@
         let dashboardState = null;
         let currentRole = 'BrandLead';
 
+        // =====================================================================
+        // ROLE-BASED VIEWS
+        // =====================================================================
+        const ROLE_CONFIG = {
+            SiteAdmin: {
+                label: 'Site Admin', accent: '#7C3AED', landing: 'executive',
+                views: ['executive', 'board', 'process', 'suppliers', 'brand', 'assessment', 'activity', 'admin'],
+                create: true, approve: true, advance: true, brandEdit: true,
+                blurb: 'Full access across every organisation. Use <strong>View as</strong> in your profile menu to see exactly what each role sees.'
+            },
+            Executive: {
+                label: 'CMO / Executive', accent: '#0F8FB3', landing: 'executive',
+                views: ['executive', 'board', 'process', 'suppliers', 'brand', 'assessment', 'activity'],
+                create: false, approve: true, advance: false, brandEdit: false,
+                blurb: 'You see portfolio health and <strong>sign off work</strong>. Creating and moving requests is done by the team.'
+            },
+            BrandLead: {
+                label: 'Brand Lead', accent: '#F25438', landing: 'approvals',
+                views: ['approvals', 'board', 'process', 'suppliers', 'brand', 'assessment', 'activity'],
+                create: true, approve: true, advance: true, brandEdit: true,
+                blurb: 'You <strong>approve work against brand standards</strong> and manage guardrails. You cannot approve your own requests.'
+            },
+            MarketingOps: {
+                label: 'Marketing Ops & Dev', accent: '#16A34A', landing: 'board',
+                views: ['board', 'process', 'suppliers', 'brand', 'assessment', 'activity'],
+                create: true, approve: false, advance: true, brandEdit: false,
+                blurb: 'You <strong>create requests and move work</strong> through the pipeline. Approvals need a Brand Lead or CMO.'
+            },
+            Supplier: {
+                label: 'External Supplier', accent: '#D97706', landing: 'suppliers',
+                views: ['suppliers', 'brand'],
+                create: false, approve: false, advance: false, brandEdit: false,
+                blurb: 'You only see <strong>work assigned to your company</strong>. Update status as you proof and dispatch.'
+            }
+        };
+        const VIEW_AS_ORDER = ['SiteAdmin', 'Executive', 'BrandLead', 'MarketingOps', 'Supplier'];
+        const STAGE_LABELS = {
+            Intake: 'Getting Started', Approval: 'Brand Approval', Production: 'In Production',
+            SupplierDelivery: 'Supplier & Delivery', Completed: 'Delivered'
+        };
+        let currentView = 'board';
+        let lastRoleKey = null;
+        let viewAsRole = null;
+        let viewAsSupplier = null;
+
+        function roleCfg() { return ROLE_CONFIG[currentRole] || ROLE_CONFIG.MarketingOps; }
+        function can(action) { return !!roleCfg()[action]; }
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+        function tabFor(view) { return document.querySelector(`#mainNavTabs .nav-tab[data-view="${view}"]`); }
+
+        // ---------- Supplier identity ----------
+        function supplierNames() {
+            const set = new Set();
+            ((dashboardState && dashboardState.items) || []).forEach(i => {
+                if (i.supplierName && !/internal/i.test(i.supplierName)) set.add(i.supplierName);
+            });
+            return Array.from(set);
+        }
+        function ensureViewAsSupplier(force) {
+            if (viewAsRole !== 'Supplier') return;
+            const names = supplierNames();
+            if (force || !names.includes(viewAsSupplier)) viewAsSupplier = names[0] || null;
+        }
+        function supplierLabel() {
+            if (viewAsRole === 'Supplier') return viewAsSupplier || 'your company';
+            return loggedInUser ? profileDisplayName(loggedInUser.name) : 'your company';
+        }
+        function matchesSupplier(item) {
+            const sup = String(item.supplierName || '').toLowerCase();
+            if (!sup || sup.includes('internal')) return false;
+            if (viewAsRole === 'Supplier') return item.supplierName === viewAsSupplier;
+            if (!loggedInUser) return false;
+            const stop = new Set(['studio', 'team', 'ltd', 'pty', 'the', 'and', 'display', 'group', 'agency', 'partner', 'partners', 'design', 'creative', 'external', 'supplier', 'services']);
+            const domain = String(loggedInUser.email || '').split('@')[1] || '';
+            const tokens = (profileDisplayName(loggedInUser.name) + ' ' + domain.split('.')[0])
+                .toLowerCase().split(/[^a-z0-9]+/).filter(t => t.length >= 4 && !stop.has(t));
+            return tokens.some(t => sup.includes(t));
+        }
+
+        // ---------- Self-approval + due-date helpers ----------
+        function isSelfOwned(item) {
+            if (!loggedInUser || !item.ownerName || currentRole === 'SiteAdmin') return false;
+            const owner = String(item.ownerName).trim().toLowerCase();
+            return owner === String(loggedInUser.name).trim().toLowerCase()
+                || owner === profileDisplayName(loggedInUser.name).toLowerCase();
+        }
+        function dueInfo(item) {
+            const d = new Date(item.dueDate);
+            const text = isNaN(d) ? '—' : d.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' });
+            const startToday = new Date(); startToday.setHours(0, 0, 0, 0);
+            const overdue = !isNaN(d) && item.stage !== 'Completed' && d < startToday;
+            return { text: overdue ? `Overdue · was ${text}` : `Due ${text}`, overdue };
+        }
+        function approvalButtons(item) {
+            if (!can('approve')) {
+                return `<span class="q-note">Locked · requires Brand Lead / CMO sign-off</span>`;
+            }
+            if (isSelfOwned(item)) {
+                return `<span class="q-note lock" title="Separation of duties: the creator cannot approve their own request">Self-approval locked · needs a peer or CMO</span>`;
+            }
+            return `<button type="button" class="btn-primary" style="padding: 6px 11px; font-size: 12px;" onclick="reviewItem(${item.id}, true)">✓ Approve</button>
+                    <button type="button" class="btn-ghost" onclick="reviewItem(${item.id}, false)">Request Changes</button>`;
+        }
+
+        // ---------- Executive overview ----------
+        function qItem(item, mode) {
+            const due = dueInfo(item);
+            const sup = (item.supplierName && !/internal/i.test(item.supplierName))
+                ? `<span>Supplier: <strong>${esc(item.supplierName)}</strong></span>` : '';
+            const actions = mode === 'approval'
+                ? approvalButtons(item)
+                : `<span class="health-badge health-AtRisk">${esc(STAGE_LABELS[item.stage] || item.stage)}</span>`;
+            return `
+                <div class="q-item ${mode === 'risk' ? 'risk' : ''}">
+                    <div class="q-main">
+                        <div class="q-ref">${esc(item.referenceCode)} · ${esc(item.channel)}</div>
+                        <div class="q-title">${esc(item.title)}</div>
+                        <div class="q-meta">
+                            <span>Owner: <strong>${esc(item.ownerName)}</strong></span>
+                            <span class="${due.overdue ? 'overdue' : ''}">${esc(due.text)}</span>
+                            ${sup}
+                        </div>
+                    </div>
+                    <div class="q-actions">${actions}</div>
+                </div>`;
+        }
+        function emptyState(msg) {
+            return `<div class="empty-state"><span class="ok"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>${msg}</div>`;
+        }
+        function activityRows(logs, n) {
+            return (logs || []).slice(0, n).map(l => {
+                const t = new Date(l.timestamp).toLocaleString('en-ZA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+                const cls = l.actionType === 'ChangesRequested' ? 'bad' : (l.actionType === 'Approved' ? 'good' : '');
+                return `<div class="row"><span class="dot ${cls}"></span><div><div><strong>${esc(l.referenceCode)}</strong> · ${esc(l.description)}</div><div class="when">${esc(l.actorName)} · ${esc(t)}</div></div></div>`;
+            }).join('') || `<div style="font-size:12.5px;color:var(--ink-secondary);">No activity recorded yet.</div>`;
+        }
+        function renderExecutive() {
+            const body = document.getElementById('execBody');
+            const head = document.getElementById('execGreeting');
+            if (!body || !dashboardState) return;
+            const items = dashboardState.items || [];
+            const waiting = items.filter(i => i.stage === 'Approval');
+            const active = items.filter(i => i.stage !== 'Completed');
+            const risk = active.filter(i => i.healthStatus === 'AtRisk');
+            const onTrackN = active.filter(i => i.healthStatus === 'OnTrack').length;
+            const pct = active.length ? Math.round(100 * onTrackN / active.length) : 100;
+            const delivered = items.filter(i => i.stage === 'Completed').length;
+            const s = dashboardState.summary || {};
+            const hr = new Date().getHours();
+            const part = hr < 12 ? 'morning' : (hr < 18 ? 'afternoon' : 'evening');
+            const first = loggedInUser ? profileDisplayName(loggedInUser.name).split(' ')[0] : '';
+            if (head) head.textContent = first ? `Good ${part}, ${first}` : 'Executive Overview';
+            const subEl = document.getElementById('execSub');
+            if (subEl) {
+                subEl.textContent = waiting.length
+                    ? `${waiting.length} item${waiting.length > 1 ? 's need' : ' needs'} your sign-off${risk.length ? ` and ${risk.length} ${risk.length > 1 ? 'are' : 'is'} at risk` : ''}.`
+                    : (risk.length ? `Nothing waiting for sign-off, but ${risk.length} item${risk.length > 1 ? 's are' : ' is'} at risk.` : 'Nothing waiting for sign-off. Everything is moving.');
+            }
+            const stages = ['Intake', 'Approval', 'Production', 'SupplierDelivery', 'Completed'];
+            const counts = stages.map(k => items.filter(i => i.stage === k).length);
+            const max = Math.max(1, ...counts);
+            const bars = stages.map((k, idx) => `
+                <div class="stage-bar-row">
+                    <span class="nm">${STAGE_LABELS[k]}</span>
+                    <div class="track"><div class="fill ${k === 'Approval' ? 'warn' : (k === 'Completed' ? 'done' : '')}" style="width:${Math.round(100 * counts[idx] / max)}%"></div></div>
+                    <span class="val">${counts[idx]}</span>
+                </div>`).join('');
+            body.innerHTML = `
+                <div class="exec-stats">
+                    <div class="exec-stat" style="--sc:#D97706;"><div class="lbl">Needs your sign-off</div><div class="num">${waiting.length}</div><div class="sub">Waiting on Brand Lead / CMO</div></div>
+                    <div class="exec-stat" style="--sc:#F25438;"><div class="lbl">At risk</div><div class="num">${risk.length}</div><div class="sub">Needs an unblock decision</div></div>
+                    <div class="exec-stat" style="--sc:#16A34A;"><div class="lbl">Portfolio on track</div><div class="num">${pct}%</div><div class="sub">${onTrackN} of ${active.length} active · ${delivered} delivered</div></div>
+                    <div class="exec-stat" style="--sc:#0F8FB3;"><div class="lbl">Follow-up time saved</div><div class="num">${esc(s.hoursSavedWeekly != null ? s.hoursSavedWeekly : 0)}h</div><div class="sub">Est. hrs/week recovered</div></div>
+                </div>
+                <div class="exec-grid">
+                    <div class="panel">
+                        <div class="panel-head"><h3>Needs your sign-off</h3><span class="count-pill warn">${waiting.length}</span></div>
+                        <div class="q-list">${waiting.map(i => qItem(i, 'approval')).join('') || emptyState("You're all caught up. Nothing is waiting for sign-off.")}</div>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-head"><h3>At risk</h3><span class="count-pill risk">${risk.length}</span></div>
+                        <div class="q-list">${risk.map(i => qItem(i, 'risk')).join('') || emptyState('No at-risk deliverables right now.')}</div>
+                    </div>
+                </div>
+                <div class="exec-grid">
+                    <div class="panel"><div class="panel-head"><h3>Pipeline by stage</h3></div><div class="stage-bars">${bars}</div></div>
+                    <div class="panel"><div class="panel-head"><h3>Recent activity</h3></div><div class="mini-feed">${activityRows(dashboardState.logs, 5)}</div></div>
+                </div>`;
+        }
+
+        // ---------- Brand Lead approvals queue ----------
+        function approvalCard(item) {
+            const due = dueInfo(item);
+            const sup = (item.supplierName && !/internal/i.test(item.supplierName)) ? item.supplierName : 'Internal';
+            return `
+                <div class="appr-card">
+                    <div class="q-ref">${esc(item.referenceCode)} · ${esc(item.channel)}</div>
+                    <h4>${esc(item.title)}</h4>
+                    <p class="q-brief">${esc(item.briefSummary)}</p>
+                    <div class="appr-chips">
+                        <span class="chip">Owner: ${esc(item.ownerName)}</span>
+                        <span class="chip ${due.overdue ? 'risk' : ''}">${esc(due.text)}</span>
+                        <span class="chip">Supplier: ${esc(sup)}</span>
+                        <span class="chip ${item.brandChecklistPassed ? 'ok' : 'warn'}">Brand check: ${item.brandChecklistPassed ? 'Verified' : 'Pending review'}</span>
+                    </div>
+                    <div class="q-actions">${approvalButtons(item)}</div>
+                </div>`;
+        }
+        function renderApprovals() {
+            const body = document.getElementById('approvalsBody');
+            if (!body || !dashboardState) return;
+            const items = dashboardState.items || [];
+            const waiting = items.filter(i => i.stage === 'Approval');
+            const overdue = waiting.filter(i => dueInfo(i).overdue).length;
+            const sum = document.getElementById('approvalsSub');
+            if (sum) sum.textContent = waiting.length
+                ? `${waiting.length} waiting${overdue ? ` · ${overdue} overdue` : ''}. Check each item against the brand standards before approving.`
+                : 'Nothing is waiting for approval.';
+            const decided = (dashboardState.logs || []).filter(l => l.actionType === 'Approved' || l.actionType === 'ChangesRequested');
+            const assets = (dashboardState.assets || []).slice(0, 4);
+            body.innerHTML = `
+                <div class="appr-layout">
+                    <div class="q-list">${waiting.map(approvalCard).join('') || emptyState("You're all caught up. New requests appear here when they are sent for approval.")}</div>
+                    <div style="display:flex;flex-direction:column;gap:16px;">
+                        <div class="panel"><div class="panel-head"><h3>Recently decided</h3></div><div class="mini-feed">${activityRows(decided, 5)}</div></div>
+                        <div class="panel"><div class="panel-head"><h3>Brand standards</h3><button type="button" class="btn-ghost" style="padding:4px 10px;font-size:11.5px;" onclick="switchView('brand')">Open</button></div>
+                            <div class="std-list">${assets.map(a => `<div class="std-item"><strong>${esc(a.name)} · ${esc(a.version)}</strong>${esc(a.hexOrSpec)}</div>`).join('') || '<div class="std-item">No brand standards published yet.</div>'}</div>
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        // ---------- Banner, badges, view-as ----------
+        function renderRoleBanner() {
+            const el = document.getElementById('roleBanner');
+            if (!el) return;
+            if (!loggedInUser) { el.style.display = 'none'; return; }
+            const cfg = roleCfg();
+            const viewing = !!viewAsRole;
+            let actions = '';
+            if (viewing) {
+                if (viewAsRole === 'Supplier') {
+                    const names = supplierNames();
+                    actions += names.length
+                        ? `<label style="font-size:12px;font-weight:700;">Supplier <select onchange="setViewAsSupplier(this.value)">${names.map(n => `<option value="${esc(n)}" ${n === viewAsSupplier ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`
+                        : `<span style="font-size:12px;">No external suppliers in this workspace yet.</span>`;
+                }
+                actions += `<button type="button" class="btn-ghost" onclick="setViewAs('SiteAdmin')">Back to Site Admin</button>`;
+            }
+            el.className = 'role-banner' + (viewing ? ' viewing' : '');
+            el.style.display = 'flex';
+            el.innerHTML = `
+                <span class="role-pill" style="color:${cfg.accent};background:${cfg.accent}1A;border-color:${cfg.accent}55;"><span class="dot" style="background:${cfg.accent};"></span>${viewing ? 'Viewing as ' : ''}${esc(cfg.label)}</span>
+                <span class="rb-text">${cfg.blurb}</span>
+                <span class="rb-actions">${actions}</span>`;
+        }
+        function updateNavBadges() {
+            const n = ((dashboardState && dashboardState.items) || []).filter(i => i.stage === 'Approval').length;
+            ['executive', 'approvals'].forEach(v => {
+                const tab = tabFor(v);
+                if (!tab) return;
+                let b = tab.querySelector('.nav-badge');
+                if (n > 0) {
+                    if (!b) { b = document.createElement('span'); b.className = 'nav-badge'; tab.appendChild(b); }
+                    b.textContent = n;
+                } else if (b) { b.remove(); }
+            });
+        }
+        function renderRoleViews() {
+            ensureViewAsSupplier(false);
+            renderExecutive();
+            renderApprovals();
+            renderRoleBanner();
+            updateNavBadges();
+        }
+        function profileRoleText(u) {
+            if (viewAsRole) return `Viewing as ${ROLE_CONFIG[viewAsRole].label}`;
+            return (u && u.roleLabel) || '';
+        }
+        function buildViewAsMenu(u) {
+            const box = document.getElementById('viewAsBlock');
+            if (!box) return;
+            const user = u || loggedInUser;
+            if (!user || user.role !== 'SiteAdmin') { box.innerHTML = ''; return; }
+            const active = viewAsRole || 'SiteAdmin';
+            box.innerHTML = `<div class="profile-section-label">View workspace as</div>` + VIEW_AS_ORDER.map(r => `
+                <button type="button" class="profile-item viewas-item ${r === active ? 'active' : ''}" role="menuitemradio" aria-checked="${r === active}" onclick="setViewAs('${r}')">
+                    <span class="va-dot" style="background:${ROLE_CONFIG[r].accent};"></span>${r === 'SiteAdmin' ? 'Site Admin (you)' : ROLE_CONFIG[r].label}${r === active ? '<span class="va-check">✓</span>' : ''}
+                </button>`).join('') + `<div class="profile-divider"></div>`;
+        }
+        function setViewAs(role) {
+            closeProfileMenu();
+            if (!loggedInUser || loggedInUser.role !== 'SiteAdmin') return;
+            viewAsRole = role === 'SiteAdmin' ? null : role;
+            currentRole = viewAsRole || 'SiteAdmin';
+            selectedFlowStage = null;
+            if (viewAsRole === 'Supplier') ensureViewAsSupplier(true);
+            if (dashboardState) {
+                renderBoard(dashboardState.items);
+                renderProcessFlowDiagram(dashboardState.items);
+                renderSuppliers(dashboardState.items);
+                renderRoleViews();
+            }
+            buildViewAsMenu();
+            const roleEl = document.getElementById('profileRole');
+            if (roleEl) roleEl.textContent = profileRoleText(loggedInUser);
+            applyRolePermissions();
+        }
+        function setViewAsSupplier(name) {
+            viewAsSupplier = name;
+            if (dashboardState) renderSuppliers(dashboardState.items);
+            renderRoleBanner();
+        }
+
         function switchRole(role) {
             currentRole = role || 'BrandLead';
-            applyRolePermissions();
             if (dashboardState) {
                 renderBoard(dashboardState.items);
                 renderSuppliers(dashboardState.items);
+                renderRoleViews();
             }
+            applyRolePermissions();
         }
 
         function applyRolePermissions() {
-            const newReqBtn = document.querySelector('header .btn-primary');
-            const boardTab = document.querySelector('.nav-tabs .nav-tab:nth-child(1)');
-            const processTab = document.getElementById('tab-process');
-            const suppliersTab = document.getElementById('tab-suppliers') || document.querySelector('.nav-tabs .nav-tab:nth-child(3)');
-            const assessTab = document.getElementById('tab-assessment');
-            const activityTab = document.getElementById('tab-activity');
-            const kpiGrid = document.querySelector('.kpi-grid');
-            const adminTab = document.getElementById('tab-admin');
-
-            const canEditBrand = currentRole === 'BrandLead' || currentRole === 'Executive' || currentRole === 'SiteAdmin';
+            const cfg = roleCfg();
+            // Tabs: show only what this role may open
+            document.querySelectorAll('#mainNavTabs .nav-tab').forEach(t => {
+                t.style.display = cfg.views.includes(t.dataset.view) ? '' : 'none';
+            });
+            const supTab = tabFor('suppliers');
+            const supLabel = supTab && supTab.querySelector('.tab-label');
+            if (supLabel) supLabel.textContent = currentRole === 'Supplier' ? 'My Deliverables' : 'Suppliers';
+            const newReqBtn = document.getElementById('newRequestBtn');
+            if (newReqBtn) newReqBtn.style.display = cfg.create ? '' : 'none';
             const addBrandCard = document.getElementById('addBrandAssetCard');
             const brandReadOnly = document.getElementById('brandReadOnlyBadge');
-
-            if (currentRole === 'Supplier') {
-                if (newReqBtn) newReqBtn.style.display = 'none';
-                if (boardTab) boardTab.style.display = 'none';
-                if (processTab) processTab.style.display = 'none';
-                if (assessTab) assessTab.style.display = 'none';
-                if (activityTab) activityTab.style.display = 'none';
-                if (kpiGrid) kpiGrid.style.display = 'none';
-                if (suppliersTab) switchView('suppliers', suppliersTab);
-                
-            } else {
-                if (newReqBtn) newReqBtn.style.display = currentRole === 'Executive' ? 'none' : 'inline-block';
-                if (boardTab) boardTab.style.display = 'inline-block';
-                if (processTab) processTab.style.display = 'inline-block';
-                if (assessTab) assessTab.style.display = 'inline-block';
-                if (activityTab) activityTab.style.display = 'inline-block';
-                if (kpiGrid) kpiGrid.style.display = 'grid';
-                if (currentRole === 'Executive' && processTab) {
-                    switchView('process', processTab);
-                } else if (document.getElementById('view-board').style.display === 'none' && boardTab) {
-                    switchView('board', boardTab);
-                }
+            if (addBrandCard) addBrandCard.style.display = cfg.brandEdit ? 'block' : 'none';
+            if (brandReadOnly) brandReadOnly.style.display = cfg.brandEdit ? 'none' : 'inline-flex';
+            // Land on the right view when the role changes, or when the current view is no longer allowed
+            if (lastRoleKey !== currentRole || !cfg.views.includes(currentView)) {
+                lastRoleKey = currentRole;
+                const landing = cfg.views.includes(cfg.landing) ? cfg.landing : cfg.views[0];
+                switchView(landing);
             }
-
-            if (adminTab) {
-                adminTab.style.display = currentRole === 'SiteAdmin' ? 'inline-block' : 'none';
-            }
-
-            if (addBrandCard) addBrandCard.style.display = canEditBrand ? 'block' : 'none';
-            if (brandReadOnly) brandReadOnly.style.display = canEditBrand ? 'none' : 'inline-block';
-
+            renderRoleBanner();
+            updateNavBadges();
             const adminOrgList = document.getElementById('adminOrgList');
             const admWsSelect = document.getElementById('admUserWorkspace');
 
@@ -1836,6 +2296,9 @@
             loggedInUser = u;
             currentWorkspaceId = u.workspaceId;
             currentRole = u.role;
+            viewAsRole = null;
+            viewAsSupplier = null;
+            lastRoleKey = null;
             selectedFlowStage = null;
 
             const isSiteAdmin = u.role === 'SiteAdmin';
@@ -1874,6 +2337,7 @@
         function renderProfile(u) {
             const $ = id => document.getElementById(id);
             if (!$('profileAvatar')) return;
+            buildViewAsMenu(u);
             if (!u) {
                 $('profileAvatar').className = 'avatar guest';
                 $('profileAvatar').textContent = '?';
@@ -1892,7 +2356,7 @@
             dot.className = 'status-dot';
             av.appendChild(dot);
             $('profileName').textContent = name;
-            $('profileRole').textContent = u.roleLabel || '';
+            $('profileRole').textContent = profileRoleText(u);
             $('profileAvatarLg').className = 'avatar lg ' + color;
             $('profileAvatarLg').textContent = initials;
             $('profileMenuName').textContent = name;
@@ -1924,6 +2388,10 @@
         async function logoutToSandbox() {
             authToken = null;
             loggedInUser = null;
+            viewAsRole = null;
+            viewAsSupplier = null;
+            currentRole = 'BrandLead';
+            lastRoleKey = null;
             localStorage.removeItem('fv_token');
             localStorage.removeItem('fv_user');
 
@@ -1992,6 +2460,7 @@
             renderBrandAssets(dashboardState.assets);
             renderActivityLogs(dashboardState.logs);
             renderWorkspaceCategories(dashboardState.categories);
+            renderRoleViews();
             applyRolePermissions();
         }
 
@@ -2134,51 +2603,25 @@
 
 
         function buildCardHtml(item) {
-            const canApproveRole = ['BrandLead', 'Executive', 'SiteAdmin'].includes(currentRole);
-            const isSelfOwned = loggedInUser &&
-                currentRole !== 'SiteAdmin' &&
-                item.ownerName &&
-                item.ownerName.trim().toLowerCase() === loggedInUser.name.trim().toLowerCase();
-
-            let actionHtml = '';
             const due = new Date(item.dueDate).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' });
             const badgeText = item.healthStatus === 'NeedsApproval' ? 'Needs Approval'
                 : item.healthStatus === 'AtRisk' ? 'At Risk' : 'On Track';
-
             let actionButtons = '';
             if (item.stage === 'Intake') {
-                if (currentRole === 'MarketingOps' || currentRole === 'BrandLead') {
-                    actionButtons = `<button type="button" class="btn-ghost" onclick="advanceStage(${item.id}, 'Approval', 'NeedsApproval')">Send for Approval →</button>`;
-                } else {
-                    actionButtons = `<span style="font-size:11.5px;color:var(--ink-secondary);">Awaiting Marketing Ops intake review</span>`;
-                }
+                actionButtons = can('advance')
+                    ? `<button type="button" class="btn-ghost" onclick="advanceStage(${item.id}, 'Approval', 'NeedsApproval')">Send for Approval →</button>`
+                    : `<span style="font-size:11.5px;color:var(--ink-secondary);">Awaiting Marketing Ops intake review</span>`;
             } else if (item.stage === 'Approval') {
-                if (currentRole === 'BrandLead' || currentRole === 'Executive') {
-                    actionButtons = `
-                        <button type="button" class="btn-primary" style="padding: 6px 11px; font-size: 12px;" onclick="reviewItem(${item.id}, true)">✓ Approve Brand</button>
-                        <button type="button" class="btn-ghost" onclick="reviewItem(${item.id}, false)">Request Changes</button>`;
-                } else {
-                    actionButtons = `<span style="font-size:11.5px;color:var(--amber);">Locked · Requires Brand Lead / CMO sign-off</span>`;
-                }
-                if (!canApproveRole) {
-                    actionHtml = `<span style="font-size: 11.5px; color: var(--amber); font-weight: 700;">Locked · Requires Brand Lead / CMO sign-off</span>`;
-                } else if (isSelfOwned) {
-                    actionHtml = `<span style="font-size: 11.5px; color: var(--coral-accent); font-weight: 700;" title="Separation of duties: creator cannot self-approve">Self-Approval Locked · Requires Peer / CMO</span>`;
-                } else {
-                    actionHtml = `
-                        <button type="button" class="btn-primary" style="padding: 6px 11px; font-size: 12px;" onclick="reviewItem(${item.id}, true)">✓ Approve Brand</button>
-                        <button type="button" class="btn-ghost" onclick="reviewItem(${item.id}, false)">Request Changes</button>`;
-                }
+                actionButtons = approvalButtons(item);
             } else if (item.stage === 'Production') {
-                if (currentRole === 'MarketingOps' || currentRole === 'BrandLead') {
+                if (can('advance')) {
                     actionButtons = `<button type="button" class="btn-ghost" onclick="advanceStage(${item.id}, 'SupplierDelivery', 'OnTrack')">Hand Off to Supplier →</button>`;
                 }
             } else if (item.stage === 'SupplierDelivery') {
-                if (currentRole === 'MarketingOps' || currentRole === 'BrandLead') {
+                if (can('advance')) {
                     actionButtons = `<button type="button" class="btn-primary" style="padding: 6px 11px; font-size: 12px;" onclick="advanceStage(${item.id}, 'Completed', 'OnTrack', 'Delivered')">Mark Delivered ✓</button>`;
                 }
             }
-
             return `
                 <div class="work-card">
                     <div class="card-top">
@@ -2197,7 +2640,14 @@
         }
 
         function renderSuppliers(items) {
-            const vendorItems = items.filter(i => i.supplierName && !i.supplierName.toLowerCase().includes('internal'));
+            const isSupplierView = currentRole === 'Supplier';
+            ensureViewAsSupplier(false);
+            const eyebrowEl = document.getElementById('suppliersEyebrow');
+            const titleEl = document.getElementById('suppliersTitle');
+            if (eyebrowEl) eyebrowEl.textContent = isSupplierView ? 'Work Assigned To Your Company' : 'External Agencies, Printers & Production Partners';
+            if (titleEl) titleEl.textContent = isSupplierView ? 'My Deliverables' : 'Supplier & Delivery Tracker';
+            const vendorItems = items.filter(i => i.supplierName && !i.supplierName.toLowerCase().includes('internal')
+                && (!isSupplierView || matchesSupplier(i)));
             const activeItems = vendorItems.filter(v => v.stage !== 'Completed' && v.supplierDeliverableStatus !== 'Delivered');
             const completedItems = vendorItems.filter(v => v.stage === 'Completed' || v.supplierDeliverableStatus === 'Delivered');
 
@@ -2235,7 +2685,9 @@
 
             const grid = document.getElementById('supplierGrid');
             if (vendorItems.length === 0) {
-                grid.innerHTML = `<div style="color: var(--ink-secondary); font-size: 13.5px;">No external supplier deliverables active for this workspace.</div>`;
+                grid.innerHTML = isSupplierView
+                    ? `<div class="empty-state" style="grid-column: 1 / -1;">Nothing is assigned to <strong>&nbsp;${esc(supplierLabel())}&nbsp;</strong> yet. When a Brand Lead or Marketing Ops hands work to your company, it will appear here.</div>`
+                    : `<div style="color: var(--ink-secondary); font-size: 13.5px;">No external supplier deliverables active for this workspace.</div>`;
                 return;
             }
 
@@ -2265,17 +2717,20 @@
         }
 
         function switchView(viewName, btn) {
+            if (!btn) btn = tabFor(viewName);
+            currentView = viewName;
             const nav = document.getElementById('mainNavTabs');
             const labelEl = document.getElementById('mobileActiveTabLabel');
             const arrowEl = document.getElementById('mobileNavArrow');
             if (nav) nav.classList.remove('mobile-open');
             if (arrowEl) arrowEl.textContent = '▾';
-            if (labelEl && btn) labelEl.textContent = `☰ ${btn.textContent.trim()}`;
+            const tabText = btn ? ((btn.querySelector('.tab-label') || btn).textContent || '').trim() : '';
+            if (labelEl && tabText) labelEl.textContent = `☰ ${tabText}`;
 
             document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
             if (btn) btn.classList.add('active');
 
-            ['board', 'process', 'suppliers', 'brand', 'assessment', 'activity', 'admin'].forEach(v => {
+            ['executive', 'approvals', 'board', 'process', 'suppliers', 'brand', 'assessment', 'activity', 'admin'].forEach(v => {
                 const el = document.getElementById(`view-${v}`);
                 if (!el) return;
                 if (v !== viewName) {
@@ -2285,14 +2740,13 @@
                 }
             });
 
-            // Only show Hero & KPI summary cards on operational views
+            // Hero & KPI summary only on operational views (never for suppliers)
             const showOperationalHeader = ['board', 'process', 'suppliers'].includes(viewName) && currentRole !== 'Supplier';
             const heroRow = document.querySelector('.hero-row');
             const kpiGrid = document.querySelector('.kpi-grid');
             if (heroRow) heroRow.style.display = showOperationalHeader ? 'flex' : 'none';
             if (kpiGrid) kpiGrid.style.display = showOperationalHeader ? 'grid' : 'none';
         }
-
 
         function renderActivityLogs(logs) {
             const container = document.getElementById('activityFeedList');
@@ -2342,8 +2796,7 @@
             });
 
             await loadDashboard();
-            const boardTab = document.querySelector('.nav-tab');
-            switchView('board', boardTab);
+            switchView(roleCfg().views.includes('board') ? 'board' : roleCfg().landing);
         }
 
 
@@ -2382,7 +2835,7 @@
         }
 
         async function reviewItem(id, approved) {
-            await fetch(`/api/v1/workflow/items/${id}/review`, {
+            const res = await fetch(`/api/v1/workflow/items/${id}/review`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -2392,12 +2845,19 @@
                     ...getActorInfo()
                 })
             });
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({ message: 'Could not record this decision.' }));
+                alert(err.message || 'Could not record this decision.');
+            }
             await loadDashboard();
         }
 
         function getActorInfo() {
             if (loggedInUser) {
-                return { actorName: loggedInUser.name, actorRole: loggedInUser.roleLabel };
+                const roleText = viewAsRole
+                    ? `${loggedInUser.roleLabel} (viewing as ${ROLE_CONFIG[viewAsRole].label})`
+                    : loggedInUser.roleLabel;
+                return { actorName: loggedInUser.name, actorRole: roleText };
             }
             const roleLabels = {
                 BrandLead: 'Brand Lead',
@@ -2545,6 +3005,10 @@
         }
 
         function returnToLoginScreen() {
+            viewAsRole = null;
+            viewAsSupplier = null;
+            currentRole = 'BrandLead';
+            lastRoleKey = null;
             renderProfile(null);
             closeProfileMenu();
             authToken = null;
