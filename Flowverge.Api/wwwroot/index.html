@@ -3737,6 +3737,886 @@
 })();
 </script>
 
+<!-- ============================================================
+     FLOWVERGE · PROOFING WITH COMMENTS ADD-ON
+     Paste this whole block just BEFORE the closing </body> tag,
+     AFTER the main </script> and any other add-on blocks.
+     It stays hidden until the new API files are deployed.
+     ============================================================ -->
+<style>
+    [hidden] { display: none !important; }
+
+    /* Button + chips on deliverable cards */
+    .pf-row { margin: 10px 0 2px; }
+    .pf-btn {
+        display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; max-width: 100%;
+        font-family: inherit; font-size: 12px; font-weight: 700; color: #0B2230; cursor: pointer;
+        background: #FFFFFF; border: 1px solid #CFDCE6; border-radius: 9px; padding: 6px 10px;
+        transition: border-color .15s, background .15s;
+    }
+    .pf-btn:hover { border-color: #26B4D7; background: #F3FAFD; }
+    .pf-btn:focus-visible { outline: 2px solid #26B4D7; outline-offset: 2px; }
+    .pf-btn svg { width: 14px; height: 14px; flex-shrink: 0; color: #0F8FB3; }
+    .pf-btn.pf-empty { color: #566B7C; border-style: dashed; }
+    .pf-chip {
+        display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+        border: 1px solid; white-space: nowrap; line-height: 1.5;
+    }
+    .pf-amber { background: #FEF3C7; color: #92400E; border-color: #FCD34D; }
+    .pf-red { background: #FEE2E2; color: #B91C1C; border-color: #FCA5A5; }
+    .pf-green { background: #DCFCE7; color: #166534; border-color: #86EFAC; }
+    .pf-grey { background: #F0F4F8; color: #566B7C; border-color: #D5DFE8; }
+    .pf-open { background: #E0F5FB; color: #0B6E8A; border-color: #8FD4E8; }
+
+    /* Drawer */
+    #pfOverlay {
+        position: fixed; inset: 0; z-index: 320; display: none; justify-content: flex-end;
+        background: rgba(7, 30, 43, 0.6); backdrop-filter: blur(3px);
+    }
+    #pfOverlay.pf-show { display: flex; }
+    .pf-drawer {
+        position: relative; width: min(1120px, 100vw); height: 100%; background: #FFFFFF; color: #0B2230; display: flex; flex-direction: column;
+        box-shadow: -20px 0 60px rgba(0, 0, 0, 0.35); font-family: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+        animation: pfslide .18s ease-out;
+    }
+    @keyframes pfslide { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+    .pf-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 24px 12px; border-bottom: 1px solid #E1E8EF; }
+    .pf-eyebrow { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #0F8FB3; }
+    .pf-head h2 { margin: 4px 0 2px; font-size: 20px; font-weight: 800; letter-spacing: -0.01em; color: #0B2230; font-family: 'Montserrat', 'DM Sans', sans-serif; }
+    .pf-sub { font-size: 12.5px; color: #566B7C; }
+    .pf-x {
+        flex-shrink: 0; width: 36px; height: 36px; border-radius: 10px; border: 1px solid #CFDCE6; background: #FFFFFF;
+        font-size: 22px; line-height: 1; cursor: pointer; color: #3C5368;
+    }
+    .pf-x:hover { background: #F0F6FA; }
+    .pf-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 24px; border-bottom: 1px solid #E1E8EF; background: #F8FBFD; }
+    .pf-tab {
+        display: inline-flex; align-items: center; gap: 7px; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+        padding: 6px 12px; border-radius: 999px; border: 1px solid #CFDCE6; background: #FFFFFF; color: #3C5368;
+    }
+    .pf-tab .dot { width: 8px; height: 8px; border-radius: 50%; background: #F59E0B; }
+    .pf-tab.st-ChangesRequested .dot { background: #F25438; }
+    .pf-tab.st-Approved .dot { background: #22C55E; }
+    .pf-tab.st-Superseded .dot { background: #A7B6C3; }
+    .pf-tab.on { background: #0B2230; border-color: #0B2230; color: #FFFFFF; }
+    .pf-tab-new { margin-left: auto; background: #26B4D7; border-color: #26B4D7; color: #04202D; }
+    .pf-tab-new:hover { background: #38C6E8; }
+
+    .pf-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 380px; }
+    .pf-viewer { overflow: auto; padding: 18px 24px 28px; background: #EEF3F8; }
+    .pf-side { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid #E1E8EF; background: #FFFFFF; }
+    @media (max-width: 900px) {
+        .pf-body { display: block; overflow-y: auto; }
+        .pf-viewer { overflow: visible; padding: 14px 14px 20px; }
+        .pf-side { border-left: none; border-top: 1px solid #E1E8EF; }
+        .pf-head, .pf-tabs { padding-left: 14px; padding-right: 14px; }
+    }
+
+    .pf-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 12.5px; color: #566B7C; margin-bottom: 10px; }
+    .pf-meta strong { color: #0B2230; }
+    .pf-notes { background: #FFFFFF; border: 1px solid #E1E8EF; border-radius: 10px; padding: 10px 12px; font-size: 13px; color: #1F3547; margin-bottom: 12px; }
+    .pf-notes b { display: block; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: #7A8FA0; margin-bottom: 2px; }
+    .pf-banner { border-radius: 10px; padding: 9px 12px; font-size: 12.5px; font-weight: 600; margin-bottom: 12px; border: 1px solid; }
+    .pf-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .pf-tool {
+        font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; padding: 7px 12px; border-radius: 9px;
+        border: 1px solid #CFDCE6; background: #FFFFFF; color: #0B2230; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .pf-tool:hover { border-color: #26B4D7; background: #F3FAFD; }
+    .pf-tool.on { background: #0B2230; border-color: #0B2230; color: #FFFFFF; }
+    .pf-hint { font-size: 12px; color: #566B7C; }
+    .pf-stage-wrap { text-align: center; }
+    .pf-stage { position: relative; display: inline-block; max-width: 100%; line-height: 0; border-radius: 10px; overflow: visible; box-shadow: 0 8px 24px rgba(11, 34, 48, 0.14); background: #FFFFFF; }
+    .pf-stage img { max-width: 100%; height: auto; max-height: 72vh; width: auto; border-radius: 10px; display: block; user-select: none; -webkit-user-drag: none; }
+    .pf-stage.pinning { cursor: crosshair; outline: 3px solid rgba(38, 180, 215, 0.55); outline-offset: 2px; }
+    .pf-pin {
+        position: absolute; transform: translate(-50%, -50%); width: 28px; height: 28px; border-radius: 50%; padding: 0;
+        display: grid; place-items: center; font-family: inherit; font-size: 12px; font-weight: 800; line-height: 1; cursor: pointer;
+        color: #FFFFFF; background: #0F8FB3; border: 2px solid #FFFFFF; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+    .pf-pin.done { background: #16A34A; opacity: 0.8; }
+    .pf-pin.act { box-shadow: 0 0 0 4px rgba(242, 84, 56, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35); background: #F25438; }
+    .pf-pin.pf-pin-new { background: #F25438; border-style: dashed; cursor: default; }
+    .pf-linkcard { background: #FFFFFF; border: 1px solid #E1E8EF; border-radius: 12px; padding: 22px; text-align: center; box-shadow: 0 8px 24px rgba(11, 34, 48, 0.08); }
+    .pf-linkcard p { margin: 0 0 12px; color: #566B7C; font-size: 13px; }
+    .pf-empty-state { background: #FFFFFF; border: 1px dashed #B9CBD9; border-radius: 14px; padding: 36px 20px; text-align: center; color: #566B7C; font-size: 14px; }
+    .pf-empty-state h3 { margin: 0 0 6px; font-size: 16px; color: #0B2230; }
+
+    /* Right column */
+    #pfDecision { padding: 14px 18px; border-bottom: 1px solid #E1E8EF; background: #F8FBFD; }
+    .pf-dec-title { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #7A8FA0; margin-bottom: 6px; }
+    #pfDecision textarea, #pfText, .pf-reply textarea, #pfNotes, #pfLink {
+        width: 100%; box-sizing: border-box; font-family: inherit; font-size: 13px; color: #0B2230; background: #FFFFFF;
+        border: 1px solid #CFDCE6; border-radius: 9px; padding: 8px 10px; resize: vertical;
+    }
+    #pfDecision textarea:focus, #pfText:focus, .pf-reply textarea:focus, #pfNotes:focus, #pfLink:focus {
+        outline: none; border-color: #26B4D7; box-shadow: 0 0 0 3px rgba(38, 180, 215, 0.2);
+    }
+    .pf-dec-row { display: flex; gap: 8px; margin-top: 8px; }
+    .pf-dec-row button { flex: 1; }
+    .pf-b {
+        font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; padding: 8px 12px; border-radius: 9px; border: 1px solid #CFDCE6;
+        background: #FFFFFF; color: #0B2230; transition: background .15s, transform .15s;
+    }
+    .pf-b:hover:not(:disabled) { background: #F3FAFD; border-color: #26B4D7; }
+    .pf-b.primary { background: #26B4D7; border-color: #26B4D7; color: #04202D; }
+    .pf-b.primary:hover:not(:disabled) { background: #38C6E8; }
+    .pf-b.good { background: #16A34A; border-color: #16A34A; color: #FFFFFF; }
+    .pf-b.good:hover:not(:disabled) { background: #15803D; border-color: #15803D; }
+    .pf-b.warn { color: #B91C1C; border-color: #FCA5A5; }
+    .pf-b.warn:hover:not(:disabled) { background: #FEF2F2; border-color: #F87171; }
+    .pf-b:disabled { opacity: 0.45; cursor: not-allowed; }
+    .pf-b:focus-visible { outline: 2px solid #26B4D7; outline-offset: 2px; }
+    #pfDecHint { font-size: 11.5px; color: #92400E; margin-top: 6px; min-height: 0; }
+    #pfDecHint:empty { display: none; }
+
+    .pf-sidehead { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 12px 18px 8px; }
+    .pf-sidehead strong { font-size: 14px; }
+    .pf-filters { display: flex; gap: 4px; }
+    .pf-filter { font-family: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; padding: 4px 9px; border-radius: 999px; border: 1px solid #D5DFE8; background: #FFFFFF; color: #566B7C; }
+    .pf-filter.on { background: #E0F5FB; border-color: #8FD4E8; color: #0B6E8A; }
+    .pf-list { flex: 1; min-height: 120px; overflow-y: auto; padding: 4px 18px 12px; display: flex; flex-direction: column; gap: 10px; }
+    @media (max-width: 900px) { .pf-list { overflow: visible; } }
+    .pf-none { font-size: 13px; color: #566B7C; padding: 14px; background: #F6F9FC; border: 1px dashed #CFDCE6; border-radius: 10px; }
+    .pf-none button { font: inherit; font-weight: 700; color: #0F8FB3; background: none; border: none; cursor: pointer; padding: 0; text-decoration: underline; }
+    .pf-c { border: 1px solid #E1E8EF; border-radius: 12px; padding: 10px 12px; background: #FFFFFF; scroll-margin: 8px; }
+    .pf-c.act { border-color: #F25438; box-shadow: 0 0 0 3px rgba(242, 84, 56, 0.18); }
+    .pf-c.done { background: #F6FBF7; border-color: #CBE9D4; }
+    .pf-c-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12px; }
+    .pf-c-top strong { font-size: 13px; }
+    .pf-role { color: #7A8FA0; }
+    .pf-time { color: #7A8FA0; margin-left: auto; }
+    .pf-badge {
+        display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; font-size: 11.5px; font-weight: 800;
+        color: #FFFFFF; background: #0F8FB3; border: none; cursor: pointer; font-family: inherit;
+    }
+    .pf-badge.done { background: #16A34A; }
+    .pf-c-body { font-size: 13.5px; line-height: 1.45; margin: 6px 0 4px; color: #1F3547; word-break: break-word; }
+    .pf-c-act { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; }
+    .pf-link { font-family: inherit; font-size: 12px; font-weight: 700; color: #0F8FB3; background: none; border: none; cursor: pointer; padding: 2px 0; }
+    .pf-link:hover { text-decoration: underline; }
+    .pf-resolved-by { font-size: 11.5px; color: #166534; font-weight: 600; }
+    .pf-replies { margin: 8px 0 0 10px; padding-left: 10px; border-left: 2px solid #E1E8EF; display: flex; flex-direction: column; gap: 8px; }
+    .pf-r-top { font-size: 12px; } .pf-r-top strong { font-size: 12.5px; }
+    .pf-r-body { font-size: 13px; color: #1F3547; word-break: break-word; }
+    .pf-reply { margin-top: 8px; }
+    .pf-reply .row { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; }
+
+    #pfComposer { padding: 12px 18px 16px; border-top: 1px solid #E1E8EF; background: #F8FBFD; }
+    #pfPinNote { font-size: 12px; font-weight: 700; color: #B4381F; margin-bottom: 6px; }
+    #pfPinNote button { font: inherit; font-weight: 700; color: #0F8FB3; background: none; border: none; cursor: pointer; padding: 0 0 0 6px; text-decoration: underline; }
+    .pf-comp-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+    #pfCount { font-size: 11px; color: #7A8FA0; }
+    #pfErr { font-size: 12px; color: #B91C1C; margin-top: 6px; }
+    #pfErr:empty { display: none; }
+
+    #pfToast {
+        position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 5; max-width: 90%;
+        background: #0B2230; color: #FFFFFF; font-size: 13px; font-weight: 600; padding: 10px 16px; border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+    #pfToast.bad { background: #B91C1C; }
+
+    /* Upload dialog */
+    #pfUpload { position: absolute; inset: 0; z-index: 6; display: none; place-items: center; background: rgba(7, 30, 43, 0.55); padding: 16px; }
+    #pfUpload.pf-show { display: grid; }
+    .pf-modal { width: min(520px, 100%); max-height: 92vh; overflow-y: auto; background: #FFFFFF; border-radius: 16px; padding: 22px; box-shadow: 0 30px 80px rgba(7, 30, 43, 0.4); }
+    .pf-modal h3 { margin: 0 0 4px; font-size: 18px; font-weight: 800; }
+    .pf-modal p.s { margin: 0 0 14px; font-size: 13px; color: #566B7C; }
+    .pf-modal label.l { display: block; font-size: 12.5px; font-weight: 700; margin: 12px 0 5px; }
+    .pf-drop {
+        display: block; text-align: center; padding: 16px; border: 2px dashed #B9CBD9; border-radius: 12px; background: #F8FBFD; cursor: pointer;
+        font-size: 13px; color: #566B7C;
+    }
+    .pf-drop:hover { border-color: #26B4D7; background: #F0FAFD; }
+    .pf-drop input { display: none; }
+    #pfPrev { max-width: 100%; max-height: 200px; border-radius: 8px; margin: 10px auto 0; display: block; }
+    .pf-modal .btnrow { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    #pfUpErr { font-size: 12.5px; color: #B91C1C; margin-top: 10px; }
+    #pfUpErr:empty { display: none; }
+
+    @media print { #pfOverlay { display: none !important; } }
+</style>
+
+<script>
+(function () {
+    'use strict';
+    try {
+        var API = '/api/v1/proofing';
+        var STATUS = {
+            InReview: { label: 'In review', cls: 'pf-amber' },
+            ChangesRequested: { label: 'Changes requested', cls: 'pf-red' },
+            Approved: { label: 'Approved', cls: 'pf-green' },
+            Superseded: { label: 'Older version', cls: 'pf-grey' }
+        };
+        var UPLOAD_ROLES = ['MarketingOps', 'BrandLead', 'SiteAdmin', 'Supplier'];
+        var DECIDE_ROLES = ['BrandLead', 'Executive', 'SiteAdmin'];
+        var PIN = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+        var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg>';
+
+        var S = {
+            ready: false, summary: {}, itemId: null, data: null, roundId: null, filter: 'open',
+            pinMode: false, pending: null, activeComment: null, replyTo: null, opener: null,
+            roleAtOpen: '', timer: null, sig: '', busy: false, upImg: null, toastTimer: null
+        };
+
+        // ---------- small helpers ----------
+        function el(id) { return document.getElementById(id); }
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+            });
+        }
+        function htmlText(s) { return esc(s).replace(/\r?\n/g, '<br>'); }
+        function parseDate(v) {
+            if (!v) return null;
+            var s = String(v);
+            if (/T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(s)) s += 'Z';
+            var d = new Date(s);
+            return isNaN(d.getTime()) ? null : d;
+        }
+        function when(v) {
+            var d = parseDate(v);
+            return d ? d.toLocaleString('en-ZA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+        }
+        function dash() { return (typeof dashboardState !== 'undefined' && dashboardState) ? dashboardState : null; }
+        function role() { return (typeof currentRole !== 'undefined') ? currentRole : ''; }
+        function actor() {
+            var name = 'Workspace User', label = role() || 'Team Member';
+            try {
+                var a = (typeof getActorInfo === 'function') ? getActorInfo() : null;
+                if (a) { name = a.actorName || name; label = a.actorRole || label; }
+            } catch (e) { /* ignore */ }
+            var shortName = name;
+            try { if (typeof profileDisplayName === 'function') shortName = profileDisplayName(name) || name; } catch (e2) { /* ignore */ }
+            return { name: shortName, label: label, key: role() };
+        }
+        function normName(s) {
+            var t = String(s || '').trim();
+            var cut = t.search(/[(\/]/);
+            if (cut > 0) t = t.substring(0, cut);
+            return t.trim().toLowerCase();
+        }
+        function itemById(id) {
+            var its = (dash() && dash().items) || [];
+            for (var i = 0; i < its.length; i++) { if (its[i].id === id) return its[i]; }
+            return null;
+        }
+        function canUpload() { return UPLOAD_ROLES.indexOf(role()) >= 0; }
+        function canDecideRole() { return DECIDE_ROLES.indexOf(role()) >= 0; }
+        function escRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+        async function api(method, url, body) {
+            var opt = { method: method, headers: {} };
+            if (method === 'GET') opt.cache = 'no-store';
+            if (body !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+            var res = await fetch(API + url, opt);
+            var data = null;
+            try { data = await res.json(); } catch (e) { data = null; }
+            if (!res.ok) {
+                var err = new Error((data && data.message) || ('Something went wrong (' + res.status + ').'));
+                err.status = res.status;
+                throw err;
+            }
+            return data;
+        }
+
+        // ---------- cards: proof button + chips ----------
+        function rowHtml(item, sum) {
+            var inner, cls = 'pf-btn';
+            if (!sum) {
+                cls += ' pf-empty';
+                inner = ICON + '<span>Add proof</span>';
+            } else {
+                var st = STATUS[sum.status] || STATUS.InReview;
+                inner = ICON + '<span>Proofs</span><span class="pf-chip ' + st.cls + '">v' + sum.latestVersion + ' · ' + st.label + '</span>';
+                if (sum.openComments > 0 && sum.status !== 'Approved' && sum.status !== 'Superseded') {
+                    inner += '<span class="pf-chip pf-open">' + sum.openComments + ' open</span>';
+                }
+            }
+            return '<button type="button" class="' + cls + '" data-pf-item="' + item.id + '" aria-label="Open proofing for ' + esc(item.referenceCode) + '">' + inner + '</button>';
+        }
+        function decorateAll() {
+            if (!S.ready) return;
+            document.querySelectorAll('.pf-row').forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
+            var d = dash(), items = (d && d.items) || [];
+            if (!items.length) return;
+            var sorted = items.slice().sort(function (a, b) { return String(b.referenceCode).length - String(a.referenceCode).length; });
+            var cards = document.querySelectorAll('#view-board .work-card, #supplierGrid .work-card, #approvalsBody .appr-card');
+            cards.forEach(function (card) {
+                var text = card.textContent || '', item = null;
+                for (var i = 0; i < sorted.length; i++) {
+                    var code = sorted[i].referenceCode;
+                    if (!code) continue;
+                    if (new RegExp('(^|[^A-Za-z0-9-])' + escRe(code) + '(?![A-Za-z0-9-])').test(text)) { item = sorted[i]; break; }
+                }
+                if (!item) return;
+                var sum = S.summary[item.id];
+                if (!sum && !canUpload()) return;
+                var row = document.createElement('div');
+                row.className = 'pf-row';
+                row.innerHTML = rowHtml(item, sum);
+                var anchor = card.querySelector('.card-actions, .q-actions');
+                if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(row, anchor); else card.appendChild(row);
+            });
+        }
+        async function loadSummary() {
+            try {
+                var ws = (typeof currentWorkspaceId !== 'undefined') ? currentWorkspaceId : 1;
+                var list = await api('GET', '/summary?workspaceId=' + encodeURIComponent(ws));
+                var map = {};
+                (list || []).forEach(function (x) { map[x.workItemId] = x; });
+                S.summary = map;
+                S.ready = true;
+            } catch (e) {
+                // API not deployed yet (or offline): stay invisible and keep the app working
+                if (!S.ready) console.info('Proofing API not available yet.', e && e.message);
+                return;
+            }
+            decorateAll();
+        }
+        document.addEventListener('click', function (e) {
+            var b = e.target.closest ? e.target.closest('[data-pf-item]') : null;
+            if (b) { e.preventDefault(); openProofing(Number(b.getAttribute('data-pf-item'))); }
+        });
+
+        // ---------- drawer shell ----------
+        function ensureDrawer() {
+            if (el('pfOverlay')) return;
+            var o = document.createElement('div');
+            o.id = 'pfOverlay';
+            o.innerHTML =
+                '<aside class="pf-drawer" role="dialog" aria-modal="true" aria-labelledby="pfTitle">' +
+                '<header class="pf-head"><div><div class="pf-eyebrow" id="pfRef"></div><h2 id="pfTitle">Proofing</h2><div class="pf-sub" id="pfSub"></div></div>' +
+                '<button type="button" class="pf-x" id="pfClose" aria-label="Close proofing">&times;</button></header>' +
+                '<nav class="pf-tabs" id="pfTabs" aria-label="Versions"></nav>' +
+                '<div class="pf-body">' +
+                '<section class="pf-viewer" id="pfViewer" aria-live="polite"></section>' +
+                '<section class="pf-side">' +
+                '<div id="pfDecision" hidden><div class="pf-dec-title">Review decision</div>' +
+                '<textarea id="pfDecNote" rows="2" maxlength="500" placeholder="Optional note for the team"></textarea>' +
+                '<div class="pf-dec-row"><button type="button" class="pf-b warn" id="pfChanges">Request changes</button><button type="button" class="pf-b good" id="pfApprove">Approve version</button></div>' +
+                '<div id="pfDecHint"></div></div>' +
+                '<div class="pf-sidehead"><strong>Comments</strong><div class="pf-filters" id="pfFilters"></div></div>' +
+                '<div class="pf-list" id="pfList"></div>' +
+                '<div id="pfComposer"><div id="pfPinNote" hidden></div>' +
+                '<textarea id="pfText" rows="3" maxlength="2000" placeholder="Add a comment..." aria-label="Add a comment"></textarea>' +
+                '<div class="pf-comp-row"><span id="pfCount">0 / 2000</span><button type="button" class="pf-b primary" id="pfSend">Comment</button></div>' +
+                '<div id="pfErr" role="alert"></div></div>' +
+                '</section></div>' +
+                '<div id="pfToast" hidden role="status"></div>' +
+                '<div id="pfUpload"><div class="pf-modal" role="dialog" aria-modal="true" aria-labelledby="pfUpTitle">' +
+                '<h3 id="pfUpTitle">Upload new version</h3><p class="s">Add the artwork or a link. Reviewers can comment on it straight away.</p>' +
+                '<label class="pf-drop" for="pfFile"><input type="file" id="pfFile" accept="image/png,image/jpeg,image/webp"><span id="pfDropText">Click to choose an image (PNG, JPG or WebP)</span><img id="pfPrev" alt="Preview" hidden></label>' +
+                '<div style="margin-top:8px;"><button type="button" class="pf-link" id="pfSample">Use sample artwork (demo)</button></div>' +
+                '<label class="l" for="pfLink">Or paste a link (Figma, Drive, SharePoint, PDF)</label>' +
+                '<input type="url" id="pfLink" placeholder="https://..." maxlength="500">' +
+                '<label class="l" for="pfNotes">What changed in this version?</label>' +
+                '<textarea id="pfNotes" rows="3" maxlength="1000" placeholder="e.g. Updated headline, swapped hero photo"></textarea>' +
+                '<div id="pfUpErr" role="alert"></div>' +
+                '<div class="btnrow"><button type="button" class="pf-b" id="pfUpCancel">Cancel</button><button type="button" class="pf-b primary" id="pfUpGo">Upload version</button></div>' +
+                '</div></div>' +
+                '</aside>';
+            document.body.appendChild(o);
+
+            o.addEventListener('mousedown', function (e) { if (e.target === o) o.setAttribute('data-down', '1'); else o.removeAttribute('data-down'); });
+            o.addEventListener('click', function (e) { if (e.target === o && o.getAttribute('data-down') === '1') closeProofing(); });
+            el('pfClose').addEventListener('click', closeProofing);
+            el('pfTabs').addEventListener('click', onTabClick);
+            el('pfViewer').addEventListener('click', onViewerClick);
+            el('pfFilters').addEventListener('click', function (e) {
+                var b = e.target.closest('[data-filter]'); if (!b) return;
+                S.filter = b.getAttribute('data-filter'); renderSide(); renderViewer();
+            });
+            el('pfList').addEventListener('click', onListClick);
+            el('pfPinNote').addEventListener('click', function (e) {
+                if (e.target.closest('[data-clearpin]')) { S.pending = null; renderViewer(); renderSide(); }
+            });
+            el('pfSend').addEventListener('click', sendComment);
+            el('pfText').addEventListener('input', function () { el('pfCount').textContent = el('pfText').value.length + ' / 2000'; });
+            el('pfText').addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') sendComment(); });
+            el('pfApprove').addEventListener('click', function () { decide(true); });
+            el('pfChanges').addEventListener('click', function () { decide(false); });
+            el('pfFile').addEventListener('change', onFileChosen);
+            el('pfSample').addEventListener('click', useSample);
+            el('pfUpCancel').addEventListener('click', closeUpload);
+            el('pfUpGo').addEventListener('click', submitUpload);
+            document.addEventListener('keydown', function (e) {
+                if (e.key !== 'Escape' || !el('pfOverlay').classList.contains('pf-show')) return;
+                if (el('pfUpload').classList.contains('pf-show')) closeUpload(); else closeProofing();
+            });
+        }
+
+        // ---------- open / close / load ----------
+        async function openProofing(itemId) {
+            ensureDrawer();
+            S.itemId = itemId; S.data = null; S.roundId = null; S.filter = 'open';
+            S.pinMode = false; S.pending = null; S.activeComment = null; S.replyTo = null; S.roleAtOpen = role();
+            S.opener = document.activeElement;
+            el('pfText').value = ''; el('pfCount').textContent = '0 / 2000'; el('pfDecNote').value = ''; el('pfErr').textContent = '';
+            var item = itemById(itemId);
+            el('pfRef').textContent = item ? (item.referenceCode + ' · ' + (item.channel || '')) : 'Proofing';
+            el('pfTitle').textContent = item ? item.title : 'Proofing';
+            el('pfSub').textContent = '';
+            el('pfTabs').innerHTML = '';
+            el('pfViewer').innerHTML = '<div class="pf-empty-state">Loading proofs…</div>';
+            el('pfList').innerHTML = ''; el('pfFilters').innerHTML = ''; el('pfDecision').hidden = true;
+            el('pfOverlay').classList.add('pf-show');
+            document.body.style.overflow = 'hidden';
+            el('pfClose').focus();
+            try {
+                await load(true);
+            } catch (e) {
+                el('pfViewer').innerHTML = '<div class="pf-empty-state"><h3>Could not load proofing</h3>' + esc(e.message) +
+                    '<div style="margin-top:12px;"><button type="button" class="pf-b primary" id="pfRetry">Try again</button></div></div>';
+                var r = el('pfRetry'); if (r) r.addEventListener('click', function () { openProofing(itemId); });
+            }
+            clearInterval(S.timer);
+            S.timer = setInterval(refresh, 15000);
+        }
+        function closeProofing() {
+            var o = el('pfOverlay'); if (!o) return;
+            o.classList.remove('pf-show');
+            el('pfUpload').classList.remove('pf-show');
+            document.body.style.overflow = '';
+            clearInterval(S.timer); S.timer = null;
+            S.itemId = null;
+            try { if (S.opener && S.opener.focus && document.body.contains(S.opener)) S.opener.focus(); } catch (e) { /* ignore */ }
+        }
+        function signature(d) {
+            if (!d) return '';
+            return JSON.stringify([
+                (d.rounds || []).map(function (r) { return [r.id, r.status, r.decidedAt]; }),
+                (d.comments || []).map(function (c) { return [c.id, c.isResolved]; })
+            ]);
+        }
+        async function load(selectLatest) {
+            var d = await api('GET', '/items/' + S.itemId);
+            S.data = d; S.sig = signature(d);
+            if (selectLatest || !roundById(S.roundId)) {
+                var rs = d.rounds || [];
+                S.roundId = rs.length ? rs[rs.length - 1].id : null;
+            }
+            renderAll();
+        }
+        async function refresh() {
+            if (!S.itemId || document.hidden || S.busy || el('pfUpload').classList.contains('pf-show')) return;
+            try {
+                var d = await api('GET', '/items/' + S.itemId);
+                var s = signature(d);
+                if (s === S.sig) return;
+                S.data = d; S.sig = s;
+                if (!roundById(S.roundId)) { var rs = d.rounds || []; S.roundId = rs.length ? rs[rs.length - 1].id : null; }
+                renderAll();
+            } catch (e) { /* ignore a failed background refresh */ }
+        }
+
+        // ---------- data helpers ----------
+        function rounds() { return (S.data && S.data.rounds) || []; }
+        function roundById(id) { var rs = rounds(); for (var i = 0; i < rs.length; i++) { if (rs[i].id === id) return rs[i]; } return null; }
+        function curRound() { return roundById(S.roundId); }
+        function latestRound() { var rs = rounds(); return rs.length ? rs[rs.length - 1] : null; }
+        function isLatest(r) { var l = latestRound(); return !!(r && l && r.id === l.id); }
+        function openForComments(r) { return !!r && (r.status === 'InReview' || r.status === 'ChangesRequested'); }
+        function roundComments(id) { return ((S.data && S.data.comments) || []).filter(function (c) { return c.proofRoundId === id; }); }
+        function topLevel(id) { return roundComments(id).filter(function (c) { return c.parentCommentId == null; }); }
+        function openCount(id) { return topLevel(id).filter(function (c) { return !c.isResolved; }).length; }
+        function liveItem() { return itemById(S.itemId) || (S.data && S.data.item ? { ownerName: S.data.item.ownerName, referenceCode: S.data.item.referenceCode, title: S.data.item.title } : null); }
+
+        // ---------- rendering ----------
+        function renderAll() {
+            if (!S.itemId) return;
+            var it = liveItem();
+            if (it) {
+                el('pfSub').textContent = 'Owner: ' + (it.ownerName || '—') + (it.stage ? ' · Stage: ' + it.stage : '');
+            }
+            renderTabs(); renderViewer(); renderSide();
+        }
+        function renderTabs() {
+            var html = rounds().map(function (r) {
+                return '<button type="button" class="pf-tab st-' + esc(r.status) + (r.id === S.roundId ? ' on' : '') + '" data-round="' + r.id + '"><span class="dot"></span>v' + r.versionNumber + '</button>';
+            }).join('');
+            if (canUpload()) html += '<button type="button" class="pf-tab pf-tab-new" data-new="1">+ New version</button>';
+            el('pfTabs').innerHTML = html;
+        }
+        function banner(round) {
+            var st = round.status;
+            if (st === 'Approved') return '<div class="pf-banner pf-green">✓ Approved by ' + esc(round.decidedBy) + (round.decidedAt ? ' · ' + esc(when(round.decidedAt)) : '') + '. This version is locked.' + (round.decisionNote ? '<br>' + htmlText(round.decisionNote) : '') + '</div>';
+            if (st === 'ChangesRequested') return '<div class="pf-banner pf-red">Changes requested by ' + esc(round.decidedBy) + (round.decidedAt ? ' · ' + esc(when(round.decidedAt)) : '') + '. Waiting for a new version.' + (round.decisionNote ? '<br>' + htmlText(round.decisionNote) : '') + '</div>';
+            if (st === 'Superseded') { var l = latestRound(); return '<div class="pf-banner pf-grey">Older version, read only. The newest is v' + (l ? l.versionNumber : '?') + '.</div>'; }
+            return '';
+        }
+        function renderViewer() {
+            var v = el('pfViewer'), r = curRound();
+            if (!S.data) return;
+            if (!r) {
+                v.innerHTML = '<div class="pf-empty-state"><h3>No proofs yet</h3>' +
+                    (canUpload() ? 'Upload the first version so reviewers can comment on it.<div style="margin-top:14px;"><button type="button" class="pf-b primary" data-new="1">Upload first version</button></div>'
+                                 : 'Nothing has been uploaded for review yet.') + '</div>';
+                return;
+            }
+            var st = STATUS[r.status] || STATUS.InReview;
+            var html = '<div class="pf-meta"><span class="pf-chip ' + st.cls + '">' + st.label + '</span>' +
+                '<span>Version <strong>v' + r.versionNumber + '</strong> · uploaded by <strong>' + esc(r.uploadedBy) + '</strong>' + (r.uploadedByRole ? ' (' + esc(r.uploadedByRole) + ')' : '') + ' · ' + esc(when(r.createdAt)) + '</span></div>';
+            html += banner(r);
+            if (r.notes) html += '<div class="pf-notes"><b>What changed</b>' + htmlText(r.notes) + '</div>';
+
+            var imgUrl = API + '/rounds/' + r.id + '/image';
+            var link = (r.linkUrl && /^https?:\/\//i.test(r.linkUrl)) ? r.linkUrl : null;
+            if (r.hasImage) {
+                var canPin = openForComments(r);
+                html += '<div class="pf-toolbar">';
+                if (canPin) html += '<button type="button" class="pf-tool' + (S.pinMode ? ' on' : '') + '" id="pfPinToggle" aria-pressed="' + (S.pinMode ? 'true' : 'false') + '">' + PIN + ' ' + (S.pinMode ? 'Click the image to place a pin' : 'Drop a pin') + '</button>';
+                html += '<a class="pf-tool" href="' + imgUrl + '" target="_blank" rel="noopener noreferrer">Open full size ↗</a>';
+                if (link) html += '<a class="pf-tool" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">Open linked file ↗</a>';
+                html += '</div><div class="pf-stage-wrap"><div class="pf-stage' + (S.pinMode ? ' pinning' : '') + '" id="pfStage"><img id="pfImg" src="' + imgUrl + '" alt="Proof version ' + r.versionNumber + '" draggable="false">' + pinsHtml(r) + '</div></div>';
+            } else if (link) {
+                html += '<div class="pf-linkcard"><p>This version is shared as a link. Open it in a new tab, then leave your comments on the right.</p>' +
+                    '<a class="pf-b primary" style="display:inline-block;text-decoration:none;" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">Open proof ↗</a>' +
+                    '<p style="margin:12px 0 0;word-break:break-all;font-size:12px;">' + esc(link) + '</p></div>';
+            } else {
+                html += '<div class="pf-empty-state">This version has no image or link.</div>';
+            }
+            v.innerHTML = html;
+        }
+        function pinsHtml(r) {
+            var out = '';
+            topLevel(r.id).forEach(function (c) {
+                if (c.pinX == null || c.pinY == null) return;
+                if (S.filter === 'open' && c.isResolved) return;
+                if (S.filter === 'resolved' && !c.isResolved) return;
+                out += '<button type="button" class="pf-pin' + (c.isResolved ? ' done' : '') + (S.activeComment === c.id ? ' act' : '') + '" style="left:' + c.pinX + '%;top:' + c.pinY + '%;" data-pin="' + c.id + '" aria-label="Comment ' + c.pinNumber + ' by ' + esc(c.authorName) + '">' + c.pinNumber + '</button>';
+            });
+            if (S.pending) out += '<span class="pf-pin pf-pin-new" style="left:' + S.pending.x + '%;top:' + S.pending.y + '%;" aria-hidden="true">+</span>';
+            return out;
+        }
+        function commentHtml(c, replies) {
+            var done = c.isResolved, r = curRound(), editable = openForComments(r);
+            var badge = c.pinNumber ? '<button type="button" class="pf-badge' + (done ? ' done' : '') + '" data-focus="' + c.id + '" title="Show on image" aria-label="Show pin ' + c.pinNumber + ' on image">' + c.pinNumber + '</button>' : '';
+            var h = '<div class="pf-c' + (done ? ' done' : '') + (S.activeComment === c.id ? ' act' : '') + '" id="pfc-' + c.id + '" data-cid="' + c.id + '">' +
+                '<div class="pf-c-top">' + badge + '<strong>' + esc(c.authorName) + '</strong><span class="pf-role">' + esc(c.authorRole) + '</span><span class="pf-time">' + esc(when(c.createdAt)) + '</span></div>' +
+                '<div class="pf-c-body">' + htmlText(c.body) + '</div>';
+            if (replies.length) {
+                h += '<div class="pf-replies">' + replies.map(function (x) {
+                    return '<div><div class="pf-r-top"><strong>' + esc(x.authorName) + '</strong> <span class="pf-role">' + esc(x.authorRole) + ' · ' + esc(when(x.createdAt)) + '</span></div><div class="pf-r-body">' + htmlText(x.body) + '</div></div>';
+                }).join('') + '</div>';
+            }
+            if (done) h += '<div class="pf-resolved-by">✓ Resolved' + (c.resolvedBy ? ' by ' + esc(c.resolvedBy) : '') + '</div>';
+            if (editable) {
+                h += '<div class="pf-c-act"><button type="button" class="pf-link" data-reply="' + c.id + '">Reply</button>' +
+                    '<button type="button" class="pf-link" data-resolve="' + c.id + '" data-to="' + (done ? '0' : '1') + '">' + (done ? 'Reopen' : 'Mark resolved') + '</button></div>';
+                if (S.replyTo === c.id) {
+                    h += '<div class="pf-reply"><textarea rows="2" maxlength="2000" id="pfReplyText" placeholder="Write a reply..." aria-label="Reply"></textarea><div class="row"><button type="button" class="pf-b" data-cancelreply="1">Cancel</button><button type="button" class="pf-b primary" data-sendreply="' + c.id + '">Reply</button></div></div>';
+                }
+            }
+            return h + '</div>';
+        }
+        function renderSide() {
+            var r = curRound();
+            var all = r ? topLevel(r.id) : [];
+            var nOpen = all.filter(function (c) { return !c.isResolved; }).length;
+            var nDone = all.length - nOpen;
+            el('pfFilters').innerHTML =
+                '<button type="button" class="pf-filter' + (S.filter === 'open' ? ' on' : '') + '" data-filter="open">Open ' + nOpen + '</button>' +
+                '<button type="button" class="pf-filter' + (S.filter === 'resolved' ? ' on' : '') + '" data-filter="resolved">Resolved ' + nDone + '</button>' +
+                '<button type="button" class="pf-filter' + (S.filter === 'all' ? ' on' : '') + '" data-filter="all">All ' + all.length + '</button>';
+
+            var list = el('pfList');
+            // keep an in-progress reply when the list is redrawn
+            var keepReply = el('pfReplyText') ? el('pfReplyText').value : '';
+            if (!r) { list.innerHTML = '<div class="pf-none">Comments appear here once a version is uploaded.</div>'; }
+            else {
+                var shown = all.filter(function (c) { return S.filter === 'all' || (S.filter === 'open' ? !c.isResolved : c.isResolved); });
+                shown.sort(function (a, b) { return (a.pinNumber || 9999) - (b.pinNumber || 9999) || a.id - b.id; });
+                var repliesOf = {};
+                roundComments(r.id).forEach(function (c) { if (c.parentCommentId != null) { (repliesOf[c.parentCommentId] = repliesOf[c.parentCommentId] || []).push(c); } });
+                if (!shown.length) {
+                    var msg = all.length === 0 ? (openForComments(r) ? 'No comments yet. Be the first to review this version.' : 'No comments were left on this version.')
+                        : (S.filter === 'open' ? 'No open comments. ' + nDone + ' resolved. <button type="button" data-filter="all">Show all</button>'
+                                               : 'Nothing here yet. <button type="button" data-filter="all">Show all</button>');
+                    list.innerHTML = '<div class="pf-none">' + msg + '</div>';
+                } else {
+                    list.innerHTML = shown.map(function (c) { return commentHtml(c, repliesOf[c.id] || []); }).join('');
+                }
+            }
+            var rt = el('pfReplyText'); if (rt) { rt.value = keepReply; rt.focus(); }
+
+            // composer
+            var composer = el('pfComposer'), can = !!r && openForComments(r);
+            composer.hidden = !can;
+            var note = el('pfPinNote');
+            if (S.pending) { note.hidden = false; note.innerHTML = PIN + ' Pin placed on the image <button type="button" data-clearpin="1">Remove pin</button>'; }
+            else { note.hidden = true; note.innerHTML = ''; }
+            updateDecision();
+        }
+        function updateDecision() {
+            var box = el('pfDecision'), r = curRound(), it = liveItem();
+            var show = !!r && isLatest(r) && r.status === 'InReview' && canDecideRole();
+            box.hidden = !show;
+            if (!show) return;
+            var me = actor(), exempt = role() === 'SiteAdmin';
+            var block = '';
+            if (!exempt && normName(me.name) && it && normName(me.name) === normName(it.ownerName)) block = 'You own this deliverable, so a peer or CMO must review it.';
+            else if (!exempt && normName(me.name) && normName(me.name) === normName(r.uploadedBy)) block = 'You uploaded this version, so someone else must review it.';
+            var n = openCount(r.id);
+            var approveBlock = block || (n > 0 ? 'Resolve the ' + n + ' open comment' + (n > 1 ? 's' : '') + ' to approve.' : '');
+            el('pfApprove').disabled = !!approveBlock || S.busy;
+            el('pfChanges').disabled = !!block || S.busy;
+            el('pfDecHint').textContent = approveBlock;
+        }
+
+        // ---------- interactions ----------
+        function onTabClick(e) {
+            var n = e.target.closest('[data-new]');
+            if (n) { openUpload(); return; }
+            var b = e.target.closest('[data-round]'); if (!b) return;
+            S.roundId = Number(b.getAttribute('data-round'));
+            S.pinMode = false; S.pending = null; S.activeComment = null; S.replyTo = null; S.filter = 'open';
+            el('pfErr').textContent = '';
+            renderAll();
+        }
+        function onViewerClick(e) {
+            if (e.target.closest('[data-new]')) { openUpload(); return; }
+            if (e.target.closest('#pfPinToggle')) {
+                S.pinMode = !S.pinMode; if (!S.pinMode) S.pending = null;
+                renderViewer(); renderSide();
+                if (S.pinMode) el('pfText').focus();
+                return;
+            }
+            var pin = e.target.closest('[data-pin]');
+            if (pin) { focusComment(Number(pin.getAttribute('data-pin'))); return; }
+            var stage = e.target.closest('#pfStage');
+            if (stage && S.pinMode) {
+                var img = el('pfImg'); if (!img) return;
+                var rc = img.getBoundingClientRect();
+                if (!rc.width || !rc.height) return;
+                var x = Math.min(100, Math.max(0, (e.clientX - rc.left) / rc.width * 100));
+                var y = Math.min(100, Math.max(0, (e.clientY - rc.top) / rc.height * 100));
+                S.pending = { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 };
+                renderViewer(); renderSide(); el('pfText').focus();
+            }
+        }
+        function focusComment(id) {
+            S.activeComment = id;
+            var c = null; roundComments(S.roundId).forEach(function (x) { if (x.id === id) c = x; });
+            if (c && ((S.filter === 'open' && c.isResolved) || (S.filter === 'resolved' && !c.isResolved))) S.filter = 'all';
+            renderViewer(); renderSide();
+            var node = el('pfc-' + id); if (node && node.scrollIntoView) node.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+        function onListClick(e) {
+            var f = e.target.closest('[data-filter]');
+            if (f) { S.filter = f.getAttribute('data-filter'); renderSide(); renderViewer(); return; }
+            var fc = e.target.closest('[data-focus]');
+            if (fc) { focusComment(Number(fc.getAttribute('data-focus'))); return; }
+            var rp = e.target.closest('[data-reply]');
+            if (rp) { S.replyTo = Number(rp.getAttribute('data-reply')); renderSide(); return; }
+            if (e.target.closest('[data-cancelreply]')) { S.replyTo = null; renderSide(); return; }
+            var sr = e.target.closest('[data-sendreply]');
+            if (sr) { sendReply(Number(sr.getAttribute('data-sendreply'))); return; }
+            var rs = e.target.closest('[data-resolve]');
+            if (rs) { resolve(Number(rs.getAttribute('data-resolve')), rs.getAttribute('data-to') === '1'); return; }
+            var card = e.target.closest('[data-cid]');
+            if (card && !e.target.closest('textarea,button')) {
+                var id = Number(card.getAttribute('data-cid'));
+                S.activeComment = (S.activeComment === id) ? null : id; renderViewer(); renderSide();
+            }
+        }
+        function toast(msg, bad) {
+            var t = el('pfToast'); if (!t) return;
+            t.textContent = msg; t.className = bad ? 'bad' : ''; t.hidden = false;
+            clearTimeout(S.toastTimer); S.toastTimer = setTimeout(function () { t.hidden = true; }, 3200);
+        }
+        function who() { var a = actor(); return { actorName: a.name, actorRole: a.label, actorRoleKey: a.key }; }
+        function merge(o) { var w = who(); for (var k in w) { if (Object.prototype.hasOwnProperty.call(w, k)) o[k] = w[k]; } return o; }
+
+        async function sendComment() {
+            var r = curRound(); if (!r || S.busy) return;
+            var text = el('pfText').value.trim();
+            el('pfErr').textContent = '';
+            if (!text) { el('pfErr').textContent = 'Write a comment first.'; return; }
+            S.busy = true; el('pfSend').disabled = true;
+            try {
+                var body = { body: text };
+                if (S.pending) { body.pinX = S.pending.x; body.pinY = S.pending.y; }
+                var c = await api('POST', '/rounds/' + r.id + '/comments', merge(body));
+                S.data.comments.push(c); S.sig = signature(S.data);
+                el('pfText').value = ''; el('pfCount').textContent = '0 / 2000';
+                S.pending = null; S.pinMode = false; S.activeComment = c.id;
+                if (S.filter === 'resolved') S.filter = 'open';
+                renderAll(); loadSummary();
+            } catch (e) { el('pfErr').textContent = e.message; }
+            finally { S.busy = false; el('pfSend').disabled = false; updateDecision(); }
+        }
+        async function sendReply(parentId) {
+            var r = curRound(), ta = el('pfReplyText'); if (!r || !ta || S.busy) return;
+            var text = ta.value.trim();
+            if (!text) { toast('Write a reply first.', true); return; }
+            S.busy = true;
+            try {
+                var c = await api('POST', '/rounds/' + r.id + '/comments', merge({ body: text, parentCommentId: parentId }));
+                S.data.comments.push(c); S.sig = signature(S.data); S.replyTo = null;
+                renderSide();
+            } catch (e) { toast(e.message, true); }
+            finally { S.busy = false; }
+        }
+        async function resolve(id, resolved) {
+            if (S.busy) return; S.busy = true;
+            try {
+                var c = await api('POST', '/comments/' + id + '/resolve', merge({ resolved: resolved }));
+                var list = S.data.comments;
+                for (var i = 0; i < list.length; i++) { if (list[i].id === id) list[i] = c; }
+                S.sig = signature(S.data);
+                renderViewer(); renderSide(); loadSummary();
+            } catch (e) { toast(e.message, true); }
+            finally { S.busy = false; updateDecision(); }
+        }
+        async function decide(approved) {
+            var r = curRound(); if (!r || S.busy) return;
+            if (approved && !window.confirm('Approve v' + r.versionNumber + '? This locks the version.')) return;
+            S.busy = true; updateDecision();
+            try {
+                await api('POST', '/rounds/' + r.id + '/decision', merge({ approved: approved, notes: el('pfDecNote').value.trim() }));
+                el('pfDecNote').value = '';
+                await load(false);
+                toast(approved ? 'Version approved.' : 'Changes requested.');
+                if (typeof loadDashboard === 'function') { loadDashboard().catch(function () { /* ignore */ }); } else { loadSummary(); }
+            } catch (e) { toast(e.message, true); }
+            finally { S.busy = false; updateDecision(); }
+        }
+
+        // ---------- upload ----------
+        function nextVersion() { var l = latestRound(); return l ? l.versionNumber + 1 : 1; }
+        function openUpload() {
+            if (!canUpload()) return;
+            S.upImg = null; el('pfFile').value = ''; el('pfLink').value = ''; el('pfNotes').value = ''; el('pfUpErr').textContent = '';
+            el('pfPrev').hidden = true; el('pfPrev').removeAttribute('src');
+            el('pfDropText').textContent = 'Click to choose an image (PNG, JPG or WebP)';
+            el('pfUpTitle').textContent = 'Upload version v' + nextVersion();
+            el('pfUpload').classList.add('pf-show');
+            el('pfUpGo').disabled = false;
+        }
+        function closeUpload() { el('pfUpload').classList.remove('pf-show'); }
+        function setPreview(url, label) {
+            S.upImg = url; el('pfPrev').src = url; el('pfPrev').hidden = false;
+            el('pfDropText').textContent = label; el('pfUpErr').textContent = '';
+        }
+        function readImage(file) {
+            return new Promise(function (resolve, reject) {
+                if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { reject(new Error('Please choose a PNG, JPG or WebP image. For a PDF, paste a link instead.')); return; }
+                if (file.size > 15 * 1024 * 1024) { reject(new Error('That image is over 15 MB. Please choose a smaller one.')); return; }
+                var url = URL.createObjectURL(file), img = new Image();
+                img.onload = function () {
+                    try {
+                        var out = null, scale = [1600, 1200];
+                        for (var i = 0; i < scale.length && !out; i++) {
+                            var k = Math.min(1, scale[i] / Math.max(img.naturalWidth, img.naturalHeight));
+                            var cv = document.createElement('canvas');
+                            cv.width = Math.max(1, Math.round(img.naturalWidth * k)); cv.height = Math.max(1, Math.round(img.naturalHeight * k));
+                            var cx = cv.getContext('2d'); cx.fillStyle = '#FFFFFF'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height);
+                            var data = cv.toDataURL('image/jpeg', i === 0 ? 0.86 : 0.7);
+                            if (data.length <= 4000000) out = data;
+                        }
+                        URL.revokeObjectURL(url);
+                        if (!out) reject(new Error('That image is too large even after shrinking. Try a smaller one.')); else resolve(out);
+                    } catch (e) { reject(new Error('That image could not be processed.')); }
+                };
+                img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('That image could not be read.')); };
+                img.src = url;
+            });
+        }
+        function onFileChosen() {
+            var f = el('pfFile').files && el('pfFile').files[0]; if (!f) return;
+            readImage(f).then(function (url) { setPreview(url, f.name); }).catch(function (e) { el('pfUpErr').textContent = e.message; });
+        }
+        function wrapLines(cx, text, maxW) {
+            var words = String(text).split(/\s+/), lines = [], line = '';
+            words.forEach(function (w) { var t = line ? line + ' ' + w : w; if (cx.measureText(t).width > maxW && line) { lines.push(line); line = w; } else { line = t; } });
+            if (line) lines.push(line);
+            return lines;
+        }
+        function useSample() {
+            var it = liveItem(), title = (it && it.title) ? it.title : 'Campaign hero banner';
+            var cv = document.createElement('canvas'); cv.width = 1200; cv.height = 800;
+            var cx = cv.getContext('2d');
+            var g = cx.createLinearGradient(0, 0, 1200, 800); g.addColorStop(0, '#071E2B'); g.addColorStop(1, '#0F4C66');
+            cx.fillStyle = g; cx.fillRect(0, 0, 1200, 800);
+            cx.fillStyle = 'rgba(38,180,215,0.18)'; cx.beginPath(); cx.arc(1020, 160, 240, 0, Math.PI * 2); cx.fill();
+            cx.fillStyle = 'rgba(242,84,56,0.85)'; cx.beginPath(); cx.arc(1010, 620, 90, 0, Math.PI * 2); cx.fill();
+            cx.fillStyle = '#26B4D7'; cx.font = '700 28px Arial, sans-serif'; cx.fillText('FLOWVERGE · SAMPLE ARTWORK', 70, 100);
+            cx.fillStyle = '#FFFFFF'; cx.font = '800 70px Arial, sans-serif';
+            wrapLines(cx, title, 800).slice(0, 4).forEach(function (l, i) { cx.fillText(l, 70, 230 + i * 84); });
+            cx.fillStyle = '#B7CFDE'; cx.font = '400 30px Arial, sans-serif'; cx.fillText('Where brand and marketing is governed.', 70, 560);
+            cx.fillStyle = '#26B4D7'; cx.fillRect(70, 620, 300, 74);
+            cx.fillStyle = '#04202D'; cx.font = '700 28px Arial, sans-serif'; cx.fillText('Learn more  →', 105, 668);
+            setPreview(cv.toDataURL('image/jpeg', 0.86), 'Sample artwork (demo)');
+        }
+        async function submitUpload() {
+            if (S.busy) return;
+            var link = el('pfLink').value.trim(), notes = el('pfNotes').value.trim();
+            el('pfUpErr').textContent = '';
+            if (!S.upImg && !link) { el('pfUpErr').textContent = 'Add an image or paste a link to the proof.'; return; }
+            if (link && !/^https?:\/\//i.test(link)) { el('pfUpErr').textContent = 'The link must start with http:// or https://'; return; }
+            S.busy = true; el('pfUpGo').disabled = true;
+            try {
+                var created = await api('POST', '/items/' + S.itemId + '/rounds', merge({ notes: notes, linkUrl: link || null, imageDataUrl: S.upImg || null }));
+                closeUpload();
+                await load(false);
+                S.roundId = created.id; S.pinMode = false; S.pending = null; S.filter = 'open';
+                renderAll();
+                toast('Version v' + created.versionNumber + ' uploaded.');
+                if (typeof loadDashboard === 'function') { loadDashboard().catch(function () { /* ignore */ }); } else { loadSummary(); }
+            } catch (e) { el('pfUpErr').textContent = e.message; }
+            finally { S.busy = false; el('pfUpGo').disabled = false; }
+        }
+
+        // ---------- hook into the existing app ----------
+        if (typeof renderBoard === 'function') {
+            var origBoard = renderBoard;
+            renderBoard = function () { var r = origBoard.apply(this, arguments); try { decorateAll(); } catch (e) { console.warn('Proof buttons skipped', e); } return r; };
+        }
+        if (typeof renderSuppliers === 'function') {
+            var origSup = renderSuppliers;
+            renderSuppliers = function () { var r = origSup.apply(this, arguments); try { decorateAll(); } catch (e) { console.warn('Proof buttons skipped', e); } return r; };
+        }
+        if (typeof renderApprovals === 'function') {
+            var origAppr = renderApprovals;
+            renderApprovals = function () { var r = origAppr.apply(this, arguments); try { decorateAll(); } catch (e) { console.warn('Proof buttons skipped', e); } return r; };
+        }
+        if (typeof loadDashboard === 'function') {
+            var origLoad = loadDashboard;
+            loadDashboard = async function () {
+                var r = await origLoad.apply(this, arguments);
+                try { await loadSummary(); } catch (e) { /* ignore */ }
+                try { if (S.itemId) { renderAll(); } } catch (e2) { /* ignore */ }
+                return r;
+            };
+        }
+        if (typeof applyRolePermissions === 'function') {
+            var origPerm = applyRolePermissions;
+            applyRolePermissions = function () {
+                var r = origPerm.apply(this, arguments);
+                try {
+                    decorateAll();
+                    if (S.itemId && S.roleAtOpen !== role()) { S.roleAtOpen = role(); S.pinMode = false; renderAll(); }
+                } catch (e) { /* ignore */ }
+                return r;
+            };
+        }
+
+        // First load (the app may already be fetching its dashboard when this script runs)
+        var tries = 0;
+        (function boot() {
+            if (dash() && dash().items) { loadSummary(); }
+            else if (tries++ < 40) { setTimeout(boot, 500); }
+        })();
+
+        window.__fvProof = { open: openProofing, close: closeProofing, refresh: refresh, loadSummary: loadSummary, state: S };
+    } catch (err) {
+        console.warn('Proofing add-on could not start', err);
+    }
+})();
+</script>
+
+
 
 
 </body>

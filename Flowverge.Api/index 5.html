@@ -1,0 +1,3062 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flowverge | Brand & Marketing Operations Workspace</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #0B2230;
+            --bg-surface: #102D3F;
+            --bg-elevated: #15394F;
+            --border-subtle: rgba(148, 187, 214, 0.18);
+            --border-strong: rgba(41, 152, 229, 0.45);
+            --sky: #2998E5;
+            --sky-hover: #3BA7F2;
+            --ink-primary: #F8FAFC;
+            --ink-secondary: #9FB9CC;
+            --green: #22C55E;
+            --amber: #F59E0B;
+            --coral: #F97316;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: radial-gradient(circle at 85% 10%, rgba(41, 152, 229, 0.14), transparent 42%), var(--bg-deep);
+            color: var(--ink-primary);
+            line-height: 1.5;
+            min-height: 100vh;
+        }
+        .topbar {
+            background: rgba(11, 34, 48, 0.92);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            position: sticky;
+            top: 0;
+            z-index: 20;
+        }
+        .brand-lockup { display: flex; align-items: center; gap: 12px; }
+        .brand-mark {
+            width: 34px; height: 34px; border-radius: 9px;
+            background: linear-gradient(135deg, var(--sky), #0EA5E9);
+            display: grid; place-items: center;
+            font-weight: 800; color: #061824; font-size: 17px;
+        }
+        .brand-name { font-weight: 800; font-size: 18px; letter-spacing: -0.02em; }
+        .workspace-pill {
+            font-size: 12.5px; color: var(--ink-secondary);
+            background: var(--bg-surface); border: 1px solid var(--border-subtle);
+            padding: 5px 12px; border-radius: 999px;
+        }
+        .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+        .nav-tab {
+            background: transparent; border: 1px solid transparent;
+            color: var(--ink-secondary); font-family: inherit;
+            font-size: 13.5px; font-weight: 700; padding: 8px 14px;
+            border-radius: 8px; cursor: pointer; transition: 0.15s ease;
+        }
+        .nav-tab:hover { color: var(--ink-primary); background: var(--bg-surface); }
+        .nav-tab.active {
+            background: rgba(41, 152, 229, 0.16);
+            border-color: var(--border-strong);
+            color: #FFFFFF;
+        }
+        .btn-primary {
+            background: var(--sky); color: #051622; border: none;
+            font-family: inherit; font-weight: 800; font-size: 13.5px;
+            padding: 9px 16px; border-radius: 8px; cursor: pointer;
+        }
+        .btn-primary:hover { background: var(--sky-hover); }
+        .btn-ghost {
+            background: var(--bg-elevated); color: var(--ink-primary);
+            border: 1px solid var(--border-subtle); font-family: inherit;
+            font-weight: 700; font-size: 12.5px; padding: 7px 12px;
+            border-radius: 7px; cursor: pointer;
+        }
+        .btn-ghost:hover { border-color: var(--sky); }
+        .container { max-width: 1240px; margin: 0 auto; padding: 26px 24px 60px; }
+        .eyebrow {
+            font-size: 11.5px; font-weight: 800; letter-spacing: 0.1em;
+            text-transform: uppercase; color: var(--sky); margin-bottom: 6px;
+        }
+        .hero-row {
+            display: flex; justify-content: space-between; align-items: flex-end;
+            gap: 16px; flex-wrap: wrap; margin-bottom: 22px;
+        }
+        .hero-row h1 { margin: 0; font-size: clamp(1.45rem, 2.8vw, 2rem); font-weight: 800; letter-spacing: -0.02em; }
+        .friction-banner {
+            background: var(--bg-surface); border: 1px solid var(--border-subtle);
+            border-radius: 12px; padding: 12px 16px; font-size: 13px; color: var(--ink-secondary);
+        }
+        .friction-banner strong { color: #FFFFFF; }
+        .kpi-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 14px; margin-bottom: 26px;
+        }
+        .kpi-card {
+            background: var(--bg-surface); border: 1px solid var(--border-subtle);
+            border-radius: 12px; padding: 16px 18px;
+        }
+        .kpi-card .lbl {
+            font-size: 12px; font-weight: 700; color: var(--ink-secondary);
+            text-transform: uppercase; letter-spacing: 0.05em;
+        }
+        .kpi-card .num { font-size: 28px; font-weight: 800; margin: 6px 0 2px; }
+        .kpi-card .sub { font-size: 12.5px; color: var(--ink-secondary); }
+        .stage-flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; align-items: start; }
+        @media (max-width: 1024px) { .stage-flow { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 640px) { .stage-flow { grid-template-columns: 1fr; } }
+        .stage-col {
+            background: rgba(16, 45, 63, 0.65); border: 1px solid var(--border-subtle);
+            border-radius: 14px; padding: 14px;
+        }
+        .stage-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border-subtle);
+        }
+        .stage-header h3 { margin: 0; font-size: 14px; font-weight: 800; }
+        .stage-count {
+            background: var(--bg-elevated); color: var(--sky);
+            font-weight: 800; font-size: 12px; padding: 2px 9px; border-radius: 999px;
+        }
+        .work-card {
+            background: linear-gradient(180deg, rgba(16, 48, 66, 0.96), rgba(11, 36, 50, 0.98));
+            border: 1px solid rgba(242, 84, 56, 0.45);
+            border-radius: 11px;
+            padding: 14px;
+            margin-bottom: 12px;
+            transition: 0.15s ease;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+        }
+        .work-card:hover {
+            border-color: #F25438;
+            box-shadow: 0 6px 20px rgba(242, 84, 56, 0.18);
+            transform: translateY(-1px);
+        }
+        .work-card h4 { margin: 0 0 6px; font-size: 15px; font-weight: 700; }
+        .work-card p { margin: 0 0 10px; font-size: 12.5px; color: var(--ink-secondary); }
+        .meta-row {
+            font-size: 12px; color: var(--ink-secondary); display: flex;
+            flex-direction: column; gap: 3px; padding-top: 8px; border-top: 1px solid var(--border-subtle);
+        }
+        .card-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+        .asset-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+        .modal-backdrop {
+            position: fixed; inset: 0; background: rgba(4, 14, 22, 0.78);
+            display: none; place-items: center; padding: 16px; z-index: 50;
+        }
+        .modal-card {
+            background: var(--bg-surface); border: 1px solid var(--border-strong);
+            border-radius: 14px; width: 100%; max-width: 500px; padding: 22px 24px;
+        }
+        .field { margin-bottom: 13px; }
+        .field label { display: block; font-size: 12.5px; font-weight: 700; color: var(--ink-secondary); margin-bottom: 5px; }
+        .field input, .field select, .field textarea {
+            width: 100%; background: var(--bg-deep); border: 1px solid var(--border-subtle);
+            color: #FFFFFF; font-family: inherit; font-size: 14px; padding: 9px 12px; border-radius: 8px;
+        }
+
+                /* Executive Interactive Process & Bottleneck Flow Diagram */
+        .process-map-card {
+            background: linear-gradient(180deg, rgba(16, 45, 63, 0.92), rgba(11, 34, 48, 0.96));
+            border: 1px solid var(--border-strong);
+            border-radius: 16px;
+            padding: 20px 22px;
+            margin-bottom: 24px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+        }
+        .process-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+        .bottleneck-alert {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(249, 115, 22, 0.16);
+            border: 1px solid rgba(249, 115, 22, 0.45);
+            color: #FDBA74;
+            font-size: 12.5px;
+            font-weight: 700;
+            padding: 6px 12px;
+            border-radius: 999px;
+        }
+        .bottleneck-alert.healthy {
+            background: rgba(34, 197, 94, 0.15);
+            border-color: rgba(34, 197, 94, 0.4);
+            color: #86EFAC;
+        }
+        .flow-diagram-track {
+            display: grid;
+            grid-template-columns: 1fr 34px 1fr 34px 1fr 34px 1fr 34px 1fr;
+            align-items: center;
+            gap: 6px;
+        }
+        @media (max-width: 1100px) {
+            .flow-diagram-track {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+            .flow-connector {
+                transform: rotate(90deg);
+                margin: 0 auto;
+            }
+        }
+        .flow-node {
+            background: var(--bg-surface);
+            border: 1.5px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 14px;
+            cursor: pointer;
+            transition: 0.18s ease;
+            position: relative;
+        }
+        .flow-node:hover {
+            border-color: var(--sky);
+            transform: translateY(-2px);
+        }
+        .flow-node.node-selected {
+            border-color: var(--sky);
+            box-shadow: 0 0 0 3px rgba(41, 152, 229, 0.22);
+        }
+        .flow-node.node-bottleneck {
+            border-color: var(--coral);
+            background: linear-gradient(180deg, rgba(249, 115, 22, 0.14), var(--bg-surface));
+        }
+        .flow-node.node-warning {
+            border-color: var(--amber);
+        }
+        .flow-node-step {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--sky);
+            margin-bottom: 4px;
+        }
+        .flow-node-title {
+            font-size: 13.5px;
+            font-weight: 800;
+            color: #FFFFFF;
+            margin-bottom: 8px;
+        }
+        .flow-node-metrics {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 6px;
+        }
+        .flow-node-count {
+            font-size: 24px;
+            font-weight: 800;
+            line-height: 1;
+        }
+        .flow-node-status {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--ink-secondary);
+        }
+        .flow-connector {
+            display: grid;
+            place-items: center;
+            color: var(--sky);
+            opacity: 0.85;
+        }
+        .stage-inspector {
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border-subtle);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-size: 13px;
+            color: var(--ink-secondary);
+        }
+                /* Mobile Responsive Layout (<= 768px) */
+        @media (max-width: 768px) {
+            .topbar {
+                padding: 12px 16px;
+                gap: 10px;
+            }
+            .brand-lockup {
+                width: 100%;
+                justify-content: space-between;
+            }
+            #workspaceSwitcher {
+                max-width: 165px;
+                font-size: 12px;
+                padding: 4px 10px;
+            }
+            .nav-tabs {
+                width: 100%;
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+                padding-bottom: 2px;
+                border-top: 1px solid var(--border-subtle);
+                border-bottom: 1px solid var(--border-subtle);
+                padding-top: 8px;
+                padding-bottom: 8px;
+            }
+            .nav-tabs::-webkit-scrollbar {
+                display: none;
+            }
+            .nav-tab {
+                white-space: nowrap;
+                flex-shrink: 0;
+                font-size: 13px;
+                padding: 7px 12px;
+            }
+            .topbar > div:last-child {
+                width: 100%;
+                justify-content: space-between;
+            }
+            #authStatusBtn,
+            .topbar .btn-primary {
+                flex: 1;
+                text-align: center;
+                font-size: 12.5px;
+                padding: 8px 10px;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .container {
+                padding: 18px 14px 48px;
+            }
+            .hero-row {
+                margin-bottom: 16px;
+            }
+            .friction-banner {
+                width: 100%;
+                font-size: 12.5px;
+            }
+            .kpi-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+                margin-bottom: 18px;
+            }
+            .kpi-grid .kpi-card:last-child {
+                grid-column: span 2;
+            }
+            .kpi-card {
+                padding: 13px 14px;
+            }
+            .kpi-card .num {
+                font-size: 24px;
+            }
+            .process-map-card {
+                padding: 16px 14px;
+            }
+            .modal-backdrop {
+                padding: 10px;
+                align-items: flex-end;
+            }
+            .modal-card {
+                padding: 18px 16px;
+                max-height: 90vh;
+                overflow-y: auto;
+                border-radius: 16px 16px 12px 12px;
+            }
+        }
+
+                /* Single-Row Desktop Topbar Fix */
+        .topbar {
+            padding: 11px 20px;
+            gap: 10px;
+            flex-wrap: nowrap;
+        }
+        .nav-tab {
+            padding: 7px 11px;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+        @media (max-width: 1180px) {
+            .topbar { flex-wrap: wrap; }
+        }
+
+        /* Full-Screen SaaS Login Gate */
+        .auth-gate {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 16px;
+        }
+        .auth-gate-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-strong);
+            border-radius: 18px;
+            width: 100%;
+            max-width: 470px;
+            padding: 30px 28px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+        }
+
+                /* Stacked Stage Spacing & Overflow Dropdown */
+                #view-board.stage-flow {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            align-items: start;
+            width: 100%;
+        }
+        @media (max-width: 1024px) {
+            #view-board.stage-flow {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        @media (max-width: 640px) {
+            #view-board.stage-flow {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .stage-extra-list {
+            display: none;
+            margin-top: 12px;
+        }
+        .stage-extra-list.open {
+            display: block;
+        }
+        .stage-dropdown-btn {
+            width: 100%;
+            background: var(--bg-elevated);
+            border: 1px dashed var(--border-strong);
+            color: var(--sky);
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 700;
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 4px;
+            transition: 0.15s ease;
+        }
+        .stage-dropdown-btn:hover {
+            background: rgba(41, 152, 229, 0.14);
+        }
+
+                :root {
+            --bg-deep: #071E2B;
+            --bg-surface: #0C2A3B;
+            --bg-elevated: #11354A;
+            --border-subtle: rgba(136, 184, 208, 0.16);
+            --border-strong: rgba(38, 180, 215, 0.45);
+            --sky: #26B4D7;
+            --sky-hover: #38C6E8;
+            --coral-accent: #F25438;
+            --ink-primary: #F8FAFC;
+            --ink-secondary: #98B6C8;
+            --green: #22C55E;
+            --amber: #F59E0B;
+            --coral: #F25438;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-deep);
+            background-image:
+                radial-gradient(circle at 82% 28%, rgba(38, 180, 215, 0.14), transparent 45%),
+                linear-gradient(to right, rgba(38, 180, 215, 0.045) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(38, 180, 215, 0.045) 1px, transparent 1px);
+            background-size: 100% 100%, 48px 48px, 48px 48px;
+            color: var(--ink-primary);
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .fv-logo-lockup {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            color: #FFFFFF;
+        }
+        .fv-logo-word {
+            font-weight: 800;
+            font-size: 19px;
+            letter-spacing: -0.025em;
+            color: #F8FAFC;
+        }
+        .fv-pill-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            background: rgba(12, 42, 59, 0.9);
+            border: 1px solid var(--border-subtle);
+            border-radius: 999px;
+            padding: 4px 12px;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--ink-secondary);
+        }
+        .fv-coral-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--coral-accent);
+            display: inline-block;
+        }
+        .fv-coral-rule {
+            width: 32px;
+            height: 3px;
+            border-radius: 2px;
+            background: var(--coral-accent);
+            margin: 10px 0 12px;
+        }
+        .fv-footer {
+            margin-top: auto;
+            border-top: 2px solid var(--coral-accent);
+            background: rgba(7, 30, 43, 0.95);
+            padding: 16px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            font-size: 12.5px;
+            color: var(--ink-secondary);
+        }
+
+        #appShell {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        #appShell[style*="display: none"] {
+            display: none !important;
+        }
+        #appShell > main.container {
+            flex: 1;
+            width: 100%;
+        }
+
+                /* Final Theme Overrides: Pin Footer Flush & Coral Card Borders */
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+        #appShell {
+            display: flex !important;
+            flex-direction: column !important;
+            min-height: 100vh !important;
+        }
+        #appShell[style*="display: none"] {
+            display: none !important;
+        }
+        #appShell > main.container {
+            flex: 1 0 auto !important;
+            padding-bottom: 36px !important;
+        }
+        .fv-footer {
+            margin-top: auto !important;
+            margin-bottom: 0 !important;
+            border-top: 2px solid #F25438 !important;
+        }
+        .work-card {
+            background: linear-gradient(180deg, rgba(16, 48, 66, 0.96), rgba(11, 36, 50, 0.98)) !important;
+            border: 1.5px solid rgba(242, 84, 56, 0.55) !important;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22) !important;
+        }
+        .work-card:hover {
+            border-color: #F25438 !important;
+            box-shadow: 0 6px 22px rgba(242, 84, 56, 0.22) !important;
+        }
+        
+                /* Single-Line Badges, Coral Left Accent & KPI Top Stripes */
+        .health-badge {
+            white-space: nowrap !important;
+            flex-shrink: 0 !important;
+        }
+        .work-card {
+            border: 1px solid rgba(242, 84, 56, 0.45) !important;
+            border-left: 3.5px solid #F25438 !important;
+        }
+        .kpi-grid .kpi-card:nth-child(1) { border-top: 2px solid #26B4D7; }
+        .kpi-grid .kpi-card:nth-child(2) { border-top: 2px solid #22C55E; }
+        .kpi-grid .kpi-card:nth-child(3) { border-top: 2px solid #F59E0B; }
+        .kpi-grid .kpi-card:nth-child(4) { border-top: 2px solid #F25438; }
+        .kpi-grid .kpi-card:nth-child(5) { border-top: 2px solid #26B4D7; }
+
+                /* High-Contrast Status Pills */
+        .health-badge {
+            display: inline-flex !important;
+            align-items: center !important;
+            padding: 3px 10px !important;
+            border-radius: 999px !important;
+            font-size: 11px !important;
+            font-weight: 800 !important;
+            letter-spacing: 0.02em !important;
+            white-space: nowrap !important;
+            flex-shrink: 0 !important;
+        }
+        .health-OnTrack {
+            background: rgba(34, 197, 94, 0.22) !important;
+            border: 1px solid rgba(34, 197, 94, 0.55) !important;
+            color: #86EFAC !important;
+        }
+        .health-NeedsApproval {
+            background: rgba(245, 158, 11, 0.22) !important;
+            border: 1px solid rgba(245, 158, 11, 0.55) !important;
+            color: #FCD34D !important;
+        }
+        .health-AtRisk {
+            background: rgba(242, 84, 56, 0.24) !important;
+            border: 1px solid rgba(242, 84, 56, 0.6) !important;
+            color: #FDA494 !important;
+        }
+        .health-Delivered {
+            background: rgba(38, 180, 215, 0.22) !important;
+            border: 1px solid rgba(38, 180, 215, 0.6) !important;
+            color: #7DD3FC !important;
+        }
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+                /* Uniform Card Alignment & Full-Width Grid */
+        .asset-grid {
+            display: grid !important;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)) !important;
+            gap: 16px !important;
+        }
+        #supplierGrid .card-top {
+            flex-direction: column !important;
+            align-items: flex-start !important;
+            gap: 6px !important;
+            margin-bottom: 10px !important;
+        }
+        #supplierGrid .work-card {
+            display: flex !important;
+            flex-direction: column !important;
+            height: 100% !important;
+            margin-bottom: 0 !important;
+        }
+        #supplierGrid .card-actions {
+            margin-top: auto !important;
+            padding-top: 12px !important;
+        }
+                /* Collapsible Mobile Navigation Menu (<= 768px) */
+        .mobile-nav-toggle {
+            display: none;
+        }
+        @media (max-width: 768px) {
+            .mobile-nav-toggle {
+                display: flex !important;
+                justify-content: space-between;
+                align-items: center;
+                width: 100%;
+                background: var(--bg-surface);
+                border: 1px solid var(--border-strong);
+                border-radius: 10px;
+                padding: 10px 14px;
+                color: #FFFFFF;
+                font-family: inherit;
+                font-size: 13.5px;
+                font-weight: 800;
+                cursor: pointer;
+            }
+            .nav-tabs {
+                display: none !important;
+                flex-direction: column !important;
+                width: 100% !important;
+                background: var(--bg-surface);
+                border: 1px solid var(--border-subtle);
+                border-radius: 10px;
+                padding: 6px !important;
+                gap: 4px !important;
+                overflow: visible !important;
+            }
+            .nav-tabs.mobile-open {
+                display: flex !important;
+            }
+            .nav-tabs .nav-tab {
+                width: 100%;
+                text-align: left;
+                padding: 10px 12px;
+                border-radius: 8px;
+            }
+        }
+                /* Intentional SaaS Workspace Lockup Next to Flowverge Logo */
+        .fv-org-divider {
+            width: 1px;
+            height: 22px;
+            background: var(--border-strong);
+            margin: 0 4px;
+            flex-shrink: 0;
+        }
+        #staticOrgBadge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: linear-gradient(135deg, rgba(38, 180, 215, 0.14), rgba(12, 42, 59, 0.95));
+            border: 1px solid rgba(38, 180, 215, 0.42);
+            border-radius: 8px;
+            padding: 5px 12px;
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: -0.01em;
+            color: #FFFFFF;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+            white-space: nowrap;
+        }
+        .fv-org-tag {
+            font-size: 9.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--sky);
+            background: rgba(38, 180, 215, 0.14);
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+                /* Single-Row Desktop Navigation Tabs */
+        @media (min-width: 769px) {
+            .topbar {
+                display: flex !important;
+                align-items: center !important;
+                justify-content: space-between !important;
+                flex-wrap: nowrap !important;
+                gap: 12px !important;
+                padding: 10px 20px !important;
+            }
+            .brand-lockup {
+                flex-shrink: 0 !important;
+            }
+            .nav-tabs {
+                display: flex !important;
+                flex-wrap: nowrap !important;
+                align-items: center !important;
+                gap: 4px !important;
+                background: rgba(12, 42, 59, 0.72);
+                border: 1px solid var(--border-subtle);
+                border-radius: 10px;
+                padding: 4px !important;
+            }
+            .nav-tabs .nav-tab {
+                padding: 6px 10px !important;
+                font-size: 12.5px !important;
+                white-space: nowrap !important;
+                border-radius: 7px !important;
+            }
+            .topbar > div:last-child {
+                flex-shrink: 0 !important;
+                gap: 8px !important;
+            }
+        }
+
+
+    
+        /* =====================================================================
+           FLOWVERGE — LIGHT WORKSPACE THEME (navy sidebar + white work area)
+           Keeps brand navy / cyan / coral. Adds white surfaces & soft shadows.
+           ===================================================================== */
+        :root {
+            --bg-deep: #EEF3F8;
+            --bg-surface: #FFFFFF;
+            --bg-elevated: #F3F7FB;
+            --border-subtle: #E1E8EF;
+            --border-strong: #B9DDE9;
+            --sky: #0F8FB3;
+            --sky-hover: #26B4D7;
+            --ink-primary: #0B2230;
+            --ink-secondary: #566B7C;
+            --green: #16A34A;
+            --amber: #D97706;
+            --coral: #F25438;
+            --coral-accent: #F25438;
+            --brand-cyan: #26B4D7;
+            --shadow-card: 0 1px 2px rgba(11, 34, 48, 0.05), 0 8px 24px rgba(11, 34, 48, 0.06);
+        }
+        /* Dark brand zones (sidebar, footer, login backdrop) */
+        .topbar, .fv-footer, .auth-gate {
+            --bg-deep: #071E2B;
+            --bg-surface: #0C2A3B;
+            --bg-elevated: #11354A;
+            --border-subtle: rgba(136, 184, 208, 0.18);
+            --border-strong: rgba(38, 180, 215, 0.45);
+            --sky: #26B4D7;
+            --sky-hover: #38C6E8;
+            --ink-primary: #F8FAFC;
+            --ink-secondary: #98B6C8;
+        }
+        body {
+            font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background-color: #EEF3F8;
+            background-image: none;
+            color: var(--ink-primary);
+        }
+        h1, h2, h3, .fv-logo-word, .kpi-card .num {
+            font-family: 'Montserrat', 'DM Sans', sans-serif;
+        }
+
+        /* ---------- Buttons ---------- */
+        .btn-primary {
+            background: #26B4D7; color: #04202D; border-radius: 10px; font-weight: 700;
+            transition: background .15s, transform .15s, box-shadow .15s;
+        }
+        .btn-primary:hover { background: #38C6E8; transform: translateY(-1px); box-shadow: 0 6px 16px rgba(38, 180, 215, 0.35); }
+        .btn-ghost {
+            background: #FFFFFF; color: var(--ink-primary); border: 1px solid #CFDCE6; border-radius: 9px;
+            transition: border-color .15s, background .15s;
+        }
+        .btn-ghost:hover { border-color: #26B4D7; background: #F3FAFD; }
+
+        /* ---------- Inputs ---------- */
+        .field label { color: var(--ink-primary); font-weight: 600; }
+        .field input, .field select, .field textarea {
+            background: #FFFFFF; color: var(--ink-primary); border: 1px solid #CFDCE6; border-radius: 10px;
+            padding: 10px 12px; transition: border-color .15s, box-shadow .15s;
+        }
+        .field input::placeholder, .field textarea::placeholder { color: #8DA2B2; }
+        .field input:focus, .field select:focus, .field textarea:focus {
+            outline: none; border-color: #26B4D7; box-shadow: 0 0 0 3px rgba(38, 180, 215, 0.2);
+        }
+
+        /* ---------- Page header & KPIs ---------- */
+        .eyebrow { color: var(--sky); }
+        .hero-row h1 { color: var(--ink-primary); font-weight: 800; }
+        .friction-banner {
+            background: #FFFFFF; border: 1px solid var(--border-subtle); border-radius: 12px;
+            box-shadow: var(--shadow-card); color: var(--ink-secondary);
+        }
+        .friction-banner strong { color: var(--ink-primary); }
+        .kpi-card {
+            background: #FFFFFF; border: 1px solid var(--border-subtle); border-radius: 12px;
+            box-shadow: var(--shadow-card); padding: 18px 20px;
+        }
+        .kpi-card .num { font-weight: 800; }
+
+        /* ---------- Board ---------- */
+        .stage-col { background: #E6EEF5; border: 1px solid #DAE5EE; border-radius: 14px; }
+        .stage-header { border-bottom: 1px solid #D3DFE9; }
+        .stage-header h3 { color: var(--ink-primary); }
+        .stage-count { background: #FFFFFF; color: var(--sky); border: 1px solid #D3DFE9; }
+        .stage-dropdown-btn { background: #FFFFFF; border: 1px dashed #9ED6E6; color: var(--sky); }
+        .stage-dropdown-btn:hover { background: #F0FAFD; }
+
+        .work-card {
+            --accent: #26B4D7;
+            background: #FFFFFF !important;
+            border: 1px solid var(--border-subtle) !important;
+            border-radius: 12px !important;
+            box-shadow: inset 4px 0 0 var(--accent), var(--shadow-card) !important;
+            color: var(--ink-primary);
+        }
+        .work-card:has(.health-OnTrack) { --accent: #22C55E; }
+        .work-card:has(.health-NeedsApproval) { --accent: #F59E0B; }
+        .work-card:has(.health-AtRisk) { --accent: #F25438; }
+        .work-card:hover {
+            border-color: #BFD6E4 !important;
+            box-shadow: inset 4px 0 0 var(--accent), 0 10px 28px rgba(11, 34, 48, 0.12) !important;
+        }
+        .work-card h4 { color: var(--ink-primary); }
+        .work-card p { color: var(--ink-secondary); }
+        .meta-row { border-top: 1px solid var(--border-subtle); }
+        .meta-row strong { color: var(--ink-primary); }
+        .ref-tag {
+            font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+            color: var(--ink-secondary);
+        }
+
+        /* Status pills (light) */
+        .health-OnTrack { background: #DCFCE7 !important; border: 1px solid #86EFAC !important; color: #166534 !important; }
+        .health-NeedsApproval { background: #FEF3C7 !important; border: 1px solid #FCD34D !important; color: #92400E !important; }
+        .health-AtRisk { background: #FEE2E2 !important; border: 1px solid #FCA5A5 !important; color: #B91C1C !important; }
+        .health-Delivered { background: #E0F5FB !important; border: 1px solid #8FD4E8 !important; color: #0B6E8A !important; }
+
+        /* ---------- Process map ---------- */
+        .process-map-card {
+            background: #FFFFFF; border: 1px solid var(--border-subtle); border-radius: 14px;
+            box-shadow: var(--shadow-card);
+        }
+        .flow-node { background: #F6F9FC; border: 1.5px solid var(--border-subtle); }
+        .flow-node:hover { border-color: #26B4D7; box-shadow: 0 6px 16px rgba(11, 34, 48, 0.08); }
+        .flow-node.node-selected { border-color: #26B4D7; box-shadow: 0 0 0 3px rgba(38, 180, 215, 0.22); }
+        .flow-node.node-bottleneck { border-color: #F25438; background: #FFF3EF; }
+        .flow-node.node-warning { border-color: #F59E0B; background: #FFFBEB; }
+        .flow-node-title { color: var(--ink-primary); }
+        .flow-connector { color: #9DB6C7; }
+        .bottleneck-alert { background: #FFF1EC; border: 1px solid #F9B8A8; color: #B4381F; }
+        .bottleneck-alert.healthy { background: #E8F8EE; border: 1px solid #A7E3BC; color: #15803D; }
+
+        /* ---------- Modals ---------- */
+        .modal-backdrop { background: rgba(7, 30, 43, 0.55); backdrop-filter: blur(3px); }
+        .modal-card {
+            background: #FFFFFF; border: none; border-radius: 16px;
+            box-shadow: 0 30px 80px rgba(7, 30, 43, 0.35);
+        }
+        .modal-card h2 { color: var(--ink-primary); }
+
+        /* ---------- Login screen: navy backdrop, hero left, white card right ---------- */
+        .auth-gate {
+            background-color: #071E2B;
+            background-image:
+                radial-gradient(circle at 78% 30%, rgba(38, 180, 215, 0.16), transparent 48%),
+                linear-gradient(to right, rgba(38, 180, 215, 0.05) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(38, 180, 215, 0.05) 1px, transparent 1px);
+            background-size: 100% 100%, 48px 48px, 48px 48px;
+            padding: 32px 24px;
+            color: #F8FAFC;
+        }
+        .auth-split {
+            display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 440px);
+            gap: 64px; align-items: center; width: 100%; max-width: 1120px; margin: 0 auto;
+        }
+        .auth-hero .fv-logo-lockup { display: flex; margin-bottom: 22px; }
+        .auth-hero-title {
+            font-size: clamp(2rem, 4.2vw, 3.2rem); font-weight: 800; line-height: 1.1;
+            letter-spacing: -0.03em; margin: 18px 0 0; color: #FFFFFF;
+        }
+        .auth-hero-title span { color: #26B4D7; }
+        .auth-hero-text { font-size: 15.5px; color: #B7CFDE; max-width: 520px; margin: 0 0 22px; }
+        .auth-points { list-style: none; padding: 0; margin: 0 0 26px; display: grid; gap: 12px; }
+        .auth-points li { display: flex; gap: 12px; align-items: center; font-size: 14px; color: #CBDDE9; }
+        .auth-points .tick {
+            width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+            background: rgba(38, 180, 215, 0.16); color: #26B4D7; display: grid; place-items: center;
+        }
+        .auth-flow { width: 100%; max-width: 520px; height: auto; display: block; }
+        .fv-pulse use { stroke: #FFFFFF; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 4 96; animation: fvpulse 3.6s linear infinite; }
+        .fv-pulse use:nth-child(2) { animation-delay: -1.2s; }
+        .fv-pulse use:nth-child(3) { animation-delay: -2.4s; }
+        .fv-pulse use:nth-child(4) { animation-delay: -0.6s; }
+        @keyframes fvpulse { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+        @media (prefers-reduced-motion: reduce) { .fv-pulse use { animation: none; } }
+
+        .auth-gate-card {
+            --bg-surface: #FFFFFF; --bg-elevated: #F3F7FB; --border-subtle: #E1E8EF;
+            --ink-primary: #0B2230; --ink-secondary: #566B7C; --sky: #0F8FB3;
+            background: #FFFFFF; color: #0B2230; border: none; border-radius: 20px;
+            padding: 34px 32px; max-width: 440px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+        }
+        .auth-gate-card h2 { margin: 0 0 6px; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; color: #0B2230; }
+        .auth-gate-card .auth-sub { font-size: 13.5px; color: #566B7C; margin: 0 0 20px; }
+        .auth-gate-card .btn-primary { padding: 12px; font-size: 14.5px; }
+        .auth-gate-card .auth-help { margin: 16px 0 0; font-size: 12.5px; color: #566B7C; text-align: center; }
+        .auth-gate-card .auth-help a { color: #0F8FB3; font-weight: 600; text-decoration: none; }
+        @media (max-width: 900px) {
+            .auth-split { grid-template-columns: 1fr; gap: 28px; }
+            .auth-points, .auth-flow { display: none; }
+            .auth-hero-text { margin-bottom: 0; }
+        }
+
+        /* ---------- Sidebar nav icons ---------- */
+        .nav-ico { width: 18px; height: 18px; vertical-align: -4px; margin-right: 10px; flex-shrink: 0; }
+
+        /* ---------- Profile card (sidebar footer) ---------- */
+        .profile { position: relative; }
+        .profile-trigger {
+            width: 100%; display: flex; align-items: center; gap: 10px; text-align: left;
+            padding: 9px 10px; cursor: pointer; font-family: inherit; color: #F8FAFC;
+            background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(136, 184, 208, 0.22); border-radius: 12px;
+            transition: background .15s, border-color .15s;
+        }
+        .profile-trigger:hover, .profile-trigger[aria-expanded="true"] {
+            background: rgba(255, 255, 255, 0.11); border-color: rgba(38, 180, 215, 0.5);
+        }
+        .profile-trigger:focus-visible { outline: 2px solid #26B4D7; outline-offset: 2px; }
+        .avatar {
+            position: relative; flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%;
+            display: grid; place-items: center; font-family: 'Montserrat', 'DM Sans', sans-serif;
+            font-size: 13.5px; font-weight: 800; letter-spacing: 0.02em; color: #FFFFFF;
+            background: linear-gradient(135deg, #26B4D7, #1B6FD1);
+        }
+        .avatar.c1 { background: linear-gradient(135deg, #26B4D7, #1B6FD1); }
+        .avatar.c2 { background: linear-gradient(135deg, #F25438, #E0861F); }
+        .avatar.c3 { background: linear-gradient(135deg, #22C55E, #0F8FB3); }
+        .avatar.c4 { background: linear-gradient(135deg, #8B5CF6, #26B4D7); }
+        .avatar.guest { background: rgba(255, 255, 255, 0.12); color: #B7D0DF; }
+        .avatar.lg { width: 44px; height: 44px; font-size: 15px; }
+        .avatar .status-dot {
+            position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border-radius: 50%;
+            background: #22C55E; border: 2px solid #0A2B3D;
+        }
+        .profile-text { flex: 1; min-width: 0; line-height: 1.25; }
+        .profile-name { display: block; font-size: 13.5px; font-weight: 700; color: #FFFFFF; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .profile-role { display: block; font-size: 11.5px; color: #98B6C8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .profile-chevron { flex-shrink: 0; color: #98B6C8; transition: transform .15s; }
+        .profile-trigger[aria-expanded="true"] .profile-chevron { transform: rotate(180deg); }
+
+        .profile-menu {
+            display: none; position: absolute; left: 0; right: 0; bottom: calc(100% + 10px); z-index: 60;
+            background: #FFFFFF; color: #0B2230; border: 1px solid #E1E8EF; border-radius: 14px;
+            box-shadow: 0 18px 48px rgba(7, 30, 43, 0.35); padding: 8px;
+        }
+        .profile-menu.open { display: block; animation: fvmenu .14s ease-out; }
+        @keyframes fvmenu { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+        .profile-menu-head { display: flex; align-items: center; gap: 12px; padding: 10px 10px 12px; border-bottom: 1px solid #E8EEF4; margin-bottom: 6px; }
+        .profile-menu-head .who { min-width: 0; line-height: 1.3; }
+        .profile-menu-head .who strong { display: block; font-size: 14px; color: #0B2230; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .profile-menu-head .who span { display: block; font-size: 12px; color: #566B7C; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .role-chip {
+            display: inline-block !important; margin-top: 5px; padding: 2px 9px; border-radius: 999px;
+            background: #E0F5FB; border: 1px solid #8FD4E8; color: #0B6E8A !important; font-size: 11px !important; font-weight: 700;
+        }
+        .profile-item {
+            width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px; border: none; background: none;
+            border-radius: 9px; cursor: pointer; font-family: inherit; font-size: 13.5px; font-weight: 600; color: #0B2230; text-align: left;
+        }
+        .profile-item:hover, .profile-item:focus-visible { background: #F0F6FA; outline: none; }
+        .profile-item svg { width: 17px; height: 17px; flex-shrink: 0; color: #566B7C; }
+        .profile-item.danger { color: #B91C1C; }
+        .profile-item.danger svg { color: #DC2626; }
+        .profile-item.danger:hover, .profile-item.danger:focus-visible { background: #FEF2F2; }
+
+        /* ---------- Desktop layout: left navy sidebar + light work area ---------- */
+        @media (min-width: 769px) {
+            #appShell {
+                display: flex !important;
+                flex-direction: column;
+                padding-left: 252px;
+                min-height: 100vh;
+            }
+            #appShell > main.container { flex: 1 0 auto; }
+            #appShell > .fv-footer { flex-shrink: 0; margin-top: auto; }
+            /* Sidebar is fixed to the viewport so it stays put however long the page gets */
+            #appShell > .topbar {
+                position: fixed !important; top: 0; left: 0; bottom: 0; width: 252px; height: auto;
+                z-index: 50;
+                display: flex !important; flex-direction: column !important; align-items: stretch !important;
+                justify-content: flex-start !important; flex-wrap: nowrap !important;
+                gap: 14px !important; padding: 22px 14px !important; margin: 0;
+                background: linear-gradient(180deg, #08212F, #0A2B3D) !important;
+                border-right: 1px solid rgba(38, 180, 215, 0.18); border-bottom: none;
+                overflow-y: auto; backdrop-filter: none;
+            }
+            #appShell > main.container { width: 100%; max-width: 1280px; margin: 0 auto; padding: 30px 32px 40px !important; }
+
+            .topbar .brand-lockup {
+                order: 1; flex-direction: column; align-items: stretch; gap: 12px; width: 100%;
+                padding: 0 6px 16px; border-bottom: 1px solid rgba(136, 184, 208, 0.16);
+            }
+            .topbar .fv-org-divider { display: none; }
+            .topbar #staticOrgBadge { align-self: flex-start; }
+            .topbar #workspaceSwitcher {
+                max-width: none !important; width: 100%; background: rgba(255, 255, 255, 0.06);
+                color: #F8FAFC; border: 1px solid rgba(136, 184, 208, 0.25); border-radius: 9px; padding: 8px 10px;
+            }
+            .topbar #workspaceSwitcher option { color: #0B2230; }
+            .topbar > div:last-child { display: contents !important; }
+            .topbar .btn-primary { order: 2; width: 100%; padding: 11px 14px !important; font-size: 13.5px; }
+            .topbar .nav-tabs {
+                order: 3; flex-direction: column !important; align-items: stretch !important;
+                background: none !important; border: none !important; padding: 0 !important; gap: 4px !important;
+            }
+            .topbar .nav-tabs .nav-tab {
+                width: 100%; text-align: left; padding: 10px 12px !important; font-size: 13.5px !important;
+                font-weight: 600; color: #B7D0DF; border-radius: 10px !important; border: 1px solid transparent;
+            }
+            .topbar .nav-tabs .nav-tab:hover { background: rgba(255, 255, 255, 0.07); color: #FFFFFF; }
+            .topbar .nav-tabs .nav-tab.active {
+                background: rgba(38, 180, 215, 0.18); border-color: rgba(38, 180, 215, 0.45); color: #FFFFFF;
+            }
+            .topbar .nav-tabs .nav-tab.active .nav-ico { color: #26B4D7; }
+            .topbar .profile { order: 9; margin-top: auto; width: 100%; }
+        }
+
+        /* Mobile top bar keeps brand navy; profile menu drops down instead of up */
+        @media (max-width: 768px) {
+            .topbar { background: #08212F !important; }
+            .topbar .btn-ghost { background: rgba(255, 255, 255, 0.06); color: #F8FAFC; border-color: rgba(136, 184, 208, 0.25); }
+            .topbar #workspaceSwitcher { background: rgba(255, 255, 255, 0.06); color: #F8FAFC; border: 1px solid rgba(136, 184, 208, 0.25); }
+            .topbar #workspaceSwitcher option { color: #0B2230; }
+            .nav-ico { margin-right: 8px; }
+            .topbar .profile { flex: 1; min-width: 0; }
+            .profile-trigger { padding: 6px 8px; }
+            .avatar { width: 32px; height: 32px; font-size: 12px; }
+            .profile-menu { bottom: auto; top: calc(100% + 8px); right: auto; min-width: 250px; }
+        }
+    
+        /* =====================================================================
+           ROLE-BASED VIEWS
+           ===================================================================== */
+        .nav-tabs .nav-tab { display: flex; align-items: center; }
+        .nav-badge {
+            margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px;
+            background: #F25438; color: #FFFFFF; font-size: 11px; font-weight: 800; line-height: 1;
+            display: inline-grid; place-items: center;
+        }
+
+        /* Role banner */
+        .role-banner {
+            display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+            background: #FFFFFF; border: 1px solid var(--border-subtle); border-radius: 12px;
+            padding: 10px 14px; margin-bottom: 18px; box-shadow: var(--shadow-card);
+            font-size: 13px; color: var(--ink-secondary);
+        }
+        .role-pill {
+            display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border-radius: 999px;
+            font-weight: 800; font-size: 11.5px; letter-spacing: 0.02em; white-space: nowrap; border: 1px solid transparent;
+        }
+        .role-pill .dot { width: 7px; height: 7px; border-radius: 50%; }
+        .role-banner .rb-text { flex: 1; min-width: 220px; }
+        .role-banner .rb-text strong { color: var(--ink-primary); }
+        .role-banner .rb-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .role-banner select {
+            font-family: inherit; font-size: 12.5px; font-weight: 600; color: var(--ink-primary);
+            background: #FFFFFF; border: 1px solid #CFDCE6; border-radius: 8px; padding: 6px 10px; max-width: 220px;
+        }
+        .role-banner.viewing { border-color: #C9B8F5; background: #FAF7FF; }
+
+        /* Shared panels */
+        .panel {
+            background: #FFFFFF; border: 1px solid var(--border-subtle); border-radius: 14px;
+            box-shadow: var(--shadow-card); padding: 18px 20px;
+        }
+        .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+        .panel-head h3 { margin: 0; font-size: 15px; font-weight: 800; color: var(--ink-primary); }
+        .count-pill {
+            font-size: 11.5px; font-weight: 800; padding: 2px 9px; border-radius: 999px;
+            background: #E0F5FB; color: #0B6E8A; border: 1px solid #8FD4E8;
+        }
+        .count-pill.warn { background: #FEF3C7; color: #92400E; border-color: #FCD34D; }
+        .count-pill.risk { background: #FEE2E2; color: #B91C1C; border-color: #FCA5A5; }
+        .empty-state {
+            display: flex; align-items: center; gap: 12px; padding: 18px 14px; border-radius: 12px;
+            background: #F6F9FC; border: 1px dashed #CFDCE6; color: var(--ink-secondary); font-size: 13.5px;
+        }
+        .empty-state .ok {
+            width: 30px; height: 30px; border-radius: 50%; background: #DCFCE7; color: #16A34A;
+            display: grid; place-items: center; flex-shrink: 0;
+        }
+
+        /* Executive overview */
+        .exec-head h2 { margin: 0 0 4px; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+        .exec-head p { margin: 0 0 18px; color: var(--ink-secondary); font-size: 14px; }
+        .exec-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
+        .exec-stat {
+            background: #FFFFFF; border: 1px solid var(--border-subtle); border-radius: 12px; box-shadow: var(--shadow-card);
+            padding: 16px 18px; border-top: 3px solid var(--sc, #26B4D7);
+        }
+        .exec-stat .lbl { font-size: 12px; font-weight: 700; color: var(--ink-secondary); text-transform: uppercase; letter-spacing: 0.05em; }
+        .exec-stat .num { font-family: 'Montserrat', 'DM Sans', sans-serif; font-size: 30px; font-weight: 800; margin: 6px 0 2px; color: var(--sc, #0B2230); }
+        .exec-stat .sub { font-size: 12.5px; color: var(--ink-secondary); }
+        .exec-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+        @media (max-width: 960px) { .exec-grid { grid-template-columns: 1fr; } }
+
+        .q-list { display: flex; flex-direction: column; gap: 10px; }
+        .q-item {
+            display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;
+            border: 1px solid var(--border-subtle); border-radius: 12px; padding: 12px 14px; background: #FBFDFE;
+            box-shadow: inset 4px 0 0 var(--qa, #F59E0B);
+        }
+        .q-item.risk { --qa: #F25438; }
+        .q-main { min-width: 0; flex: 1 1 240px; }
+        .q-ref { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-secondary); }
+        .q-title { font-size: 14.5px; font-weight: 700; color: var(--ink-primary); margin: 2px 0 4px; }
+        .q-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-secondary); }
+        .q-meta strong { color: var(--ink-primary); }
+        .q-meta .overdue { color: #B91C1C; font-weight: 700; }
+        .q-brief { font-size: 12.5px; color: var(--ink-secondary); margin: 0 0 6px; }
+        .q-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+        .q-note { font-size: 11.5px; font-weight: 700; color: #B45309; }
+        .q-note.lock { color: #B91C1C; }
+
+        .stage-bars { display: flex; flex-direction: column; gap: 10px; }
+        .stage-bar-row { display: grid; grid-template-columns: 130px 1fr 28px; align-items: center; gap: 10px; font-size: 12.5px; }
+        .stage-bar-row .nm { color: var(--ink-secondary); font-weight: 600; }
+        .stage-bar-row .track { height: 10px; background: #E6EEF5; border-radius: 999px; overflow: hidden; }
+        .stage-bar-row .fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #26B4D7, #1B93B3); }
+        .stage-bar-row .fill.warn { background: linear-gradient(90deg, #F59E0B, #D97706); }
+        .stage-bar-row .fill.done { background: linear-gradient(90deg, #22C55E, #16A34A); }
+        .stage-bar-row .val { font-weight: 800; color: var(--ink-primary); text-align: right; }
+        .mini-feed { display: flex; flex-direction: column; gap: 10px; }
+        .mini-feed .row { display: flex; gap: 10px; align-items: flex-start; font-size: 12.5px; color: var(--ink-secondary); }
+        .mini-feed .row .dot { width: 8px; height: 8px; border-radius: 50%; background: #26B4D7; margin-top: 6px; flex-shrink: 0; }
+        .mini-feed .row .dot.good { background: #22C55E; }
+        .mini-feed .row .dot.bad { background: #F25438; }
+        .mini-feed .row strong { color: var(--ink-primary); }
+        .mini-feed .when { font-size: 11px; color: #8DA2B2; }
+
+        /* Approvals */
+        .appr-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+        @media (max-width: 960px) { .appr-layout { grid-template-columns: 1fr; } }
+        .appr-card {
+            border: 1px solid var(--border-subtle); border-radius: 12px; padding: 14px 16px; background: #FFFFFF;
+            box-shadow: inset 4px 0 0 #F59E0B, var(--shadow-card);
+        }
+        .appr-card h4 { margin: 2px 0 6px; font-size: 16px; font-weight: 700; }
+        .appr-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+        .chip {
+            font-size: 11.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+            background: #F0F6FA; color: #3C5368; border: 1px solid #DCE7EF;
+        }
+        .chip.ok { background: #DCFCE7; color: #166534; border-color: #86EFAC; }
+        .chip.warn { background: #FEF3C7; color: #92400E; border-color: #FCD34D; }
+        .chip.risk { background: #FEE2E2; color: #B91C1C; border-color: #FCA5A5; }
+        .std-list { display: flex; flex-direction: column; gap: 10px; }
+        .std-item { font-size: 12.5px; color: var(--ink-secondary); padding-bottom: 10px; border-bottom: 1px solid var(--border-subtle); }
+        .std-item:last-child { border-bottom: none; padding-bottom: 0; }
+        .std-item strong { display: block; color: var(--ink-primary); font-size: 13px; }
+
+        /* View-as menu (profile dropdown) */
+        .profile-section-label {
+            padding: 6px 10px 4px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #7A8FA0;
+        }
+        .profile-divider { height: 1px; background: #E8EEF4; margin: 6px 0; }
+        .viewas-item { font-size: 13px; }
+        .viewas-item .va-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+        .viewas-item .va-check { margin-left: auto; color: #0F8FB3; font-weight: 800; }
+        .viewas-item.active { background: #F0F8FC; }
+        .profile-menu { max-height: calc(100vh - 120px); overflow-y: auto; }
+
+        /* Sidebar polish: long org names and mobile profile alignment */
+        #staticOrgBadge { max-width: 100%; min-width: 0; }
+        #staticOrgName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+        #staticOrgBadge .fv-org-tag { flex-shrink: 0; }
+        .profile-trigger, #authStatusBtn.profile-trigger { text-align: left !important; }
+        @media (min-width: 769px) { .topbar #staticOrgBadge .fv-org-tag { display: none; } }
+    </style>
+</head>
+<body>
+        <!-- Full-Screen SaaS Login Screen -->
+    <div id="authGateScreen" class="auth-gate">
+        <div class="auth-split">
+            <section class="auth-hero">
+                <div class="fv-logo-lockup">
+                    <svg width="32" height="32" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                        <path d="M5 10C5 7.23858 7.23858 5 10 5H26C28.7614 5 31 7.23858 31 10V20C31 26.0751 26.0751 31 20 31H16C9.92487 31 5 26.0751 5 20V10Z" stroke="#26B4D7" stroke-width="2.4"/>
+                        <path d="M11.5 14.5L17.2 22.5L25.5 11.5" stroke="#26B4D7" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span class="fv-logo-word">Flowverge</span>
+                </div>
+                <span class="fv-pill-badge"><span class="fv-coral-dot"></span> Governed Workspace</span>
+                <h1 class="auth-hero-title">Where brand and marketing is <span>governed.</span></h1>
+                <div class="fv-coral-rule"></div>
+                <p class="auth-hero-text">One place to move work from brief to delivery, with approvals, brand guardrails and supplier hand-offs built in.</p>
+                <ul class="auth-points">
+                    <li><span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span> A 4-stage workflow board that shows what is on track</li>
+                    <li><span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span> Brand sign-off with separation of duties</li>
+                    <li><span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span> Supplier and delivery tracking in one view</li>
+                </ul>
+                <svg class="auth-flow" viewBox="0 0 520 250" fill="none" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="fvFlowGrad" x1="0" y1="0" x2="1" y2="0">
+                            <stop offset="0" stop-color="#26B4D7" stop-opacity="0.25"/>
+                            <stop offset="1" stop-color="#26B4D7"/>
+                        </linearGradient>
+                        <path id="fvP1" pathLength="100" d="M24 28 C170 30 300 100 420 125"/>
+                        <path id="fvP2" pathLength="100" d="M14 120 C160 118 300 122 420 125"/>
+                        <path id="fvP3" pathLength="100" d="M70 215 C200 210 320 150 420 125"/>
+                        <path id="fvP4" pathLength="100" d="M130 244 C230 220 340 160 420 125"/>
+                    </defs>
+                    <g stroke="url(#fvFlowGrad)" stroke-width="2" stroke-linecap="round">
+                        <use href="#fvP1"/><use href="#fvP2"/><use href="#fvP3"/><use href="#fvP4"/>
+                        <path d="M420 125H520" stroke="#26B4D7" stroke-width="2.4"/>
+                    </g>
+                    <g class="fv-pulse"><use href="#fvP1"/><use href="#fvP2"/><use href="#fvP3"/><use href="#fvP4"/></g>
+                    <circle cx="24" cy="28" r="5" stroke="#26B4D7" stroke-width="2"/>
+                    <circle cx="14" cy="120" r="5" stroke="#26B4D7" stroke-width="2"/>
+                    <circle cx="70" cy="215" r="5" fill="#F25438"/>
+                    <circle cx="130" cy="244" r="5" stroke="#26B4D7" stroke-width="2"/>
+                    <circle cx="420" cy="125" r="20" fill="#26B4D7" fill-opacity="0.15"/>
+                    <circle cx="420" cy="125" r="11" fill="#26B4D7" fill-opacity="0.3"/>
+                    <circle cx="420" cy="125" r="6" fill="#FFFFFF"/>
+                </svg>
+            </section>
+
+            <div class="auth-gate-card">
+                <h2>Sign in to your workspace</h2>
+                <p class="auth-sub">Load your organization's workflow pipeline, brand guardrails and role permissions.</p>
+                <div class="field">
+                    <label for="gateEmail">Work Email</label>
+                    <input type="email" id="gateEmail" placeholder="admin@flowverge.co" autocomplete="username">
+                </div>
+                <div class="field">
+                    <label for="gatePassword">Password</label>
+                    <input type="password" id="gatePassword" placeholder="••••••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')submitGateLogin()">
+                </div>
+                <div id="gateErrorMsg" style="display: none; color: #DC2626; font-size: 12.5px; margin-bottom: 12px;"></div>
+                <button type="button" class="btn-primary" style="width: 100%;" onclick="submitGateLogin()">
+                    Sign In to Workspace →
+                </button>
+                <p class="auth-help">Need access? <a href="mailto:hello@flowverge.co">hello@flowverge.co</a></p>
+            </div>
+        </div>
+    </div>
+
+    <div id="appShell" style="display: none;">
+
+    <header class="topbar">
+        <div class="brand-lockup">
+            <div class="fv-logo-lockup">
+                <svg width="28" height="28" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                    <path d="M5 10C5 7.23858 7.23858 5 10 5H26C28.7614 5 31 7.23858 31 10V20C31 26.0751 26.0751 31 20 31H16C9.92487 31 5 26.0751 5 20V10Z" stroke="#26B4D7" stroke-width="2.5"/>
+                    <path d="M11.5 14.5L17.2 22.5L25.5 11.5" stroke="#26B4D7" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="fv-logo-word" style="font-size: 17.5px;">Flowverge</span>
+            </div>
+            <span class="fv-org-divider"></span>
+            <span id="staticOrgBadge" style="display: none;">
+                <span class="fv-coral-dot"></span>
+                <span id="staticOrgName">Tholacar</span>
+                <span class="fv-org-tag">Workspace</span>
+            </span>
+            <select id="workspaceSwitcher" class="workspace-pill" style="cursor: pointer; font-family: inherit; font-weight: 700; max-width: 220px; text-overflow: ellipsis;" onchange="switchWorkspace(this.value)">
+                <option value="1">Loading workspaces...</option>
+            </select>
+        </div>
+
+        <button type="button" id="mobileNavToggle" class="mobile-nav-toggle" onclick="toggleMobileNav()">
+            <span id="mobileActiveTabLabel">☰ Workflow Board</span>
+            <span id="mobileNavArrow">▾</span>
+        </button>
+
+        <div class="nav-tabs" id="mainNavTabs">
+            <button type="button" class="nav-tab" id="tab-executive" data-view="executive" style="display: none;" onclick="switchView('executive', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="tab-label">Executive Overview</span></button>
+            <button type="button" class="nav-tab" id="tab-approvals" data-view="approvals" style="display: none;" onclick="switchView('approvals', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg><span class="tab-label">Approvals</span></button>
+            <button type="button" class="nav-tab active" data-view="board" onclick="switchView('board', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="18" rx="1.8"/><rect x="14" y="3" width="7" height="11" rx="1.8"/></svg><span class="tab-label">Workflow Board</span></button>
+            <button type="button" class="nav-tab" id="tab-process" data-view="process" onclick="switchView('process', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M7.5 6h9M6.2 8.2l4.5 7.6M17.8 8.2l-4.5 7.6"/></svg><span class="tab-label">Process Map</span></button>
+            <button type="button" class="nav-tab" data-view="suppliers" onclick="switchView('suppliers', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span class="tab-label">Suppliers</span></button>
+            <button type="button" class="nav-tab" data-view="brand" onclick="switchView('brand', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><span class="tab-label">Brand Guardrails</span></button>
+            <button type="button" class="nav-tab" id="tab-assessment" data-view="assessment" onclick="switchView('assessment', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/></svg><span class="tab-label">Diagnostic Assessment</span></button>
+            <button type="button" class="nav-tab" id="tab-activity" data-view="activity" onclick="switchView('activity', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="tab-label">Activity Log</span></button>
+            <button type="button" class="nav-tab" id="tab-admin" style="display: none;" data-view="admin" onclick="switchView('admin', this)"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M17 11a3 3 0 100-6M21 20c0-2.6-1.4-4.6-3.5-5.5"/></svg><span class="tab-label">Site Admin</span></button>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+        <div class="profile" id="profileMenu">
+            <button type="button" id="authStatusBtn" class="profile-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="profileDropdown" onclick="handleProfileClick(event)">
+                <span class="avatar guest" id="profileAvatar">?</span>
+                <span class="profile-text">
+                    <span class="profile-name" id="profileName">Guest</span>
+                    <span class="profile-role" id="profileRole">Sign in to continue</span>
+                </span>
+                <svg class="profile-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+            </button>
+            <div class="profile-menu" id="profileDropdown" role="menu">
+                <div class="profile-menu-head">
+                    <span class="avatar lg c1" id="profileAvatarLg">?</span>
+                    <div class="who">
+                        <strong id="profileMenuName">Guest</strong>
+                        <span id="profileMenuEmail"></span>
+                        <span class="role-chip" id="profileMenuRole"></span>
+                    </div>
+                </div>
+                <div id="viewAsBlock"></div>
+                <button type="button" class="profile-item" role="menuitem" onclick="closeProfileMenu(); openLoginModal();"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h13l-3-3M17 17H4l3 3"/></svg>Switch account</button>
+                <button type="button" class="profile-item danger" role="menuitem" onclick="closeProfileMenu(); returnToLoginScreen();"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>Sign out</button>
+            </div>
+        </div>
+        <button type="button" id="newRequestBtn" class="btn-primary" style="white-space: nowrap;" onclick="openIntakeModal()">+ New Work Request</button>
+    </div>
+
+    </header>
+
+    <main class="container">
+        <div id="roleBanner" class="role-banner" style="display: none;"></div>
+        <div class="hero-row">
+            <div>
+                <div class="eyebrow">Knowing What's On Track · Live Workspace</div>
+                <h1>Brand &amp; Marketing Operations</h1>
+            </div>
+            <div class="friction-banner">
+                <strong>Diagnostic Baseline:</strong> <span id="frictionSnapshotText">Loading snapshot...</span>
+            </div>
+        </div>
+
+        <section class="kpi-grid">
+            <div class="kpi-card">
+                <div class="lbl">Active Deliverables</div>
+                <div class="num" id="kpiActive">—</div>
+                <div class="sub">Across intake, review &amp; vendor handoffs</div>
+            </div>
+            <div class="kpi-card">
+                <div class="lbl">On Track</div>
+                <div class="num" id="kpiOnTrack" style="color: var(--green);">—</div>
+                <div class="sub">Moving without follow-up bottlenecks</div>
+            </div>
+            <div class="kpi-card">
+                <div class="lbl">Awaiting Sign-Off</div>
+                <div class="num" id="kpiApproval" style="color: var(--amber);">—</div>
+                <div class="sub">Ready for Brand Lead / CMO approval</div>
+            </div>
+            <div class="kpi-card">
+                <div class="lbl">At Risk / Supplier Hold</div>
+                <div class="num" id="kpiRisk" style="color: var(--coral);">—</div>
+                <div class="sub">Needs immediate unblock action</div>
+            </div>
+            <div class="kpi-card">
+                <div class="lbl">Follow-Up Time Saved</div>
+                <div class="num" id="kpiHours" style="color: var(--sky);">—</div>
+                <div class="sub">Est. hrs/week recovered from email chasing</div>
+            </div>
+        </section>
+
+        <!-- VIEW 0a: Executive Overview (CMO / Executive) -->
+        <section id="view-executive" style="display: none;">
+            <div class="eyebrow">Executive Overview · Sign-Off &amp; Portfolio Health</div>
+            <div class="exec-head">
+                <h2 id="execGreeting">Executive Overview</h2>
+                <p id="execSub"></p>
+            </div>
+            <div id="execBody"></div>
+        </section>
+
+        <!-- VIEW 0b: Approvals queue (Brand Lead) -->
+        <section id="view-approvals" style="display: none;">
+            <div class="eyebrow">Brand Governance · Approvals Queue</div>
+            <div class="exec-head">
+                <h2>Awaiting Your Sign-Off</h2>
+                <p id="approvalsSub"></p>
+            </div>
+            <div id="approvalsBody"></div>
+        </section>
+
+        <!-- VIEW 1: 4-Stage Workflow Board -->
+        <section id="view-board" class="stage-flow">
+            <div class="stage-col">
+                <div class="stage-header">
+                    <h3>1. Getting Work Started</h3>
+                    <span class="stage-count" id="count-Intake">0</span>
+                </div>
+                <div id="col-Intake"></div>
+            </div>
+            <div class="stage-col">
+                <div class="stage-header">
+                    <h3>2. Getting Approved</h3>
+                    <span class="stage-count" id="count-Approval">0</span>
+                </div>
+                <div id="col-Approval"></div>
+            </div>
+            <div class="stage-col">
+                <div class="stage-header">
+                    <h3>3. Keeping Work Moving</h3>
+                    <span class="stage-count" id="count-Production">0</span>
+                </div>
+                <div id="col-Production"></div>
+            </div>
+            <div class="stage-col">
+                <div class="stage-header">
+                    <h3>4. Suppliers &amp; Delivery</h3>
+                    <span class="stage-count" id="count-SupplierDelivery">0</span>
+                </div>
+                <div id="col-SupplierDelivery"></div>
+            </div>
+        </section>
+
+        <!-- VIEW 2: Suppliers & Deliveries -->
+        <section id="view-suppliers" style="display: none;">
+            <div class="eyebrow" id="suppliersEyebrow">External Agencies, Printers &amp; Production Partners</div>
+            <h2 id="suppliersTitle" style="margin: 0 0 16px;">Supplier &amp; Delivery Tracker</h2>
+            <div id="supplierGrid" class="asset-grid"></div>
+        </section>
+
+        <!-- VIEW 3: Brand Guardrails -->
+        <section id="view-brand" style="display: none;">
+            <div class="eyebrow">Keeping Brand Materials Consistent</div>
+            <h2 style="margin: 0 0 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">Approved Brand Standards &amp; Templates <span id="brandReadOnlyBadge" class="health-badge health-NeedsApproval" style="display: none;">Read-only for your role</span></h2>
+            <div id="addBrandAssetCard" class="work-card" style="margin-bottom: 20px; border-color: var(--border-strong); display: none;">
+                <div class="eyebrow">Governance · Publish New Brand Standard</div>
+                <h3 style="margin: 0 0 12px; font-size: 16px;">Add Brand Standard or Approved Template</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                    <div class="field" style="margin: 0;">
+                        <label>Asset / Guideline Name</label>
+                        <input type="text" id="assetName" placeholder="e.g., 2026 Typography & Heading Scale">
+                    </div>
+                    <div class="field" style="margin: 0;">
+                        <label>Category</label>
+                        <select id="assetCategory">
+                            <option value="Logo Pack">Logo Pack</option>
+                            <option value="Visual Identity">Visual Identity</option>
+                            <option value="Campaign Template">Campaign Template</option>
+                            <option value="Print Standards">Print Standards</option>
+                            <option value="Tone & Copy">Tone &amp; Copy</option>
+                        </select>
+                    </div>
+                    <div class="field" style="margin: 0;">
+                        <label>Version</label>
+                        <input type="text" id="assetVersion" value="v1.0" placeholder="e.g., v1.0">
+                    </div>
+                </div>
+                <div class="field" style="margin-top: 12px; margin-bottom: 14px;">
+                    <label>Specification, Hex Codes, or Template Link</label>
+                    <input type="text" id="assetSpec" placeholder="e.g., DM Sans Bold 700 · Primary #071E2B · Min logo width 120px">
+                </div>
+                <div style="display: flex; justify-content: flex-end;">
+                    <button type="button" class="btn-primary" onclick="submitNewBrandAsset()">+ Publish Brand Standard</button>
+                </div>
+            </div>
+
+            <div id="brandAssetGrid" class="asset-grid"></div>
+        </section>
+
+        <section id="view-assessment" style="display: none;">
+            <div class="eyebrow">Assess → Generate Workspace</div>
+            <h2 style="margin: 0 0 6px;">Brand &amp; Marketing Workflow Diagnostic</h2>
+            <p style="color: var(--ink-secondary); margin: 0 0 20px; font-size: 14px;">
+                Complete the 5-stage operational check below to auto-configure a tailored Flowverge workspace.
+            </p>
+
+            <div class="work-card" style="max-width: 720px; padding: 22px 24px;">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 18px;">
+                    <div class="field" style="margin: 0;">
+                        <label>Company / Brand Name</label>
+                        <input type="text" id="assessCompany" placeholder="e.g. Table Bay Roasters">
+                    </div>
+                    <div class="field" style="margin: 0;">
+                        <label>Industry</label>
+                        <input type="text" id="assessIndustry" value="Consumer & Retail">
+                    </div>
+                    <div class="field" style="margin: 0;">
+                        <label>Your Role</label>
+                        <select id="assessRole">
+                            <option value="CMO / Marketing Director">Executive (CMO / Director)</option>
+                            <option value="Brand Lead">Brand Lead</option>
+                            <option value="Marketing Ops">Marketing Ops / Production</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="border-top: 1px solid var(--border-subtle); padding-top: 16px; display: flex; flex-direction: column; gap: 12px;">
+                    <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 14px;">
+                        <input type="checkbox" class="assess-flag" value="Getting work started" checked style="margin-top: 4px; accent-color: var(--sky);">
+                        <span><strong>1. Getting work started:</strong> Briefs arrive incomplete or scattered across email &amp; WhatsApp.</span>
+                    </label>
+                    <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 14px;">
+                        <input type="checkbox" class="assess-flag" value="Getting work approved" checked style="margin-top: 4px; accent-color: var(--sky);">
+                        <span><strong>2. Getting work approved:</strong> Sign-offs stall in stakeholder inboxes with unclear version history.</span>
+                    </label>
+                    <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 14px;">
+                        <input type="checkbox" class="assess-flag" value="Keeping brand materials consistent" style="margin-top: 4px; accent-color: var(--sky);">
+                        <span><strong>3. Keeping brand materials consistent:</strong> Teams occasionally use outdated logos, fonts, or templates.</span>
+                    </label>
+                    <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 14px;">
+                        <input type="checkbox" class="assess-flag" value="Keeping work moving" checked style="margin-top: 4px; accent-color: var(--sky);">
+                        <span><strong>4. Keeping work moving:</strong> Handoffs between copy, design, and production require constant chasing.</span>
+                    </label>
+                    <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 14px;">
+                        <input type="checkbox" class="assess-flag" value="Managing suppliers" style="margin-top: 4px; accent-color: var(--sky);">
+                        <span><strong>5. Managing suppliers &amp; deliveries:</strong> Tracking external agencies and printers happens manually.</span>
+                    </label>
+                </div>
+
+                <div style="margin-top: 20px; display: flex; justify-content: flex-end;">
+                    <button type="button" class="btn-primary" onclick="submitAssessment()">Generate Tailored Workspace →</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-activity" style="display: none;">
+            <div class="eyebrow">Immutable Governance &amp; Sign-Off History</div>
+            <h2 style="margin: 0 0 6px;">Workspace Audit Trail</h2>
+            <p style="color: var(--ink-secondary); margin: 0 0 18px; font-size: 14px;">
+                Every brief creation, brand approval, stage transition, and supplier milestone is logged with user identity and timestamp.
+            </p>
+            <div id="activityFeedList" style="display: flex; flex-direction: column; gap: 10px; max-width: 820px;"></div>
+        </section>
+
+                <!-- VIEW 6: Interactive Executive Process & Bottleneck Flow Diagram -->
+        <section id="view-process" style="display: none;">
+            <div class="process-map-card" style="margin-bottom: 0;">
+                <div class="process-header">
+                    <div>
+                        <div class="eyebrow" style="margin-bottom: 2px;">End-to-End Operational Flow · Click Any Node to Inspect</div>
+                        <h2 style="margin: 0; font-size: 18px; font-weight: 800;">Live Campaign &amp; Approval Pipeline</h2>
+                    </div>
+                    <div id="bottleneckSummaryPill" class="bottleneck-alert healthy">Analyzing workflow health...</div>
+                </div>
+
+                <div class="flow-diagram-track" id="flowDiagramTrack"></div>
+
+                <div class="stage-inspector" id="stageInspectorBar">
+                    <span>Click any stage node above to inspect active deliverables or highlight bottlenecks.</span>
+                </div>
+            </div>
+        </section>
+
+                <!-- VIEW 7: Site Admin Console -->
+        <section id="view-admin" style="display: none;">
+            <div class="eyebrow">Platform Superuser · Multi-Tenant Control</div>
+            <h2 style="margin: 0 0 6px;">Site Admin — Organizations &amp; Users</h2>
+            <p style="color: var(--ink-secondary); margin: 0 0 18px; font-size: 14px;">
+                Provision new client workspaces and team member accounts directly in Supabase PostgreSQL.
+            </p>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; margin-bottom: 22px;">
+                <div class="work-card" style="border-color: var(--border-strong); margin: 0;">
+                    <h3 style="margin: 0 0 12px; font-size: 16px;">1. Provision New Client Organization</h3>
+                    <div class="field">
+                        <label>Company / Brand Name</label>
+                        <input type="text" id="admCompany" placeholder="e.g., Tholacar">
+                    </div>
+                    <div class="field">
+                        <label>Industry</label>
+                        <input type="text" id="admIndustry" value="Car Rental & Mobility">
+                    </div>
+                    <div class="field">
+                        <label>Primary Approver Name</label>
+                        <input type="text" id="admLeadName" placeholder="e.g., Keron">
+                    </div>
+                    <div class="field">
+                        <label>Primary Approver Email (Brand Lead)</label>
+                        <input type="email" id="admLeadEmail" placeholder="Keron@tholacar.com">
+                    </div>
+                    <div class="field">
+                        <label>Deliverable Categories Template</label>
+                        <select id="admCategoryPreset">
+                            <option value="BrandRetail">Brand, Print &amp; Retail (Paid Media, Print, Packaging, Sales)</option>
+                            <option value="TechWeb">Website, Software &amp; Product (UI, API, SEO, QA)</option>
+                            <option value="FullSuite">Full Suite (Both Marketing &amp; Web/Software)</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>Extra Custom Categories (optional, comma-separated)</label>
+                        <input type="text" id="admCustomCategories" placeholder="e.g., Fleet Photography, Partner Co-Branding">
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; margin-top: 14px;">
+                        <button type="button" class="btn-primary" onclick="provisionNewTenant()">Create Organization &amp; Lead</button>
+                    </div>
+                </div>
+
+                <div class="work-card" style="border-color: var(--border-strong); margin: 0;">
+                    <h3 style="margin: 0 0 12px; font-size: 16px;">2. Add Team Member to Organization</h3>
+                    <div class="field">
+                        <label>Organization</label>
+                        <select id="admUserWorkspace"></select>
+                    </div>
+                    <div class="field">
+                        <label>Full Name &amp; Title</label>
+                        <input type="text" id="admUserName" placeholder="e.g., Wade Brandt (Web Dev)">
+                    </div>
+                    <div class="field">
+                        <label>Work Email</label>
+                        <input type="email" id="admUserEmail" placeholder="wade@tholacar.com">
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <div class="field" style="margin: 0;">
+                            <label>Role</label>
+                            <select id="admUserRole">
+                                <option value="BrandLead">Brand Lead (Approver)</option>
+                                <option value="MarketingOps" selected>Marketing Ops &amp; Dev</option>
+                                <option value="Executive">CMO / Executive</option>
+                                <option value="Supplier">External Supplier / Creative</option>
+                            </select>
+                        </div>
+                        <div class="field" style="margin: 0;">
+                            <label>Initial Password</label>
+                            <input type="text" id="admUserPassword" value="Flowverge123!">
+                        </div>
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; margin-top: 14px;">
+                        <button type="button" class="btn-primary" onclick="provisionTeamMember()">+ Add Team Member</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="adminOrgList" class="asset-grid"></div>
+        </section>
+
+
+
+    </main>
+
+    <footer class="fv-footer">
+            <div>© 2026 Flowverge (Pty) Ltd. All rights reserved.</div>
+            <div style="display: flex; gap: 16px;">
+                <span>Where brand and marketing is <strong style="color: var(--sky);">governed.</strong></span>
+                <a href="mailto:hello@flowverge.co" style="color: var(--ink-secondary); text-decoration: none;">hello@flowverge.co</a>
+            </div>
+        </footer>
+    </div>
+
+
+    <!-- New Work Request Modal -->
+    <div id="intakeModal" class="modal-backdrop">
+        <div class="modal-card">
+            <div class="eyebrow">Stage 1 · Structured Intake</div>
+            <h2 style="margin: 0 0 14px;">Start New Work Request</h2>
+            <div class="field">
+                <label>Campaign or Deliverable Title</label>
+                <input id="inTitle" type="text" placeholder="e.g., Winter Trail Collection Launch Kit">
+            </div>
+            <div class="field">
+                <label>Channel / Category</label>
+                <select id="inChannel" onchange="applyCategoryAutoSla()">
+                    <optgroup label="Website, Product &amp; Software">
+                        <option value="Website UI & Landing Pages">Website UI &amp; Landing Pages (Auto-SLA: 5 Days)</option>
+                        <option value="Booking & API Integration">Booking &amp; API Integration (Auto-SLA: 10 Days)</option>
+                        <option value="SEO, Analytics & Email Flows">SEO, Analytics &amp; Email Flows (Auto-SLA: 3 Days)</option>
+                        <option value="Bug Fix & QA Polish">Bug Fix &amp; QA Polish (Auto-SLA: 2 Days)</option>
+                    </optgroup>
+                    <optgroup label="Brand, Campaigns &amp; Print">
+                        <option value="Paid Media & Social">Paid Media &amp; Social (Auto-SLA: 3 Days)</option>
+                        <option value="Print & Retail Display">Print &amp; Retail Display (Auto-SLA: 7 Days)</option>
+                        <option value="Packaging">Packaging (Auto-SLA: 14 Days)</option>
+                        <option value="Sales Enablement">Sales Enablement (Auto-SLA: 5 Days)</option>
+                    </optgroup>
+                </select>
+            </div>
+
+            <div class="field">
+                <label style="display: flex; justify-content: space-between; align-items: center;">
+                    <span>Target Turnaround / Deadline</span>
+                    <span id="slaHintText" style="color: var(--sky); font-weight: 700; font-size: 11.5px;">Auto-set from category</span>
+                </label>
+                <select id="inDueDays" onchange="updateDueDatePreview()">
+                    <option value="2">Urgent Rush — 2 Days</option>
+                    <option value="3" selected>Digital Fast-Track — 3 Days</option>
+                    <option value="5">Standard — 5 Days</option>
+                    <option value="7">Print &amp; Proofing — 7 Days</option>
+                    <option value="10">Event Production — 10 Days</option>
+                    <option value="14">Packaging &amp; Tooling — 14 Days</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>Brief Summary</label>
+                <textarea id="inBrief" rows="3" placeholder="What needs to be produced, for whom, and any key constraints?"></textarea>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div class="field">
+                    <label>Owner</label>
+                    <input id="inOwner" type="text" placeholder="e.g., Wade Brandt">
+                </div>
+                <div class="field">
+                    <label>Supplier (optional)</label>
+                    <input id="inSupplier" type="text" placeholder="Leave blank if internal">
+                </div>
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px;">
+                <button type="button" class="btn-ghost" onclick="closeIntakeModal()">Cancel</button>
+                <button type="button" class="btn-primary" onclick="submitNewWorkItem()">Create Request →</button>
+            </div>
+        </div>
+    </div>
+
+        <!-- Simulated Tenant Login / Switch User Modal -->
+        <!-- Real Database Tenant Login Modal -->
+    <div id="loginModal" class="modal-backdrop">
+        <div class="modal-card" style="max-width: 460px;">
+            <div class="eyebrow">PostgreSQL Multi-Tenant Auth</div>
+            <h2 style="margin: 0 0 6px;">Sign In to Flowverge</h2>
+            <p style="font-size: 13px; color: var(--ink-secondary); margin: 0 0 14px;">
+                Sign in with an account from Supabase <code style="color: var(--sky);">Users</code> (or click a test account below to autofill credentials).
+            </p>
+
+            <div class="field">
+                <label>Work Email</label>
+                <input type="email" id="loginEmail" placeholder="naledi@veldcoast.co.za">
+            </div>
+            <div class="field">
+                <label>Password</label>
+                <input type="password" id="loginPassword" placeholder="••••••••••••">
+            </div>
+            <div id="loginErrorMsg" style="display: none; color: #DC2626; font-size: 12.5px; margin-bottom: 10px;"></div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-bottom: 16px;">
+                <button type="button" class="btn-ghost" onclick="closeLoginModal()">Cancel</button>
+                <button type="button" class="btn-primary" onclick="submitDatabaseLogin()">Sign In →</button>
+            </div>
+
+            <div style="border-top: 1px solid var(--border-subtle); padding-top: 12px;">
+                <div style="font-size: 11.5px; font-weight: 700; color: var(--ink-secondary); margin-bottom: 8px;">
+                    QUICK-FILL DEMO ACCOUNTS (PASSWORD: Flowverge123!)
+                </div>
+                <div id="demoAccountPills" style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;"></div>
+                <button type="button" class="btn-ghost" style="width: 100%;" onclick="logoutToSandbox()">Exit to Demo Sandbox (Unlocked)</button>
+            </div>
+        </div>
+    </div>
+
+
+
+    <script>
+
+        let dashboardState = null;
+        let currentRole = 'BrandLead';
+
+        // =====================================================================
+        // ROLE-BASED VIEWS
+        // =====================================================================
+        const ROLE_CONFIG = {
+            SiteAdmin: {
+                label: 'Site Admin', accent: '#7C3AED', landing: 'executive',
+                views: ['executive', 'board', 'process', 'suppliers', 'brand', 'assessment', 'activity', 'admin'],
+                create: true, approve: true, advance: true, brandEdit: true,
+                blurb: 'Full access across every organisation. Use <strong>View as</strong> in your profile menu to see exactly what each role sees.'
+            },
+            Executive: {
+                label: 'CMO / Executive', accent: '#0F8FB3', landing: 'executive',
+                views: ['executive', 'board', 'process', 'suppliers', 'brand', 'assessment', 'activity'],
+                create: false, approve: true, advance: false, brandEdit: false,
+                blurb: 'You see portfolio health and <strong>sign off work</strong>. Creating and moving requests is done by the team.'
+            },
+            BrandLead: {
+                label: 'Brand Lead', accent: '#F25438', landing: 'approvals',
+                views: ['approvals', 'board', 'process', 'suppliers', 'brand', 'assessment', 'activity'],
+                create: true, approve: true, advance: true, brandEdit: true,
+                blurb: 'You <strong>approve work against brand standards</strong> and manage guardrails. You cannot approve your own requests.'
+            },
+            MarketingOps: {
+                label: 'Marketing Ops & Dev', accent: '#16A34A', landing: 'board',
+                views: ['board', 'process', 'suppliers', 'brand', 'assessment', 'activity'],
+                create: true, approve: false, advance: true, brandEdit: false,
+                blurb: 'You <strong>create requests and move work</strong> through the pipeline. Approvals need a Brand Lead or CMO.'
+            },
+            Supplier: {
+                label: 'External Supplier', accent: '#D97706', landing: 'suppliers',
+                views: ['suppliers', 'brand'],
+                create: false, approve: false, advance: false, brandEdit: false,
+                blurb: 'You only see <strong>work assigned to your company</strong>. Update status as you proof and dispatch.'
+            }
+        };
+        const VIEW_AS_ORDER = ['SiteAdmin', 'Executive', 'BrandLead', 'MarketingOps', 'Supplier'];
+        const STAGE_LABELS = {
+            Intake: 'Getting Started', Approval: 'Brand Approval', Production: 'In Production',
+            SupplierDelivery: 'Supplier & Delivery', Completed: 'Delivered'
+        };
+        let currentView = 'board';
+        let lastRoleKey = null;
+        let viewAsRole = null;
+        let viewAsSupplier = null;
+
+        function roleCfg() { return ROLE_CONFIG[currentRole] || ROLE_CONFIG.MarketingOps; }
+        function can(action) { return !!roleCfg()[action]; }
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+        function tabFor(view) { return document.querySelector(`#mainNavTabs .nav-tab[data-view="${view}"]`); }
+
+        // ---------- Supplier identity ----------
+        function supplierNames() {
+            const set = new Set();
+            ((dashboardState && dashboardState.items) || []).forEach(i => {
+                if (i.supplierName && !/internal/i.test(i.supplierName)) set.add(i.supplierName);
+            });
+            return Array.from(set);
+        }
+        function ensureViewAsSupplier(force) {
+            if (viewAsRole !== 'Supplier') return;
+            const names = supplierNames();
+            if (force || !names.includes(viewAsSupplier)) viewAsSupplier = names[0] || null;
+        }
+        function supplierLabel() {
+            if (viewAsRole === 'Supplier') return viewAsSupplier || 'your company';
+            return loggedInUser ? profileDisplayName(loggedInUser.name) : 'your company';
+        }
+        function matchesSupplier(item) {
+            const sup = String(item.supplierName || '').toLowerCase();
+            if (!sup || sup.includes('internal')) return false;
+            if (viewAsRole === 'Supplier') return item.supplierName === viewAsSupplier;
+            if (!loggedInUser) return false;
+            const stop = new Set(['studio', 'team', 'ltd', 'pty', 'the', 'and', 'display', 'group', 'agency', 'partner', 'partners', 'design', 'creative', 'external', 'supplier', 'services']);
+            const domain = String(loggedInUser.email || '').split('@')[1] || '';
+            const tokens = (profileDisplayName(loggedInUser.name) + ' ' + domain.split('.')[0])
+                .toLowerCase().split(/[^a-z0-9]+/).filter(t => t.length >= 4 && !stop.has(t));
+            return tokens.some(t => sup.includes(t));
+        }
+
+        // ---------- Self-approval + due-date helpers ----------
+        function isSelfOwned(item) {
+            if (!loggedInUser || !item.ownerName || currentRole === 'SiteAdmin') return false;
+            const owner = String(item.ownerName).trim().toLowerCase();
+            return owner === String(loggedInUser.name).trim().toLowerCase()
+                || owner === profileDisplayName(loggedInUser.name).toLowerCase();
+        }
+        function dueInfo(item) {
+            const d = new Date(item.dueDate);
+            const text = isNaN(d) ? '—' : d.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' });
+            const startToday = new Date(); startToday.setHours(0, 0, 0, 0);
+            const overdue = !isNaN(d) && item.stage !== 'Completed' && d < startToday;
+            return { text: overdue ? `Overdue · was ${text}` : `Due ${text}`, overdue };
+        }
+        function approvalButtons(item) {
+            if (!can('approve')) {
+                return `<span class="q-note">Locked · requires Brand Lead / CMO sign-off</span>`;
+            }
+            if (isSelfOwned(item)) {
+                return `<span class="q-note lock" title="Separation of duties: the creator cannot approve their own request">Self-approval locked · needs a peer or CMO</span>`;
+            }
+            return `<button type="button" class="btn-primary" style="padding: 6px 11px; font-size: 12px;" onclick="reviewItem(${item.id}, true)">✓ Approve</button>
+                    <button type="button" class="btn-ghost" onclick="reviewItem(${item.id}, false)">Request Changes</button>`;
+        }
+
+        // ---------- Executive overview ----------
+        function qItem(item, mode) {
+            const due = dueInfo(item);
+            const sup = (item.supplierName && !/internal/i.test(item.supplierName))
+                ? `<span>Supplier: <strong>${esc(item.supplierName)}</strong></span>` : '';
+            const actions = mode === 'approval'
+                ? approvalButtons(item)
+                : `<span class="health-badge health-AtRisk">${esc(STAGE_LABELS[item.stage] || item.stage)}</span>`;
+            return `
+                <div class="q-item ${mode === 'risk' ? 'risk' : ''}">
+                    <div class="q-main">
+                        <div class="q-ref">${esc(item.referenceCode)} · ${esc(item.channel)}</div>
+                        <div class="q-title">${esc(item.title)}</div>
+                        <div class="q-meta">
+                            <span>Owner: <strong>${esc(item.ownerName)}</strong></span>
+                            <span class="${due.overdue ? 'overdue' : ''}">${esc(due.text)}</span>
+                            ${sup}
+                        </div>
+                    </div>
+                    <div class="q-actions">${actions}</div>
+                </div>`;
+        }
+        function emptyState(msg) {
+            return `<div class="empty-state"><span class="ok"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>${msg}</div>`;
+        }
+        function activityRows(logs, n) {
+            return (logs || []).slice(0, n).map(l => {
+                const t = new Date(l.timestamp).toLocaleString('en-ZA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+                const cls = l.actionType === 'ChangesRequested' ? 'bad' : (l.actionType === 'Approved' ? 'good' : '');
+                return `<div class="row"><span class="dot ${cls}"></span><div><div><strong>${esc(l.referenceCode)}</strong> · ${esc(l.description)}</div><div class="when">${esc(l.actorName)} · ${esc(t)}</div></div></div>`;
+            }).join('') || `<div style="font-size:12.5px;color:var(--ink-secondary);">No activity recorded yet.</div>`;
+        }
+        function renderExecutive() {
+            const body = document.getElementById('execBody');
+            const head = document.getElementById('execGreeting');
+            if (!body || !dashboardState) return;
+            const items = dashboardState.items || [];
+            const waiting = items.filter(i => i.stage === 'Approval');
+            const active = items.filter(i => i.stage !== 'Completed');
+            const risk = active.filter(i => i.healthStatus === 'AtRisk');
+            const onTrackN = active.filter(i => i.healthStatus === 'OnTrack').length;
+            const pct = active.length ? Math.round(100 * onTrackN / active.length) : 100;
+            const delivered = items.filter(i => i.stage === 'Completed').length;
+            const s = dashboardState.summary || {};
+            const hr = new Date().getHours();
+            const part = hr < 12 ? 'morning' : (hr < 18 ? 'afternoon' : 'evening');
+            const first = loggedInUser ? profileDisplayName(loggedInUser.name).split(' ')[0] : '';
+            if (head) head.textContent = first ? `Good ${part}, ${first}` : 'Executive Overview';
+            const subEl = document.getElementById('execSub');
+            if (subEl) {
+                subEl.textContent = waiting.length
+                    ? `${waiting.length} item${waiting.length > 1 ? 's need' : ' needs'} your sign-off${risk.length ? ` and ${risk.length} ${risk.length > 1 ? 'are' : 'is'} at risk` : ''}.`
+                    : (risk.length ? `Nothing waiting for sign-off, but ${risk.length} item${risk.length > 1 ? 's are' : ' is'} at risk.` : 'Nothing waiting for sign-off. Everything is moving.');
+            }
+            const stages = ['Intake', 'Approval', 'Production', 'SupplierDelivery', 'Completed'];
+            const counts = stages.map(k => items.filter(i => i.stage === k).length);
+            const max = Math.max(1, ...counts);
+            const bars = stages.map((k, idx) => `
+                <div class="stage-bar-row">
+                    <span class="nm">${STAGE_LABELS[k]}</span>
+                    <div class="track"><div class="fill ${k === 'Approval' ? 'warn' : (k === 'Completed' ? 'done' : '')}" style="width:${Math.round(100 * counts[idx] / max)}%"></div></div>
+                    <span class="val">${counts[idx]}</span>
+                </div>`).join('');
+            body.innerHTML = `
+                <div class="exec-stats">
+                    <div class="exec-stat" style="--sc:#D97706;"><div class="lbl">Needs your sign-off</div><div class="num">${waiting.length}</div><div class="sub">Waiting on Brand Lead / CMO</div></div>
+                    <div class="exec-stat" style="--sc:#F25438;"><div class="lbl">At risk</div><div class="num">${risk.length}</div><div class="sub">Needs an unblock decision</div></div>
+                    <div class="exec-stat" style="--sc:#16A34A;"><div class="lbl">Portfolio on track</div><div class="num">${pct}%</div><div class="sub">${onTrackN} of ${active.length} active · ${delivered} delivered</div></div>
+                    <div class="exec-stat" style="--sc:#0F8FB3;"><div class="lbl">Follow-up time saved</div><div class="num">${esc(s.hoursSavedWeekly != null ? s.hoursSavedWeekly : 0)}h</div><div class="sub">Est. hrs/week recovered</div></div>
+                </div>
+                <div class="exec-grid">
+                    <div class="panel">
+                        <div class="panel-head"><h3>Needs your sign-off</h3><span class="count-pill warn">${waiting.length}</span></div>
+                        <div class="q-list">${waiting.map(i => qItem(i, 'approval')).join('') || emptyState("You're all caught up. Nothing is waiting for sign-off.")}</div>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-head"><h3>At risk</h3><span class="count-pill risk">${risk.length}</span></div>
+                        <div class="q-list">${risk.map(i => qItem(i, 'risk')).join('') || emptyState('No at-risk deliverables right now.')}</div>
+                    </div>
+                </div>
+                <div class="exec-grid">
+                    <div class="panel"><div class="panel-head"><h3>Pipeline by stage</h3></div><div class="stage-bars">${bars}</div></div>
+                    <div class="panel"><div class="panel-head"><h3>Recent activity</h3></div><div class="mini-feed">${activityRows(dashboardState.logs, 5)}</div></div>
+                </div>`;
+        }
+
+        // ---------- Brand Lead approvals queue ----------
+        function approvalCard(item) {
+            const due = dueInfo(item);
+            const sup = (item.supplierName && !/internal/i.test(item.supplierName)) ? item.supplierName : 'Internal';
+            return `
+                <div class="appr-card">
+                    <div class="q-ref">${esc(item.referenceCode)} · ${esc(item.channel)}</div>
+                    <h4>${esc(item.title)}</h4>
+                    <p class="q-brief">${esc(item.briefSummary)}</p>
+                    <div class="appr-chips">
+                        <span class="chip">Owner: ${esc(item.ownerName)}</span>
+                        <span class="chip ${due.overdue ? 'risk' : ''}">${esc(due.text)}</span>
+                        <span class="chip">Supplier: ${esc(sup)}</span>
+                        <span class="chip ${item.brandChecklistPassed ? 'ok' : 'warn'}">Brand check: ${item.brandChecklistPassed ? 'Verified' : 'Pending review'}</span>
+                    </div>
+                    <div class="q-actions">${approvalButtons(item)}</div>
+                </div>`;
+        }
+        function renderApprovals() {
+            const body = document.getElementById('approvalsBody');
+            if (!body || !dashboardState) return;
+            const items = dashboardState.items || [];
+            const waiting = items.filter(i => i.stage === 'Approval');
+            const overdue = waiting.filter(i => dueInfo(i).overdue).length;
+            const sum = document.getElementById('approvalsSub');
+            if (sum) sum.textContent = waiting.length
+                ? `${waiting.length} waiting${overdue ? ` · ${overdue} overdue` : ''}. Check each item against the brand standards before approving.`
+                : 'Nothing is waiting for approval.';
+            const decided = (dashboardState.logs || []).filter(l => l.actionType === 'Approved' || l.actionType === 'ChangesRequested');
+            const assets = (dashboardState.assets || []).slice(0, 4);
+            body.innerHTML = `
+                <div class="appr-layout">
+                    <div class="q-list">${waiting.map(approvalCard).join('') || emptyState("You're all caught up. New requests appear here when they are sent for approval.")}</div>
+                    <div style="display:flex;flex-direction:column;gap:16px;">
+                        <div class="panel"><div class="panel-head"><h3>Recently decided</h3></div><div class="mini-feed">${activityRows(decided, 5)}</div></div>
+                        <div class="panel"><div class="panel-head"><h3>Brand standards</h3><button type="button" class="btn-ghost" style="padding:4px 10px;font-size:11.5px;" onclick="switchView('brand')">Open</button></div>
+                            <div class="std-list">${assets.map(a => `<div class="std-item"><strong>${esc(a.name)} · ${esc(a.version)}</strong>${esc(a.hexOrSpec)}</div>`).join('') || '<div class="std-item">No brand standards published yet.</div>'}</div>
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        // ---------- Banner, badges, view-as ----------
+        function renderRoleBanner() {
+            const el = document.getElementById('roleBanner');
+            if (!el) return;
+            if (!loggedInUser) { el.style.display = 'none'; return; }
+            const cfg = roleCfg();
+            const viewing = !!viewAsRole;
+            let actions = '';
+            if (viewing) {
+                if (viewAsRole === 'Supplier') {
+                    const names = supplierNames();
+                    actions += names.length
+                        ? `<label style="font-size:12px;font-weight:700;">Supplier <select onchange="setViewAsSupplier(this.value)">${names.map(n => `<option value="${esc(n)}" ${n === viewAsSupplier ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`
+                        : `<span style="font-size:12px;">No external suppliers in this workspace yet.</span>`;
+                }
+                actions += `<button type="button" class="btn-ghost" onclick="setViewAs('SiteAdmin')">Back to Site Admin</button>`;
+            }
+            el.className = 'role-banner' + (viewing ? ' viewing' : '');
+            el.style.display = 'flex';
+            el.innerHTML = `
+                <span class="role-pill" style="color:${cfg.accent};background:${cfg.accent}1A;border-color:${cfg.accent}55;"><span class="dot" style="background:${cfg.accent};"></span>${viewing ? 'Viewing as ' : ''}${esc(cfg.label)}</span>
+                <span class="rb-text">${cfg.blurb}</span>
+                <span class="rb-actions">${actions}</span>`;
+        }
+        function updateNavBadges() {
+            const n = ((dashboardState && dashboardState.items) || []).filter(i => i.stage === 'Approval').length;
+            ['executive', 'approvals'].forEach(v => {
+                const tab = tabFor(v);
+                if (!tab) return;
+                let b = tab.querySelector('.nav-badge');
+                if (n > 0) {
+                    if (!b) { b = document.createElement('span'); b.className = 'nav-badge'; tab.appendChild(b); }
+                    b.textContent = n;
+                } else if (b) { b.remove(); }
+            });
+        }
+        function renderRoleViews() {
+            ensureViewAsSupplier(false);
+            renderExecutive();
+            renderApprovals();
+            renderRoleBanner();
+            updateNavBadges();
+        }
+        function profileRoleText(u) {
+            if (viewAsRole) return `Viewing as ${ROLE_CONFIG[viewAsRole].label}`;
+            return (u && u.roleLabel) || '';
+        }
+        function buildViewAsMenu(u) {
+            const box = document.getElementById('viewAsBlock');
+            if (!box) return;
+            const user = u || loggedInUser;
+            if (!user || user.role !== 'SiteAdmin') { box.innerHTML = ''; return; }
+            const active = viewAsRole || 'SiteAdmin';
+            box.innerHTML = `<div class="profile-section-label">View workspace as</div>` + VIEW_AS_ORDER.map(r => `
+                <button type="button" class="profile-item viewas-item ${r === active ? 'active' : ''}" role="menuitemradio" aria-checked="${r === active}" onclick="setViewAs('${r}')">
+                    <span class="va-dot" style="background:${ROLE_CONFIG[r].accent};"></span>${r === 'SiteAdmin' ? 'Site Admin (you)' : ROLE_CONFIG[r].label}${r === active ? '<span class="va-check">✓</span>' : ''}
+                </button>`).join('') + `<div class="profile-divider"></div>`;
+        }
+        function setViewAs(role) {
+            closeProfileMenu();
+            if (!loggedInUser || loggedInUser.role !== 'SiteAdmin') return;
+            viewAsRole = role === 'SiteAdmin' ? null : role;
+            currentRole = viewAsRole || 'SiteAdmin';
+            selectedFlowStage = null;
+            if (viewAsRole === 'Supplier') ensureViewAsSupplier(true);
+            if (dashboardState) {
+                renderBoard(dashboardState.items);
+                renderProcessFlowDiagram(dashboardState.items);
+                renderSuppliers(dashboardState.items);
+                renderRoleViews();
+            }
+            buildViewAsMenu();
+            const roleEl = document.getElementById('profileRole');
+            if (roleEl) roleEl.textContent = profileRoleText(loggedInUser);
+            applyRolePermissions();
+        }
+        function setViewAsSupplier(name) {
+            viewAsSupplier = name;
+            if (dashboardState) renderSuppliers(dashboardState.items);
+            renderRoleBanner();
+        }
+
+        function switchRole(role) {
+            currentRole = role || 'BrandLead';
+            if (dashboardState) {
+                renderBoard(dashboardState.items);
+                renderSuppliers(dashboardState.items);
+                renderRoleViews();
+            }
+            applyRolePermissions();
+        }
+
+        function applyRolePermissions() {
+            const cfg = roleCfg();
+            // Tabs: show only what this role may open
+            document.querySelectorAll('#mainNavTabs .nav-tab').forEach(t => {
+                t.style.display = cfg.views.includes(t.dataset.view) ? '' : 'none';
+            });
+            const supTab = tabFor('suppliers');
+            const supLabel = supTab && supTab.querySelector('.tab-label');
+            if (supLabel) supLabel.textContent = currentRole === 'Supplier' ? 'My Deliverables' : 'Suppliers';
+            const newReqBtn = document.getElementById('newRequestBtn');
+            if (newReqBtn) newReqBtn.style.display = cfg.create ? '' : 'none';
+            const addBrandCard = document.getElementById('addBrandAssetCard');
+            const brandReadOnly = document.getElementById('brandReadOnlyBadge');
+            if (addBrandCard) addBrandCard.style.display = cfg.brandEdit ? 'block' : 'none';
+            if (brandReadOnly) brandReadOnly.style.display = cfg.brandEdit ? 'none' : 'inline-flex';
+            // Land on the right view when the role changes, or when the current view is no longer allowed
+            if (lastRoleKey !== currentRole || !cfg.views.includes(currentView)) {
+                lastRoleKey = currentRole;
+                const landing = cfg.views.includes(cfg.landing) ? cfg.landing : cfg.views[0];
+                switchView(landing);
+            }
+            renderRoleBanner();
+            updateNavBadges();
+            const adminOrgList = document.getElementById('adminOrgList');
+            const admWsSelect = document.getElementById('admUserWorkspace');
+
+            if (adminOrgList && dashboardState && dashboardState.workspaces) {
+                adminOrgList.innerHTML = dashboardState.workspaces.map(w => `
+                    <div class="work-card">
+                        <div class="card-top">
+                            <span class="ref-tag">Tenant ID #${w.id}</span>
+                            <span class="health-badge health-OnTrack">Active</span>
+                        </div>
+                        <h4>${w.companyName}</h4>
+                        <p>${w.industry}</p>
+                        <div class="meta-row"><div>${w.frictionSnapshot}</div></div>
+                    </div>`).join('');
+            }
+            if (admWsSelect && dashboardState && dashboardState.workspaces) {
+                admWsSelect.innerHTML = dashboardState.workspaces.map(w =>
+                    `<option value="${w.id}">${w.companyName}</option>`
+                ).join('');
+            }
+        }
+
+        async function provisionTeamMember() {
+            const workspaceId = Number(document.getElementById('admUserWorkspace').value);
+            const fullName = document.getElementById('admUserName').value.trim();
+            const email = document.getElementById('admUserEmail').value.trim();
+            const role = document.getElementById('admUserRole').value;
+            const password = document.getElementById('admUserPassword').value.trim() || 'Flowverge123!';
+
+            if (!fullName || !email) return alert('Please enter both full name and email.');
+
+            const res = await fetch('/api/v1/workflow/admin/users', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ workspaceId, fullName, email, role, password })
+            });
+
+            if (res.ok) {
+                document.getElementById('admUserName').value = '';
+                document.getElementById('admUserEmail').value = '';
+                alert(`Added ${fullName} (${email}) to workspace!`);
+            } else {
+                const err = await res.json().catch(() => ({ message: 'Could not add user.' }));
+                alert(err.message);
+            }
+        }
+
+
+
+                /*const DEMO_USERS = {
+            'naledi@veldcoast.co.za': { name: 'Naledi Mokoena', workspaceId: 1, role: 'BrandLead', roleLabel: 'Brand Lead' },
+            'zanele@tablebayroasters.co.za': { name: 'Zanele Dlamini', workspaceId: 2, role: 'BrandLead', roleLabel: 'Brand Lead' },
+            'liam@veldcoast.co.za': { name: 'Liam van der Merwe', workspaceId: 1, role: 'MarketingOps', roleLabel: 'Marketing Ops' },
+            'studio@capeprint.co.za': { name: 'CapePrint Studio', workspaceId: 1, role: 'Supplier', roleLabel: 'External Supplier' }
+        };
+
+        let loggedInUser = null;
+
+        function openLoginModal() { document.getElementById('loginModal').style.display = 'grid'; }
+        function closeLoginModal() { document.getElementById('loginModal').style.display = 'none'; }
+
+        async function loginAsUser(email) {
+            const wsSelect = document.getElementById('workspaceSwitcher');
+            const roleSelect = document.getElementById('roleSwitcher');
+            const authBtn = document.getElementById('authStatusBtn');
+
+            if (!email || !DEMO_USERS[email]) {
+                loggedInUser = null;
+                if (wsSelect) { wsSelect.disabled = false; wsSelect.style.opacity = '1'; wsSelect.title = ''; }
+                if (roleSelect) { roleSelect.style.display = 'inline-block'; roleSelect.disabled = false; roleSelect.style.opacity = '1'; }
+                if (authBtn) { authBtn.textContent = 'Sign In / Switch User'; authBtn.title = ''; }
+                closeLoginModal();
+                await loadDashboard();
+                return;
+            }
+
+            const u = DEMO_USERS[email];
+            loggedInUser = { email, ...u };
+            currentWorkspaceId = u.workspaceId;
+            currentRole = u.role;
+
+            if (roleSelect) {
+                roleSelect.value = u.role;
+                roleSelect.style.display = 'none';
+            }
+            if (wsSelect) {
+                wsSelect.disabled = true;
+                wsSelect.style.opacity = '0.85';
+                wsSelect.title = `Organization locked to ${email}`;
+            }
+            if (authBtn) {
+                authBtn.textContent = `${u.name} (${u.roleLabel}) · Switch`;
+                authBtn.title = `Signed in as ${email}`;
+            }
+
+            closeLoginModal();
+            await loadDashboard();
+        } */
+
+        let loggedInUser = null;
+        let authToken = localStorage.getItem('fv_token') || null;
+
+        async function openLoginModal() {
+            document.getElementById('loginErrorMsg').style.display = 'none';
+            document.getElementById('loginModal').style.display = 'grid';
+            const res = await fetch('/api/v1/auth/demo-accounts');
+            if (res.ok) {
+                const accounts = await res.json();
+                document.getElementById('demoAccountPills').innerHTML = accounts.map(a =>
+                    `<button type="button" class="btn-ghost" style="font-size: 11.5px; padding: 5px 9px;" onclick="autofillDemoLogin('${a.email}')">${a.email} (${a.roleLabel})</button>`
+                ).join('');
+            }
+        }
+
+        function closeLoginModal() { document.getElementById('loginModal').style.display = 'none'; }
+
+        function autofillDemoLogin(email) {
+            document.getElementById('loginEmail').value = email;
+            document.getElementById('loginPassword').value = 'Flowverge123!';
+        }
+
+        async function submitDatabaseLogin() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const errEl = document.getElementById('loginErrorMsg');
+
+            const res = await fetch('/api/v1/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({ message: 'Login failed.' }));
+                errEl.textContent = err.message || 'Invalid credentials.';
+                errEl.style.display = 'block';
+                return;
+            }
+
+            const data = await res.json();
+            authToken = data.token;
+            localStorage.setItem('fv_token', data.token);
+            localStorage.setItem('fv_user', JSON.stringify(data.user));
+            await applyAuthenticatedUser(data.user);
+            closeLoginModal();
+        }
+
+        async function applyAuthenticatedUser(u) {
+            const wsSelect = document.getElementById('workspaceSwitcher');
+            const staticBadge = document.getElementById('staticOrgBadge');
+            const authBtn = document.getElementById('authStatusBtn');
+
+            loggedInUser = u;
+            currentWorkspaceId = u.workspaceId;
+            currentRole = u.role;
+            viewAsRole = null;
+            viewAsSupplier = null;
+            lastRoleKey = null;
+            selectedFlowStage = null;
+
+            const isSiteAdmin = u.role === 'SiteAdmin';
+            if (wsSelect) {
+                wsSelect.style.display = isSiteAdmin ? 'inline-block' : 'none';
+                wsSelect.disabled = false;
+                wsSelect.style.opacity = '1';
+            }
+            if (staticBadge) {
+                staticBadge.style.display = isSiteAdmin ? 'none' : 'inline-flex';
+            }
+            renderProfile(u);
+
+
+            await loadDashboard();
+        }
+
+
+        // ---------- Profile card ----------
+        function profileDisplayName(raw) {
+            // "Wade Brandt (Marketing Ops & Web Dev)" -> "Wade Brandt";  "Keron / Site Admin" -> "Keron"
+            const first = String(raw || '').split(/\s*[\/(·|–—]\s*/)[0].trim();
+            return first || 'User';
+        }
+        function profileInitials(name) {
+            const words = name.split(/\s+/).filter(w => /^[A-Za-z\u00C0-\u024F]/.test(w));
+            if (words.length === 0) return '?';
+            if (words.length === 1) return words[0][0].toUpperCase();
+            return (words[0][0] + words[words.length - 1][0]).toUpperCase();
+        }
+        function profileColorClass(seed) {
+            let h = 0;
+            for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+            return 'c' + (1 + (h % 4));
+        }
+        function renderProfile(u) {
+            const $ = id => document.getElementById(id);
+            if (!$('profileAvatar')) return;
+            buildViewAsMenu(u);
+            if (!u) {
+                $('profileAvatar').className = 'avatar guest';
+                $('profileAvatar').textContent = '?';
+                $('profileName').textContent = 'Guest';
+                $('profileRole').textContent = 'Sign in to continue';
+                $('authStatusBtn').title = 'Sign in';
+                return;
+            }
+            const name = profileDisplayName(u.name);
+            const initials = profileInitials(name);
+            const color = profileColorClass(u.email || name);
+            const av = $('profileAvatar');
+            av.className = 'avatar ' + color;
+            av.textContent = initials;
+            const dot = document.createElement('span');
+            dot.className = 'status-dot';
+            av.appendChild(dot);
+            $('profileName').textContent = name;
+            $('profileRole').textContent = profileRoleText(u);
+            $('profileAvatarLg').className = 'avatar lg ' + color;
+            $('profileAvatarLg').textContent = initials;
+            $('profileMenuName').textContent = name;
+            $('profileMenuEmail').textContent = u.email || '';
+            $('profileMenuRole').textContent = u.roleLabel || '';
+            $('authStatusBtn').title = `${u.email || ''} · ${u.roleLabel || ''}`;
+        }
+        function closeProfileMenu() {
+            const m = document.getElementById('profileDropdown');
+            const b = document.getElementById('authStatusBtn');
+            if (m) m.classList.remove('open');
+            if (b) b.setAttribute('aria-expanded', 'false');
+        }
+        function handleProfileClick(e) {
+            e.stopPropagation();
+            if (!loggedInUser) { openLoginModal(); return; }
+            const m = document.getElementById('profileDropdown');
+            const b = document.getElementById('authStatusBtn');
+            const open = !m.classList.contains('open');
+            m.classList.toggle('open', open);
+            b.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+        document.addEventListener('click', e => {
+            const wrap = document.getElementById('profileMenu');
+            if (wrap && !wrap.contains(e.target)) closeProfileMenu();
+        });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeProfileMenu(); });
+
+        async function logoutToSandbox() {
+            authToken = null;
+            loggedInUser = null;
+            viewAsRole = null;
+            viewAsSupplier = null;
+            currentRole = 'BrandLead';
+            lastRoleKey = null;
+            localStorage.removeItem('fv_token');
+            localStorage.removeItem('fv_user');
+
+            const wsSelect = document.getElementById('workspaceSwitcher');
+            const staticBadge = document.getElementById('staticOrgBadge');
+            const authBtn = document.getElementById('authStatusBtn');
+
+            if (wsSelect) { wsSelect.style.display = 'inline-block'; wsSelect.disabled = false; wsSelect.style.opacity = '1'; wsSelect.title = ''; }
+            if (staticBadge) { staticBadge.style.display = 'none'; }
+            renderProfile(null);
+
+            closeLoginModal();
+            await loadDashboard();
+        }
+
+
+
+
+        let currentWorkspaceId = 1;
+
+        async function switchWorkspace(id) {
+            currentWorkspaceId = Number(id) || 1;
+            await loadDashboard();
+        }
+
+        async function loadDashboard() {
+            const res = await fetch(`/api/v1/workflow/dashboard?workspaceId=${currentWorkspaceId}`, {
+                cache: 'no-store'
+            });
+            dashboardState = await res.json();
+            
+            const switcher = document.getElementById('workspaceSwitcher');
+            if (switcher && dashboardState.workspaces) {
+                switcher.innerHTML = dashboardState.workspaces.map(w =>
+                    `<option value="${w.id}" ${w.id === dashboardState.workspace.id ? 'selected' : ''}>Org: ${w.companyName}</option>`
+                ).join('');
+                currentWorkspaceId = dashboardState.workspace.id;
+            }
+
+                    // Inside loadDashboard(), right after populating switcher.innerHTML:
+            /*const staticBadge = document.getElementById('staticOrgBadge');
+            if (staticBadge && dashboardState.workspace) {
+                staticBadge.textContent = dashboardState.workspace.companyName;
+            }*/
+
+            const staticNameEl = document.getElementById('staticOrgName');
+            if (staticNameEl && dashboardState.workspace) {
+                staticNameEl.textContent = dashboardState.workspace.companyName;
+            }
+
+
+
+            document.getElementById('frictionSnapshotText').textContent =
+                dashboardState.workspace.frictionSnapshot;
+
+            const s = dashboardState.summary;
+            document.getElementById('kpiActive').textContent = s.totalActive;
+            document.getElementById('kpiOnTrack').textContent = s.onTrack;
+            document.getElementById('kpiApproval').textContent = s.needsApproval;
+            document.getElementById('kpiRisk').textContent = s.atRisk;
+            document.getElementById('kpiHours').textContent = `${s.hoursSavedWeekly}h`;
+
+            renderBoard(dashboardState.items);
+            renderProcessFlowDiagram(dashboardState.items);
+            renderSuppliers(dashboardState.items);
+            renderBrandAssets(dashboardState.assets);
+            renderActivityLogs(dashboardState.logs);
+            renderWorkspaceCategories(dashboardState.categories);
+            renderRoleViews();
+            applyRolePermissions();
+        }
+
+
+
+        function renderBoard(items) {
+            const stages = ['Intake', 'Approval', 'Production', 'SupplierDelivery'];
+            stages.forEach(st => {
+                const list = items.filter(i => i.stage === st);
+                document.getElementById(`count-${st}`).textContent = list.length;
+                const container = document.getElementById(`col-${st}`);
+
+                if (list.length === 0) {
+                    container.innerHTML = `<div style="font-size: 12.5px; color: var(--ink-secondary); padding: 6px 4px;">No items in this stage.</div>`;
+                    return;
+                }
+
+                const firstCard = buildCardHtml(list[0]);
+                if (list.length === 1) {
+                    container.innerHTML = firstCard;
+                    return;
+                }
+
+                const extraCards = list.slice(1).map(item => buildCardHtml(item)).join('');
+                const extraCount = list.length - 1;
+                container.innerHTML = `
+                    ${firstCard}
+                    <div id="extra-${st}" class="stage-extra-list">${extraCards}</div>
+                    <button type="button" class="stage-dropdown-btn" onclick="toggleStageDropdown('${st}', ${extraCount}, this)">
+                        Show ${extraCount} more deliverable${extraCount > 1 ? 's' : ''} ▾
+                    </button>`;
+            });
+        }
+
+        function toggleStageDropdown(stageKey, extraCount, btn) {
+            const extraBox = document.getElementById(`extra-${stageKey}`);
+            if (!extraBox) return;
+            const isOpen = extraBox.classList.toggle('open');
+            btn.textContent = isOpen
+                ? `Hide extra deliverable${extraCount > 1 ? 's' : ''} ▴`
+                : `Show ${extraCount} more deliverable${extraCount > 1 ? 's' : ''} ▾`;
+        }
+
+                let selectedFlowStage = null;
+
+        function renderProcessFlowDiagram(items) {
+            const track = document.getElementById('flowDiagramTrack');
+            const alertPill = document.getElementById('bottleneckSummaryPill');
+            if (!track) return;
+
+            const stages = [
+                { key: 'Intake', step: 'Stage 01', label: 'Getting Started', sla: 'Target: < 24h' },
+                { key: 'Approval', step: 'Stage 02', label: 'Brand Approval', sla: 'Target: < 48h' },
+                { key: 'Production', step: 'Stage 03', label: 'Keeping Moving', sla: 'Active Build' },
+                { key: 'SupplierDelivery', step: 'Stage 04', label: 'Suppliers & Delivery', sla: 'Vendor Handoff' },
+                { key: 'Completed', step: 'Stage 05', label: 'Launched / Delivered', sla: 'Completed' }
+            ];
+
+            let worstBottleneck = null;
+
+            const nodesHtml = stages.map((st, idx) => {
+                const stageItems = items.filter(i => i.stage === st.key);
+                const atRiskCount = stageItems.filter(i => i.healthStatus === 'AtRisk').length;
+                const needsApprovalCount = stageItems.filter(i => i.healthStatus === 'NeedsApproval').length;
+
+                let nodeClass = 'flow-node';
+                let statusText = st.sla;
+
+                if (st.key !== 'Completed' && atRiskCount > 0) {
+                    nodeClass += ' node-bottleneck';
+                    statusText = `${atRiskCount} At Risk`;
+                    worstBottleneck = { label: st.label, reason: `${atRiskCount} item(s) flagged At Risk` };
+                } else if (st.key === 'Approval' && needsApprovalCount > 0) {
+                    nodeClass += ' node-warning';
+                    statusText = `${needsApprovalCount} Awaiting Sign-Off`;
+                    if (!worstBottleneck) {
+                        worstBottleneck = { label: st.label, reason: `${needsApprovalCount} item(s) waiting on Brand Lead` };
+                    }
+                } else if (st.key === 'Completed') {
+                    statusText = `${stageItems.length} Delivered`;
+                }
+
+                if (selectedFlowStage === st.key) {
+                    nodeClass += ' node-selected';
+                }
+
+                const arrowSvg = idx < stages.length - 1
+                    ? `<div class="flow-connector" aria-hidden="true">
+                        <svg width="28" height="20" viewBox="0 0 28 20" fill="none">
+                            <path d="M2 10H24M24 10L17 4M24 10L17 16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                       </div>`
+                    : '';
+
+                return `
+                    <div class="${nodeClass}" onclick="inspectFlowStage('${st.key}', '${st.label}')">
+                        <div class="flow-node-step">${st.step}</div>
+                        <div class="flow-node-title">${st.label}</div>
+                        <div class="flow-node-metrics">
+                            <span class="flow-node-count" style="color: ${st.key === 'Completed' ? 'var(--green)' : 'var(--ink-primary)'};">${stageItems.length}</span>
+                            <span class="flow-node-status">${statusText}</span>
+                        </div>
+                    </div>${arrowSvg}`;
+            }).join('');
+
+            track.innerHTML = nodesHtml;
+
+            if (alertPill) {
+                if (worstBottleneck) {
+                    alertPill.className = 'bottleneck-alert';
+                    alertPill.textContent = `⚠ Bottleneck Detected: ${worstBottleneck.label} (${worstBottleneck.reason})`;
+                } else {
+                    alertPill.className = 'bottleneck-alert healthy';
+                    alertPill.textContent = '✓ Flow Healthy · Zero Stage Bottlenecks';
+                }
+            }
+        }
+
+        function inspectFlowStage(stageKey, stageLabel) {
+            selectedFlowStage = selectedFlowStage === stageKey ? null : stageKey;
+            if (dashboardState) renderProcessFlowDiagram(dashboardState.items);
+
+            const inspector = document.getElementById('stageInspectorBar');
+            if (!inspector || !dashboardState) return;
+
+            if (!selectedFlowStage) {
+                inspector.innerHTML = `<span>Click any stage node above to inspect active deliverables or highlight bottlenecks.</span>`;
+                return;
+            }
+
+            const matching = dashboardState.items.filter(i => i.stage === stageKey);
+            const listSummary = matching.length > 0
+                ? matching.map(m => `<strong style="color:var(--ink-primary);">${m.referenceCode}</strong> (${m.title})`).join(' · ')
+                : 'No deliverables currently in this stage.';
+
+            inspector.innerHTML = `
+                <div><strong style="color:var(--sky);">${stageLabel} (${matching.length}):</strong> ${listSummary}</div>
+                <button type="button" class="btn-ghost" style="padding:4px 10px; font-size:11.5px;" onclick="inspectFlowStage('${stageKey}', '${stageLabel}')">Clear Filter</button>`;
+        }
+
+
+        function buildCardHtml(item) {
+            const due = new Date(item.dueDate).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' });
+            const badgeText = item.healthStatus === 'NeedsApproval' ? 'Needs Approval'
+                : item.healthStatus === 'AtRisk' ? 'At Risk' : 'On Track';
+            let actionButtons = '';
+            if (item.stage === 'Intake') {
+                actionButtons = can('advance')
+                    ? `<button type="button" class="btn-ghost" onclick="advanceStage(${item.id}, 'Approval', 'NeedsApproval')">Send for Approval →</button>`
+                    : `<span style="font-size:11.5px;color:var(--ink-secondary);">Awaiting Marketing Ops intake review</span>`;
+            } else if (item.stage === 'Approval') {
+                actionButtons = approvalButtons(item);
+            } else if (item.stage === 'Production') {
+                if (can('advance')) {
+                    actionButtons = `<button type="button" class="btn-ghost" onclick="advanceStage(${item.id}, 'SupplierDelivery', 'OnTrack')">Hand Off to Supplier →</button>`;
+                }
+            } else if (item.stage === 'SupplierDelivery') {
+                if (can('advance')) {
+                    actionButtons = `<button type="button" class="btn-primary" style="padding: 6px 11px; font-size: 12px;" onclick="advanceStage(${item.id}, 'Completed', 'OnTrack', 'Delivered')">Mark Delivered ✓</button>`;
+                }
+            }
+            return `
+                <div class="work-card">
+                    <div class="card-top">
+                        <span class="ref-tag">${item.referenceCode} · ${item.channel}</span>
+                        <span class="health-badge health-${item.healthStatus}">${badgeText}</span>
+                    </div>
+                    <h4>${item.title}</h4>
+                    <p>${item.briefSummary}</p>
+                    <div class="meta-row">
+                        <div><strong>Owner:</strong> ${item.ownerName} · Due ${due}</div>
+                        <div><strong>Supplier:</strong> ${item.supplierName || 'Internal'} (${item.supplierDeliverableStatus})</div>
+                        <div><strong>Brand Check:</strong> ${item.brandChecklistPassed ? '✓ Verified' : 'Pending review'}</div>
+                    </div>
+                    <div class="card-actions">${actionButtons}</div>
+                </div>`;
+        }
+
+        function renderSuppliers(items) {
+            const isSupplierView = currentRole === 'Supplier';
+            ensureViewAsSupplier(false);
+            const eyebrowEl = document.getElementById('suppliersEyebrow');
+            const titleEl = document.getElementById('suppliersTitle');
+            if (eyebrowEl) eyebrowEl.textContent = isSupplierView ? 'Work Assigned To Your Company' : 'External Agencies, Printers & Production Partners';
+            if (titleEl) titleEl.textContent = isSupplierView ? 'My Deliverables' : 'Supplier & Delivery Tracker';
+            const vendorItems = items.filter(i => i.supplierName && !i.supplierName.toLowerCase().includes('internal')
+                && (!isSupplierView || matchesSupplier(i)));
+            const activeItems = vendorItems.filter(v => v.stage !== 'Completed' && v.supplierDeliverableStatus !== 'Delivered');
+            const completedItems = vendorItems.filter(v => v.stage === 'Completed' || v.supplierDeliverableStatus === 'Delivered');
+
+            const buildSupplierCard = (v, isDelivered) => {
+                const badgeClass = isDelivered
+                    ? 'health-Delivered'
+                    : (v.supplierDeliverableStatus === 'Dispatched' || v.supplierDeliverableStatus === 'In Proofing')
+                        ? 'health-NeedsApproval'
+                        : `health-${v.healthStatus}`;
+
+                const vendorControls = currentRole === 'Supplier'
+                    ? (isDelivered
+                        ? `<div class="card-actions"><span style="font-size: 12px; font-weight: 700; color: var(--sky);">✓ Delivered &amp; Closed</span></div>`
+                        : `<div class="card-actions">
+                            <button type="button" class="btn-ghost" onclick="advanceStage(${v.id}, 'SupplierDelivery', 'OnTrack', 'In Proofing')">Upload Proof</button>
+                            <button type="button" class="btn-primary" style="padding: 6px 11px; font-size: 12px;" onclick="advanceStage(${v.id}, 'SupplierDelivery', 'OnTrack', 'Dispatched')">Mark Dispatched →</button>
+                        </div>`)
+                    : '';
+
+                return `
+                    <div class="work-card" style="${isDelivered ? 'opacity: 0.85;' : ''}">
+                        <div class="card-top">
+                            <span class="ref-tag">${v.supplierName}</span>
+                            <span class="health-badge ${badgeClass}">${v.supplierDeliverableStatus}</span>
+                        </div>
+                        <h4>${v.title} (${v.referenceCode})</h4>
+                        <p>${v.briefSummary}</p>
+                        <div class="meta-row">
+                            <div><strong>Stage:</strong> ${v.stage}</div>
+                            <div><strong>Internal Owner:</strong> ${v.ownerName}</div>
+                        </div>
+                        ${vendorControls}
+                    </div>`;
+            };
+
+            const grid = document.getElementById('supplierGrid');
+            if (vendorItems.length === 0) {
+                grid.innerHTML = isSupplierView
+                    ? `<div class="empty-state" style="grid-column: 1 / -1;">Nothing is assigned to <strong>&nbsp;${esc(supplierLabel())}&nbsp;</strong> yet. When a Brand Lead or Marketing Ops hands work to your company, it will appear here.</div>`
+                    : `<div style="color: var(--ink-secondary); font-size: 13.5px;">No external supplier deliverables active for this workspace.</div>`;
+                return;
+            }
+
+            let html = activeItems.map(v => buildSupplierCard(v, false)).join('');
+            if (completedItems.length > 0) {
+                html += `
+                    <div style="grid-column: 1 / -1; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-subtle);">
+                        <div class="eyebrow" style="margin-bottom: 10px;">Completed &amp; Delivered (${completedItems.length})</div>
+                    </div>
+                    ${completedItems.map(v => buildSupplierCard(v, true)).join('')}`;
+            }
+            grid.innerHTML = html;
+        }
+
+
+
+        function renderBrandAssets(assets) {
+            document.getElementById('brandAssetGrid').innerHTML = assets.map(a => `
+                <div class="work-card">
+                    <div class="card-top">
+                        <span class="ref-tag">${a.category}</span>
+                        <span class="health-badge health-OnTrack">${a.version}</span>
+                    </div>
+                    <h4>${a.name}</h4>
+                    <p>${a.hexOrSpec}</p>
+                </div>`).join('');
+        }
+
+        function switchView(viewName, btn) {
+            if (!btn) btn = tabFor(viewName);
+            currentView = viewName;
+            const nav = document.getElementById('mainNavTabs');
+            const labelEl = document.getElementById('mobileActiveTabLabel');
+            const arrowEl = document.getElementById('mobileNavArrow');
+            if (nav) nav.classList.remove('mobile-open');
+            if (arrowEl) arrowEl.textContent = '▾';
+            const tabText = btn ? ((btn.querySelector('.tab-label') || btn).textContent || '').trim() : '';
+            if (labelEl && tabText) labelEl.textContent = `☰ ${tabText}`;
+
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+
+            ['executive', 'approvals', 'board', 'process', 'suppliers', 'brand', 'assessment', 'activity', 'admin'].forEach(v => {
+                const el = document.getElementById(`view-${v}`);
+                if (!el) return;
+                if (v !== viewName) {
+                    el.style.display = 'none';
+                } else {
+                    el.style.display = (v === 'board') ? 'grid' : 'block';
+                }
+            });
+
+            // Hero & KPI summary only on operational views (never for suppliers)
+            const showOperationalHeader = ['board', 'process', 'suppliers'].includes(viewName) && currentRole !== 'Supplier';
+            const heroRow = document.querySelector('.hero-row');
+            const kpiGrid = document.querySelector('.kpi-grid');
+            if (heroRow) heroRow.style.display = showOperationalHeader ? 'flex' : 'none';
+            if (kpiGrid) kpiGrid.style.display = showOperationalHeader ? 'grid' : 'none';
+        }
+
+        function renderActivityLogs(logs) {
+            const container = document.getElementById('activityFeedList');
+            if (!container) return;
+
+            const badgeColors = {
+                Approved: 'health-OnTrack',
+                Created: 'health-OnTrack',
+                Assessment: 'health-OnTrack',
+                ChangesRequested: 'health-AtRisk',
+                SupplierUpdate: 'health-NeedsApproval',
+                StageMoved: 'health-NeedsApproval'
+            };
+
+            container.innerHTML = (logs || []).map(log => {
+                const timeStr = new Date(log.timestamp).toLocaleString('en-ZA', {
+                    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+                });
+                const badgeClass = badgeColors[log.actionType] || 'health-OnTrack';
+
+                return `
+                    <div class="work-card" style="margin: 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap;">
+                        <div>
+                            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+                                <span class="ref-tag">${log.referenceCode}</span>
+                                <span class="health-badge ${badgeClass}">${log.actionType}</span>
+                                <span style="font-size: 12px; color: var(--ink-secondary);">by <strong style="color: var(--ink-primary);">${log.actorName}</strong> (${log.actorRole})</span>
+                            </div>
+                            <div style="font-size: 14px; color: var(--ink-primary);">${log.description}</div>
+                        </div>
+                        <div style="font-size: 12px; color: var(--ink-secondary); white-space: nowrap;">${timeStr}</div>
+                    </div>`;
+            }).join('') || `<div style="color: var(--ink-secondary); font-size: 13.5px;">No audit activity recorded yet for this workspace.</div>`;
+        }
+
+        async function submitAssessment() {
+            const flaggedStages = Array.from(document.querySelectorAll('.assess-flag:checked')).map(cb => cb.value);
+            await fetch('/api/v1/workflow/assessment', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    companyName: document.getElementById('assessCompany').value,
+                    industry: document.getElementById('assessIndustry').value,
+                    role: document.getElementById('assessRole').value,
+                    flaggedStages
+                })
+            });
+
+            await loadDashboard();
+            switchView(roleCfg().views.includes('board') ? 'board' : roleCfg().landing);
+        }
+
+
+        function openIntakeModal() {
+            applyCategoryAutoSla();
+            document.getElementById('intakeModal').style.display = 'grid';
+        }
+        function closeIntakeModal() { document.getElementById('intakeModal').style.display = 'none'; }
+
+        async function submitNewWorkItem() {
+            const title = document.getElementById('inTitle').value.trim();
+            if (!title) return alert('Please enter a deliverable title.');
+
+            const dueInDays = Number(document.getElementById('inDueDays').value) || 5;
+
+            await fetch('/api/v1/workflow/items', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    workspaceId: currentWorkspaceId,
+                    title,
+                    channel: document.getElementById('inChannel').value,
+                    briefSummary: document.getElementById('inBrief').value,
+                    ownerName: document.getElementById('inOwner').value,
+                    approverRole: 'Brand Lead',
+                    supplierName: document.getElementById('inSupplier').value,
+                    dueInDays,
+                    ...getActorInfo()
+                })
+            });
+
+            document.getElementById('inTitle').value = '';
+            document.getElementById('inBrief').value = '';
+            closeIntakeModal();
+            await loadDashboard();
+        }
+
+        async function reviewItem(id, approved) {
+            const res = await fetch(`/api/v1/workflow/items/${id}/review`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    approved,
+                    brandChecklistPassed: approved,
+                    notes: approved ? 'Approved against brand standards.' : 'Revision requested by Brand Lead.',
+                    ...getActorInfo()
+                })
+            });
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({ message: 'Could not record this decision.' }));
+                alert(err.message || 'Could not record this decision.');
+            }
+            await loadDashboard();
+        }
+
+        function getActorInfo() {
+            if (loggedInUser) {
+                const roleText = viewAsRole
+                    ? `${loggedInUser.roleLabel} (viewing as ${ROLE_CONFIG[viewAsRole].label})`
+                    : loggedInUser.roleLabel;
+                return { actorName: loggedInUser.name, actorRole: roleText };
+            }
+            const roleLabels = {
+                BrandLead: 'Brand Lead',
+                Executive: 'CMO / Executive',
+                MarketingOps: 'Marketing Ops',
+                Supplier: 'External Supplier'
+            };
+            return { actorName: 'Demo Sandbox User', actorRole: roleLabels[currentRole] || currentRole };
+        }
+
+
+        async function advanceStage(id, stage, healthStatus, supplierDeliverableStatus = null) {
+            await fetch(`/api/v1/workflow/items/${id}/stage`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    stage,
+                    healthStatus,
+                    supplierDeliverableStatus,
+                    ...getActorInfo()
+                })
+            });
+            await loadDashboard();
+        }
+
+        const CATEGORY_SLA_DAYS = {
+            'Website UI & Landing Pages': 5,
+            'Booking & API Integration': 10,
+            'SEO, Analytics & Email Flows': 3,
+            'Bug Fix & QA Polish': 2,
+            'Paid Media & Social': 3,
+            'Print & Retail Display': 7,
+            'Packaging': 14,
+            'Sales Enablement': 5
+        };
+
+
+        let activeCategorySlaMap = {};
+
+        function renderWorkspaceCategories(categories) {
+            const channelSelect = document.getElementById('inChannel');
+            if (!channelSelect) return;
+
+            const list = (categories && categories.length > 0)
+                ? categories
+                : [
+                    { name: 'Paid Media & Social', defaultSlaDays: 3 },
+                    { name: 'Print & Retail Display', defaultSlaDays: 7 },
+                    { name: 'Packaging', defaultSlaDays: 14 },
+                    { name: 'Sales Enablement', defaultSlaDays: 5 }
+                ];
+
+            activeCategorySlaMap = {};
+            channelSelect.innerHTML = list.map(c => {
+                activeCategorySlaMap[c.name] = c.defaultSlaDays;
+                return `<option value="${c.name}">${c.name} (Auto-SLA: ${c.defaultSlaDays} Days)</option>`;
+            }).join('');
+        }
+
+        function applyCategoryAutoSla() {
+            const channel = document.getElementById('inChannel').value;
+            const days = activeCategorySlaMap[channel] || 5;
+            const dueSelect = document.getElementById('inDueDays');
+            if (dueSelect) dueSelect.value = String(days);
+            updateDueDatePreview(true);
+        }
+
+
+        function toggleMobileNav() {
+            const nav = document.getElementById('mainNavTabs');
+            const arrow = document.getElementById('mobileNavArrow');
+            if (!nav) return;
+            const isOpen = nav.classList.toggle('mobile-open');
+            if (arrow) arrow.textContent = isOpen ? '▴' : '▾';
+        }
+
+
+        function updateDueDatePreview(isAuto = false) {
+            const days = Number(document.getElementById('inDueDays').value) || 5;
+            const target = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+            const dateStr = target.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' });
+            const hint = document.getElementById('slaHintText');
+            if (hint) {
+                hint.textContent = isAuto
+                    ? `Auto-SLA: Due ${dateStr}`
+                    : `Custom SLA: Due ${dateStr}`;
+            }
+        }
+
+                async function initAuthGate() {
+            const res = await fetch('/api/v1/auth/demo-accounts');
+            if (res.ok) {
+                const accounts = await res.json();
+                const pills = accounts.map(a =>
+                    `<button type="button" class="btn-ghost" style="font-size: 11.5px; padding: 5px 9px;" onclick="autofillGate('${a.email}')">${a.email} (${a.roleLabel})</button>`
+                ).join('');
+                const gatePills = document.getElementById('gateDemoPills');
+                if (gatePills) gatePills.innerHTML = pills;
+            }
+
+            const savedUser = localStorage.getItem('fv_user');
+            if (savedUser && authToken) {
+                document.getElementById('authGateScreen').style.display = 'none';
+                document.getElementById('appShell').style.display = 'block';
+                await applyAuthenticatedUser(JSON.parse(savedUser));
+            }
+        }
+
+        function autofillGate(email) {
+            document.getElementById('gateEmail').value = email;
+            document.getElementById('gatePassword').value = 'Flowverge123!';
+        }
+
+        async function submitGateLogin() {
+            const email = document.getElementById('gateEmail').value.trim();
+            const password = document.getElementById('gatePassword').value;
+            const errEl = document.getElementById('gateErrorMsg');
+
+            const res = await fetch('/api/v1/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({ message: 'Invalid credentials.' }));
+                errEl.textContent = err.message || 'Invalid email or password.';
+                errEl.style.display = 'block';
+                return;
+            }
+
+            const data = await res.json();
+            authToken = data.token;
+            localStorage.setItem('fv_token', data.token);
+            localStorage.setItem('fv_user', JSON.stringify(data.user));
+            document.getElementById('authGateScreen').style.display = 'none';
+            document.getElementById('appShell').style.display = 'block';
+            await applyAuthenticatedUser(data.user);
+        }
+
+        async function enterSandboxMode() {
+            document.getElementById('authGateScreen').style.display = 'none';
+            document.getElementById('appShell').style.display = 'block';
+            await logoutToSandbox();
+        }
+
+        function returnToLoginScreen() {
+            viewAsRole = null;
+            viewAsSupplier = null;
+            currentRole = 'BrandLead';
+            lastRoleKey = null;
+            renderProfile(null);
+            closeProfileMenu();
+            authToken = null;
+            loggedInUser = null;
+            localStorage.removeItem('fv_token');
+            localStorage.removeItem('fv_user');
+            document.getElementById('appShell').style.display = 'none';
+            document.getElementById('authGateScreen').style.display = 'flex';
+        }
+
+        async function provisionNewTenant() {
+            const companyName = document.getElementById('admCompany').value.trim();
+            if (!companyName) return alert('Please enter a company name.');
+            const res = await fetch('/api/v1/workflow/admin/workspaces', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    companyName,
+                    industry: document.getElementById('admIndustry').value,
+                    adminName: document.getElementById('admLeadName').value,
+                    adminEmail: document.getElementById('admLeadEmail').value,
+                    categoryPreset: document.getElementById('admCategoryPreset').value,
+                    customCategories: document.getElementById('admCustomCategories').value
+                })
+            });
+            if (res.ok) {
+                document.getElementById('admCompany').value = '';
+                document.getElementById('admLeadName').value = '';
+                document.getElementById('admLeadEmail').value = '';
+                document.getElementById('admCustomCategories').value = '';
+                await loadDashboard();
+                alert(`Organization '${companyName}' created in Supabase!`);
+            }
+        }
+
+
+
+        loadDashboard();
+        const savedUser = localStorage.getItem('fv_user');
+        if (savedUser && authToken) {
+            applyAuthenticatedUser(JSON.parse(savedUser));
+        } else {
+            loadDashboard();
+        }
+
+        applyRolePermissions();
+
+
+    </script>
+</body>
+</html>

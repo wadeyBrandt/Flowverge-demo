@@ -14,6 +14,9 @@ namespace Flowverge.Api.Data
         public DbSet<AppUser> Users => Set<AppUser>();
         public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
         public DbSet<WorkspaceCategory> WorkspaceCategories => Set<WorkspaceCategory>();
+        public DbSet<ProofRound> ProofRounds => Set<ProofRound>();
+        public DbSet<ProofImage> ProofImages => Set<ProofImage>();
+        public DbSet<ProofComment> ProofComments => Set<ProofComment>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
