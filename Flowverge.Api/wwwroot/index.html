@@ -1033,10 +1033,13 @@
         /* ---------- Desktop layout: left navy sidebar + light work area ---------- */
         @media (min-width: 769px) {
             #appShell {
-                display: block !important;
+                display: flex !important;
+                flex-direction: column;
                 padding-left: 252px;
                 min-height: 100vh;
             }
+            #appShell > main.container { flex: 1 0 auto; }
+            #appShell > .fv-footer { flex-shrink: 0; margin-top: auto; }
             /* Sidebar is fixed to the viewport so it stays put however long the page gets */
             #appShell > .topbar {
                 position: fixed !important; top: 0; left: 0; bottom: 0; width: 252px; height: auto;
