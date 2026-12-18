@@ -5,6 +5,24 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Flowverge | Brand & Marketing Operations Workspace</title>
+    <script>
+    // If a saved session exists, hide the sign-in screen straight away (no flash on refresh)
+        try {
+            if (localStorage.getItem('fv_token') && localStorage.getItem('fv_user')) {
+                document.documentElement.classList.add('fv-restoring');
+                setTimeout(function () { document.documentElement.classList.remove('fv-restoring'); }, 20000);
+            }
+        } catch (e) {}
+    </script>
+    <style>
+        html.fv-restoring #authGateScreen { display: none !important; }
+        html.fv-restoring body::before {
+            content: 'Restoring your session…'; position: fixed; inset: 0; z-index: 200;
+            display: grid; place-items: center; background: #EEF3F8; color: #566B7C;
+            font: 600 14px 'DM Sans', sans-serif;
+        }
+    </style>
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
@@ -2947,24 +2965,58 @@
             }
         }
 
-                async function initAuthGate() {
-            const res = await fetch('/api/v1/auth/demo-accounts');
-            if (res.ok) {
-                const accounts = await res.json();
-                const pills = accounts.map(a =>
-                    `<button type="button" class="btn-ghost" style="font-size: 11.5px; padding: 5px 9px;" onclick="autofillGate('${a.email}')">${a.email} (${a.roleLabel})</button>`
-                ).join('');
-                const gatePills = document.getElementById('gateDemoPills');
-                if (gatePills) gatePills.innerHTML = pills;
+                        // ---------- Session persistence ----------
+        function readSavedSession() {
+            const token = localStorage.getItem('fv_token');
+            const raw = localStorage.getItem('fv_user');
+            if (!token || !raw) return null;
+            // If the token is a JWT, honour its expiry date
+            const parts = token.split('.');
+            if (parts.length === 3) {
+                try {
+                    const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+                    if (payload.exp && payload.exp * 1000 < Date.now()) return null;
+                } catch (e) { /* not a standard JWT, so skip the expiry check */ }
             }
-
-            const savedUser = localStorage.getItem('fv_user');
-            if (savedUser && authToken) {
+            try {
+                const user = JSON.parse(raw);
+                return (user && user.role) ? { token, user } : null;
+            } catch (e) { return null; }
+        }
+        function clearSavedSession() {
+            localStorage.removeItem('fv_token');
+            localStorage.removeItem('fv_user');
+        }
+        async function initAuthGate() {
+            const saved = readSavedSession();
+            if (!saved) {
+                clearSavedSession();
+                document.documentElement.classList.remove('fv-restoring');
+                return;
+            }
+            authToken = saved.token;
+            try {
                 document.getElementById('authGateScreen').style.display = 'none';
                 document.getElementById('appShell').style.display = 'block';
-                await applyAuthenticatedUser(JSON.parse(savedUser));
+                await applyAuthenticatedUser(saved.user);
+            } catch (err) {
+                // Server unreachable or still waking up: show sign-in but keep the saved session for the next refresh
+                console.error('Could not restore session', err);
+                document.getElementById('appShell').style.display = 'none';
+                document.getElementById('authGateScreen').style.display = 'flex';
+                const errEl = document.getElementById('gateErrorMsg');
+                if (errEl) {
+                    errEl.textContent = 'We could not reach the server to restore your session. Please try again or sign in.';
+                    errEl.style.display = 'block';
+                }
+            } finally {
+                document.documentElement.classList.remove('fv-restoring');
             }
         }
+        // Signing out in one tab signs out the others
+        window.addEventListener('storage', e => {
+            if (e.key === 'fv_token' && !e.newValue && loggedInUser) returnToLoginScreen();
+        });
 
         function autofillGate(email) {
             document.getElementById('gateEmail').value = email;
@@ -3043,18 +3095,7 @@
                 alert(`Organization '${companyName}' created in Supabase!`);
             }
         }
-
-
-
-        loadDashboard();
-        const savedUser = localStorage.getItem('fv_user');
-        if (savedUser && authToken) {
-            applyAuthenticatedUser(JSON.parse(savedUser));
-        } else {
-            loadDashboard();
-        }
-
-        applyRolePermissions();
+        initAuthGate();
 
 
     </script>
