@@ -22,7 +22,7 @@
             font: 600 14px 'DM Sans', sans-serif;
         }
     </style>
-    
+
 <style>
     /* "Exit to Demo Sandbox" cannot work once the API checks sign-in, so it is hidden */
     #loginModal button[onclick*="logoutToSandbox"] { display: none !important; }
@@ -145,6 +145,86 @@
     };
 })();
 </script>
+
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2036%2036'%20fill='none'%3E%3Crect%20width='36'%20height='36'%20rx='9'%20fill='%2308212F'/%3E%3Cpath%20d='M7%2011.5C7%209.567%208.567%208%2010.5%208h15c1.933%200%203.5%201.567%203.5%203.5V20c0%204.97-4.03%209-9%209h-4c-4.97%200-9-4.03-9-9z'%20stroke='%2326B4D7'%20stroke-width='2.2'/%3E%3Cpath%20d='M12.2%2015.5l5%207%207.6-10'%20stroke='%2326B4D7'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#08212F">
+<style>
+    /* Shown when the server is slow to answer (a free Render instance waking up after a quiet period) */
+    #fvWake {
+        position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 10000; display: none;
+        align-items: center; gap: 12px; max-width: min(92vw, 560px); padding: 12px 18px; border-radius: 14px;
+        background: #0B2230; color: #FFFFFF; border: 1px solid rgba(38, 180, 215, 0.55);
+        box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35); font: 600 13.5px/1.4 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+    }
+    #fvWake.show { display: flex; }
+    #fvWake .spin {
+        flex-shrink: 0; width: 18px; height: 18px; border-radius: 50%;
+        border: 3px solid rgba(38, 180, 215, 0.3); border-top-color: #26B4D7; animation: fvwakespin 0.9s linear infinite;
+    }
+    #fvWake small { display: block; font-weight: 500; color: #B7CFDE; margin-top: 1px; }
+    @keyframes fvwakespin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { #fvWake .spin { animation: none; } }
+</style>
+<script>
+(function () {
+    'use strict';
+    if (!window.fetch || window.__fvWake) return;
+    window.__fvWake = true;
+
+    var realFetch = window.fetch;
+    var slowCount = 0;
+    var DELAY = 4000;
+
+    function banner() {
+        var el = document.getElementById('fvWake');
+        if (el) return el;
+        if (!document.body) return null;
+        el = document.createElement('div');
+        el.id = 'fvWake';
+        el.setAttribute('role', 'status');
+        el.setAttribute('aria-live', 'polite');
+        el.innerHTML = '<span class="spin" aria-hidden="true"></span><span>Waking up the server&hellip;' +
+            '<small>The first load after a quiet period can take up to a minute. Thanks for waiting.</small></span>';
+        document.body.appendChild(el);
+        return el;
+    }
+    function isApi(input) {
+        try {
+            var url = typeof input === 'string' ? input : ((input && input.url) || String(input));
+            var u = new URL(url, window.location.href);
+            return u.origin === window.location.origin && u.pathname.indexOf('/api/v1/') === 0;
+        } catch (e) { return false; }
+    }
+
+    window.fetch = function (input, init) {
+        if (!isApi(input)) return realFetch.apply(this, arguments);
+
+        var slow = false;
+        var timer = setTimeout(function () {
+            slow = true;
+            slowCount++;
+            var el = banner();
+            if (el) el.classList.add('show');
+        }, DELAY);
+        function done() {
+            clearTimeout(timer);
+            if (slow) {
+                slow = false;
+                slowCount = Math.max(0, slowCount - 1);
+                if (slowCount === 0) {
+                    var el = document.getElementById('fvWake');
+                    if (el) el.classList.remove('show');
+                }
+            }
+        }
+        return realFetch.apply(this, arguments).then(
+            function (res) { done(); return res; },
+            function (err) { done(); throw err; }
+        );
+    };
+})();
+</script>
+
 
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -4736,6 +4816,341 @@
         window.__fvProof = { open: openProofing, close: closeProofing, refresh: refresh, loadSummary: loadSummary, state: S };
     } catch (err) {
         console.warn('Proofing add-on could not start', err);
+    }
+})();
+</script>
+
+<!-- ============================================================
+     FLOWVERGE · DEMO POLISH ADD-ON  (guided walkthrough + client-facing wording)
+     Paste this whole block just BEFORE the closing </body> tag,
+     AFTER the main </script> and the other add-on blocks (proofing, weekly summary...).
+     The guide only appears for the Site Admin account (e.g. admin@flowverge.co).
+     ============================================================ -->
+<style>
+    #fvGuide[hidden] { display: none !important; }
+    #fvGuide {
+        position: fixed; left: 272px; bottom: 20px; z-index: 400; width: 348px; max-width: calc(100vw - 24px);
+        background: #FFFFFF; color: #0B2230; border: 1px solid #D5E1EA; border-radius: 16px; overflow: hidden;
+        box-shadow: 0 22px 60px rgba(7, 30, 43, 0.38); font-family: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+    }
+    .fvg-head {
+        display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 14px; cursor: grab; user-select: none; touch-action: none;
+        background: linear-gradient(180deg, #08212F, #0B2B3E); color: #FFFFFF;
+    }
+    .fvg-head:active { cursor: grabbing; }
+    .fvg-head strong { font-size: 13.5px; font-weight: 800; letter-spacing: 0.01em; }
+    .fvg-live { width: 8px; height: 8px; border-radius: 50%; background: #F25438; box-shadow: 0 0 0 3px rgba(242, 84, 56, 0.25); }
+    .fvg-count { font-size: 11.5px; font-weight: 700; color: #8FD4E8; }
+    .fvg-sp { flex: 1; }
+    .fvg-ico {
+        width: 26px; height: 26px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.08);
+        color: #FFFFFF; font-size: 16px; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0; font-family: inherit;
+    }
+    .fvg-ico:hover { background: rgba(255, 255, 255, 0.18); }
+    .fvg-ico:focus-visible, .fvg-b:focus-visible, .fvg-dot:focus-visible { outline: 2px solid #26B4D7; outline-offset: 2px; }
+    #fvGuide.min .fvg-body { display: none; }
+    .fvg-body { padding: 14px 16px 16px; }
+    .fvg-dots { display: flex; gap: 5px; margin-bottom: 12px; }
+    .fvg-dot { flex: 1; height: 6px; padding: 0; border: none; border-radius: 999px; background: #DDE6EE; cursor: pointer; }
+    .fvg-dot.done { background: #8FD4E8; }
+    .fvg-dot.on { background: #26B4D7; }
+    .fvg-body h3 { margin: 0 0 8px; font-size: 16.5px; font-weight: 800; letter-spacing: -0.01em; font-family: 'Montserrat', 'DM Sans', sans-serif; }
+    .fvg-lbl { font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #7A8FA0; margin: 10px 0 3px; }
+    .fvg-show { font-size: 13px; color: #1F3547; line-height: 1.45; }
+    .fvg-say {
+        font-size: 13.5px; line-height: 1.5; color: #0B2230; background: #F0F8FC; border-left: 3px solid #26B4D7;
+        border-radius: 0 10px 10px 0; padding: 9px 12px;
+    }
+    .fvg-note { margin-top: 10px; font-size: 12px; font-weight: 600; color: #92400E; background: #FEF3C7; border: 1px solid #FCD34D; border-radius: 9px; padding: 7px 10px; }
+    .fvg-note[hidden] { display: none; }
+    .fvg-actions { display: flex; gap: 8px; margin-top: 14px; }
+    .fvg-b {
+        font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; padding: 8px 14px; border-radius: 10px;
+        border: 1px solid #CFDCE6; background: #FFFFFF; color: #0B2230;
+    }
+    .fvg-b:hover:not(:disabled) { border-color: #26B4D7; background: #F3FAFD; }
+    .fvg-b:disabled { opacity: 0.4; cursor: not-allowed; }
+    .fvg-b.primary { flex: 1; background: #26B4D7; border-color: #26B4D7; color: #04202D; }
+    .fvg-b.primary:hover { background: #38C6E8; }
+    .fvg-tip { margin-top: 10px; font-size: 11.5px; color: #7A8FA0; }
+    @media (max-width: 900px) { #fvGuide, #tab-demoguide { display: none !important; } }
+    @media print { #fvGuide { display: none !important; } }
+</style>
+
+<script>
+(function () {
+    'use strict';
+    try {
+        var KEY = 'fv_demo_guide';
+        var PLAY = '<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/></svg>';
+
+        // ---------- helpers that talk to the app (all guarded) ----------
+        function isAdmin() {
+            return typeof loggedInUser !== 'undefined' && !!loggedInUser && loggedInUser.role === 'SiteAdmin';
+        }
+        function appVisible() {
+            var a = document.getElementById('appShell');
+            return !a || getComputedStyle(a).display !== 'none';
+        }
+        function need(fn, label) {
+            if (typeof fn !== 'function') throw new Error(label + ' is not available in this version.');
+        }
+        function tidy() {
+            try { if (typeof closeIntakeModal === 'function') closeIntakeModal(); } catch (e) { /* ignore */ }
+            try { if (typeof closeWeeklyReport === 'function') closeWeeklyReport(); } catch (e2) { /* ignore */ }
+            try { if (window.__fvProof && window.__fvProof.close) window.__fvProof.close(); } catch (e3) { /* ignore */ }
+        }
+        function asRole(role) { need(window.setViewAs, 'View as'); window.setViewAs(role); }
+        function go(view) { need(window.switchView, 'Navigation'); window.switchView(view); }
+        function items() { return (typeof dashboardState !== 'undefined' && dashboardState && dashboardState.items) || []; }
+        function proofItem() {
+            var list = items(), i;
+            for (i = 0; i < list.length; i++) { if (list[i].referenceCode === 'FV-106') return list[i]; }
+            for (i = 0; i < list.length; i++) { if (list[i].stage === 'Production') return list[i]; }
+            for (i = 0; i < list.length; i++) { if (list[i].stage !== 'Completed') return list[i]; }
+            return null;
+        }
+
+        // ---------- the walkthrough ----------
+        var STEPS = [
+            {
+                title: 'Start with the CMO view',
+                show: 'Executive Overview',
+                say: 'Everything a marketing leader needs on one screen: what needs my sign-off, what is at risk, and whether we are inside our SLAs.',
+                run: function () { asRole('Executive'); go('executive'); }
+            },
+            {
+                title: 'Follow the work on the board',
+                show: 'Workflow Board (as Marketing Ops)',
+                say: 'Four plain-English stages. The coloured edge shows health, and the bar counts down to the deadline agreed for that type of work.',
+                run: function () { asRole('MarketingOps'); go('board'); }
+            },
+            {
+                title: 'Start a request',
+                show: 'The New Work Request form opens. Pick a category and watch the deadline fill itself.',
+                say: 'Nobody has to chase for deadlines. The category sets the turnaround, and the request lands on the board in stage one.',
+                note: 'Close the form without saving if you do not want a new card.',
+                run: function () { asRole('MarketingOps'); go('board'); need(window.openIntakeModal, 'New request'); window.openIntakeModal(); }
+            },
+            {
+                title: 'The Brand Lead approves',
+                show: 'Approvals queue (as Brand Lead)',
+                say: 'Work waits here for brand sign-off. Approve it, or request changes with a reason. Nobody can approve their own work.',
+                note: 'To show the self-approval lock, sign in as the deliverable owner (for example Naledi on the Q1 Brand Guidelines deck).',
+                run: function () { asRole('BrandLead'); go('approvals'); }
+            },
+            {
+                title: 'Proof it together',
+                show: 'The proofing panel. Upload > Use sample artwork > Drop a pin > add a comment.',
+                say: 'Reviewers comment right on the artwork. A version cannot be approved until every comment is resolved, and every round is kept as v1, v2 and so on.',
+                run: function () {
+                    asRole('BrandLead'); go('board');
+                    if (!window.__fvProof || !window.__fvProof.open) throw new Error('Proofing is not installed.');
+                    var it = proofItem();
+                    if (!it) throw new Error('There is no deliverable to proof yet.');
+                    window.__fvProof.open(it.id);
+                }
+            },
+            {
+                title: 'Suppliers see only their own work',
+                show: 'My Deliverables (as an external supplier)',
+                say: 'An outside partner gets a focused page with just their deliverables. They update status as they proof and dispatch, and see nothing else.',
+                run: function () {
+                    asRole('Supplier');
+                    if (typeof window.setViewAsSupplier === 'function') {
+                        var names = [], list = items(), i;
+                        for (i = 0; i < list.length; i++) {
+                            var n = list[i].supplierName;
+                            if (n && !/internal/i.test(n) && names.indexOf(n) < 0) names.push(n);
+                        }
+                        for (i = 0; i < names.length; i++) { if (/capeprint/i.test(names[i])) { window.setViewAsSupplier(names[i]); break; } }
+                    }
+                    go('suppliers');
+                }
+            },
+            {
+                title: 'Spot the bottleneck',
+                show: 'Process Map',
+                say: 'The map shows where work is piling up, so you fix the stage instead of chasing people.',
+                run: function () { asRole('SiteAdmin'); go('process'); }
+            },
+            {
+                title: 'Hand the CMO a summary',
+                show: 'Weekly Summary. Try Print / Save as PDF.',
+                say: 'One click gives a weekly summary: what is on track, what is at risk, and what needs sign-off. Print it or save it as a PDF.',
+                run: function () { asRole('SiteAdmin'); go('board'); need(window.openWeeklyReport, 'Weekly Summary'); window.openWeeklyReport(); }
+            },
+            {
+                title: 'Everything is on the record',
+                show: 'Activity Log',
+                say: 'Every approval, change request and proof decision is logged with who did it and when, so governance does not depend on memory.',
+                run: function () { asRole('SiteAdmin'); go('activity'); }
+            },
+            {
+                title: 'Close with a question',
+                show: 'Back to the Executive Overview',
+                say: 'Ask: where does work get stuck for you today? Then offer to try Flowverge on one real workflow.',
+                run: function () { asRole('SiteAdmin'); go('executive'); }
+            }
+        ];
+
+        // ---------- state ----------
+        var S = { open: false, min: false, i: 0 };
+        try {
+            var saved = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+            if (saved) { S.open = !!saved.open; S.min = !!saved.min; S.i = Math.min(Math.max(0, saved.i | 0), STEPS.length - 1); }
+        } catch (e) { /* ignore */ }
+        function persist() { try { sessionStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } }
+        function el(id) { return document.getElementById(id); }
+
+        // ---------- panel ----------
+        function build() {
+            if (el('fvGuide')) return;
+            var p = document.createElement('div');
+            p.id = 'fvGuide'; p.hidden = true;
+            p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Demo guide');
+            p.innerHTML =
+                '<div class="fvg-head" id="fvgDrag"><span class="fvg-live" aria-hidden="true"></span><strong>Demo guide</strong>' +
+                '<span class="fvg-count" id="fvgCount"></span><span class="fvg-sp"></span>' +
+                '<button type="button" class="fvg-ico" id="fvgMin" aria-label="Minimise guide" title="Minimise">&ndash;</button>' +
+                '<button type="button" class="fvg-ico" id="fvgX" aria-label="Close guide" title="Close">&times;</button></div>' +
+                '<div class="fvg-body" id="fvgBody"><div class="fvg-dots" id="fvgDots" role="group" aria-label="Steps"></div>' +
+                '<h3 id="fvgTitle"></h3>' +
+                '<div class="fvg-lbl">Show</div><div class="fvg-show" id="fvgShow"></div>' +
+                '<div class="fvg-lbl">Say</div><div class="fvg-say" id="fvgSay"></div>' +
+                '<div class="fvg-note" id="fvgNote" hidden></div>' +
+                '<div class="fvg-actions"><button type="button" class="fvg-b" id="fvgBack">Back</button>' +
+                '<button type="button" class="fvg-b" id="fvgAgain" title="Do this step again" aria-label="Do this step again">&#8635;</button>' +
+                '<button type="button" class="fvg-b primary" id="fvgNext">Next</button></div>' +
+                '<div class="fvg-tip">Tip: drag the title bar to move this guide out of the way.</div></div>';
+            document.body.appendChild(p);
+
+            el('fvgX').addEventListener('click', function () { setOpen(false); });
+            el('fvgMin').addEventListener('click', function () { S.min = !S.min; persist(); paint(); });
+            el('fvgBack').addEventListener('click', function () { if (S.i > 0) { S.i--; persist(); runStep(); } });
+            el('fvgAgain').addEventListener('click', runStep);
+            el('fvgNext').addEventListener('click', function () {
+                if (S.i < STEPS.length - 1) { S.i++; persist(); runStep(); } else { tidy(); setOpen(false); }
+            });
+            el('fvgDots').addEventListener('click', function (e) {
+                var b = e.target.closest('[data-i]'); if (!b) return;
+                S.i = Number(b.getAttribute('data-i')); persist(); runStep();
+            });
+
+            // drag by the title bar
+            var drag = null;
+            el('fvgDrag').addEventListener('pointerdown', function (e) {
+                if (e.target.closest('button')) return;
+                var r = p.getBoundingClientRect();
+                drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+                try { el('fvgDrag').setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+            });
+            el('fvgDrag').addEventListener('pointermove', function (e) {
+                if (!drag) return;
+                var w = p.offsetWidth, h = p.offsetHeight;
+                var x = Math.min(Math.max(6, e.clientX - drag.dx), window.innerWidth - w - 6);
+                var y = Math.min(Math.max(6, e.clientY - drag.dy), window.innerHeight - h - 6);
+                p.style.left = x + 'px'; p.style.top = y + 'px'; p.style.bottom = 'auto';
+            });
+            function endDrag() { drag = null; }
+            el('fvgDrag').addEventListener('pointerup', endDrag);
+            el('fvgDrag').addEventListener('pointercancel', endDrag);
+        }
+
+        function paint() {
+            build();
+            var p = el('fvGuide'), step = STEPS[S.i];
+            p.hidden = !S.open;
+            p.classList.toggle('min', S.min);
+            el('fvgMin').innerHTML = S.min ? '&#9650;' : '&ndash;';
+            el('fvgMin').setAttribute('aria-label', S.min ? 'Expand guide' : 'Minimise guide');
+            el('fvgCount').textContent = 'Step ' + (S.i + 1) + ' of ' + STEPS.length;
+            el('fvgTitle').textContent = step.title;
+            el('fvgShow').textContent = step.show;
+            el('fvgSay').textContent = step.say;
+            var n = el('fvgNote');
+            if (step.note) { n.textContent = step.note; n.hidden = false; } else { n.hidden = true; n.textContent = ''; }
+            el('fvgBack').disabled = S.i === 0;
+            el('fvgNext').textContent = S.i === STEPS.length - 1 ? 'Finish' : 'Next';
+            el('fvgDots').innerHTML = STEPS.map(function (s, idx) {
+                return '<button type="button" class="fvg-dot' + (idx < S.i ? ' done' : '') + (idx === S.i ? ' on' : '') + '" data-i="' + idx +
+                    '" aria-label="Go to step ' + (idx + 1) + ': ' + s.title.replace(/"/g, '') + '"' + (idx === S.i ? ' aria-current="step"' : '') + '></button>';
+            }).join('');
+        }
+
+        function runStep() {
+            paint();
+            var n = el('fvgNote'), step = STEPS[S.i];
+            tidy();
+            try {
+                step.run();
+            } catch (e) {
+                n.textContent = 'Could not do that automatically: ' + ((e && e.message) || 'something went wrong') + ' You can still do this step by hand.';
+                n.hidden = false;
+            }
+        }
+
+        function setOpen(open) {
+            S.open = open; if (open) S.min = false; persist(); paint();
+            if (open) runStep();
+        }
+
+        // ---------- sidebar entry (Site Admin only) ----------
+        function addTab() {
+            var nav = el('mainNavTabs');
+            if (!nav || el('tab-demoguide')) return;
+            var b = document.createElement('button');
+            b.type = 'button'; b.id = 'tab-demoguide'; b.className = 'nav-tab'; b.style.display = 'none';
+            b.innerHTML = PLAY + '<span class="tab-label">Demo Guide</span>';
+            b.addEventListener('click', function () { setOpen(!S.open); });
+            nav.appendChild(b);
+        }
+        function sync() {
+            addTab();
+            var show = isAdmin() && appVisible();
+            var tab = el('tab-demoguide');
+            if (tab) tab.style.display = show ? '' : 'none';
+            var p = el('fvGuide');
+            if (!show && p && !p.hidden) { p.hidden = true; }
+            if (show && S.open && p && p.hidden) { paint(); }
+        }
+        // The guide lives outside the app shell, so it is hidden whenever nobody is signed in as Site Admin
+        setInterval(sync, 1000);
+        ['applyRolePermissions', 'returnToLoginScreen', 'logoutToSandbox'].forEach(function (name) {
+            if (typeof window[name] !== 'function') return;
+            var orig = window[name];
+            window[name] = function () {
+                var r = orig.apply(this, arguments);
+                try { sync(); } catch (e) { /* ignore */ }
+                return r;
+            };
+        });
+        build(); sync();
+
+        // ---------- client-facing wording (replaces developer-speak in the sign-in pop-up) ----------
+        function polishCopy() {
+            var m = el('loginModal');
+            if (!m) return;
+            m.querySelectorAll('.eyebrow').forEach(function (e) {
+                if (/PostgreSQL|Supabase/i.test(e.textContent)) e.textContent = 'Secure sign-in';
+            });
+            m.querySelectorAll('p').forEach(function (p) {
+                if (/Supabase/i.test(p.textContent)) p.textContent = 'Sign in with your work email, or tap a demo account below to fill in the details.';
+            });
+        }
+        polishCopy();
+        if (typeof window.openLoginModal === 'function') {
+            var origOpen = window.openLoginModal;
+            window.openLoginModal = function () {
+                var r = origOpen.apply(this, arguments);
+                try { polishCopy(); } catch (e) { /* ignore */ }
+                return r;
+            };
+        }
+
+        window.__fvDemo = { open: function () { setOpen(true); }, state: S, steps: STEPS.length };
+    } catch (err) {
+        console.warn('Demo polish add-on could not start', err);
     }
 })();
 </script>
