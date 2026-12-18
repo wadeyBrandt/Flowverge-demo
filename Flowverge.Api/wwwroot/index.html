@@ -22,6 +22,130 @@
             font: 600 14px 'DM Sans', sans-serif;
         }
     </style>
+    
+<style>
+    /* "Exit to Demo Sandbox" cannot work once the API checks sign-in, so it is hidden */
+    #loginModal button[onclick*="logoutToSandbox"] { display: none !important; }
+    #fvAuthToast {
+        position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 9999; max-width: min(92vw, 520px);
+        background: #0B2230; color: #FFFFFF; font: 600 13.5px/1.4 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+        padding: 11px 18px; border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); border-left: 4px solid #F25438;
+    }
+</style>
+<script>
+(function () {
+    'use strict';
+    if (!window.fetch || window.__fvAuthFetch) return;
+    window.__fvAuthFetch = true;
+
+    var realFetch = window.fetch.bind(window);
+    var expiring = false;
+    var toastTimer = null;
+
+    function urlOf(input) {
+        try { return typeof input === 'string' ? input : ((input && input.url) || String(input)); } catch (e) { return ''; }
+    }
+    function pathOf(url) {
+        try {
+            var u = new URL(url, window.location.href);
+            return u.origin === window.location.origin ? u.pathname : null;
+        } catch (e) { return null; }
+    }
+    function savedToken() {
+        try { return localStorage.getItem('fv_token'); } catch (e) { return null; }
+    }
+    function toast(message) {
+        var el = document.getElementById('fvAuthToast');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'fvAuthToast';
+            el.setAttribute('role', 'status');
+            (document.body || document.documentElement).appendChild(el);
+        }
+        el.textContent = message;
+        el.style.display = 'block';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.style.display = 'none'; }, 4500);
+    }
+
+    // The API said the sign-in is no longer valid: go back to the sign-in screen
+    function sessionEnded() {
+        if (expiring) return;
+        expiring = true;
+        setTimeout(function () { expiring = false; }, 3000);
+        document.documentElement.classList.remove('fv-restoring');
+        try {
+            if (typeof window.returnToLoginScreen === 'function') {
+                window.returnToLoginScreen();
+            } else {
+                localStorage.removeItem('fv_token');
+                localStorage.removeItem('fv_user');
+                window.location.reload();
+                return;
+            }
+        } catch (e) { /* ignore */ }
+        var note = function () {
+            var el = document.getElementById('gateErrorMsg');
+            if (el) { el.textContent = 'Your session has ended. Please sign in again.'; el.style.display = 'block'; }
+        };
+        note();
+        setTimeout(note, 60);
+        setTimeout(note, 400);
+    }
+
+    // Every call to /api/v1/ now carries the signed-in token
+    window.fetch = function (input, init) {
+        var path = pathOf(urlOf(input));
+        var isApi = path !== null && path.indexOf('/api/v1/') === 0;
+        var isAuthCall = isApi && path.indexOf('/api/v1/auth/') === 0;
+        var token = (isApi && !isAuthCall) ? savedToken() : null;
+
+        if (token) {
+            var opts = {};
+            if (init) { for (var k in init) { if (Object.prototype.hasOwnProperty.call(init, k)) opts[k] = init[k]; } }
+            var headers = new Headers(opts.headers || (typeof input !== 'string' && input && input.headers) || undefined);
+            if (!headers.has('Authorization')) headers.set('Authorization', 'Bearer ' + token);
+            opts.headers = headers;
+            init = opts;
+        }
+
+        var method = String((init && init.method) || (typeof input !== 'string' && input && input.method) || 'GET').toUpperCase();
+
+        return realFetch(input, init).then(function (res) {
+            if (!isApi || isAuthCall) return res;
+
+            if (res.status === 401 && token) {
+                sessionEnded();
+                return res;
+            }
+            // Friendly message when the server refuses a change. Approvals and proofing screens
+            // already show their own messages, so they are skipped here.
+            var mutating = method !== 'GET' && method !== 'HEAD';
+            var ownMessage = /\/review\/?$/.test(path) || path.indexOf('/api/v1/proofing/') === 0;
+            if (mutating && !ownMessage && res.status >= 400) {
+                var fallback = res.status === 403 ? "Your role doesn't have permission to do that."
+                             : res.status >= 500 ? 'Something went wrong on the server. Please try again.'
+                             : 'That change was not allowed.';
+                res.clone().json().then(function (d) { toast((d && d.message) || fallback); },
+                                        function () { toast(fallback); });
+            }
+            return res;
+        });
+    };
+
+    // Signing out also clears the cookie the proof images use
+    var realRemove = Storage.prototype.removeItem;
+    Storage.prototype.removeItem = function (key) {
+        try {
+            if (this === window.localStorage && key === 'fv_token' && window.localStorage.getItem('fv_token')) {
+                realFetch('/api/v1/auth/logout', { method: 'POST', keepalive: true }).catch(function () { /* ignore */ });
+            }
+        } catch (e) { /* ignore */ }
+        return realRemove.apply(this, arguments);
+    };
+})();
+</script>
+
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
