@@ -3338,5 +3338,406 @@
 })();
 </script>
 
+    <!-- ============================================================
+     FLOWVERGE · KPI ALIGNMENT + WEEKLY SUMMARY ADD-ON
+     Paste this whole block just BEFORE the closing </body> tag,
+     BELOW the SLA countdown add-on (it relies on it).
+     ============================================================ -->
+<style>
+    /* Sidebar entry */
+    #tab-weekly { margin-top: 6px; }
+
+    /* Report overlay */
+    #fvReportOverlay {
+        display: none; position: fixed; inset: 0; z-index: 300; overflow-y: auto;
+        background: rgba(7, 30, 43, 0.66); backdrop-filter: blur(3px); padding: 0 14px 40px;
+    }
+    #fvReportOverlay.open { display: block; }
+    .fvr-bar {
+        position: sticky; top: 0; z-index: 2; max-width: 880px; margin: 0 auto 16px; padding: 12px 0;
+        display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
+    }
+    .fvr-bar label { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: #E6F1F7; }
+    .fvr-bar input {
+        font-family: inherit; font-size: 13px; padding: 7px 10px; border-radius: 8px; width: 200px; max-width: 100%;
+        border: 1px solid #CFDCE6; background: #FFFFFF; color: #0B2230;
+    }
+    .fvr-spacer { flex: 1; }
+    .fvr-bar .btn-ghost, .fvr-bar .btn-primary { font-size: 12.5px; padding: 8px 14px; cursor: pointer; }
+    .fvr-toast { font-size: 12px; font-weight: 700; color: #86EFAC; }
+
+    .fvr-paper {
+        max-width: 880px; margin: 0 auto; background: #FFFFFF; color: #0B2230; border-radius: 14px; overflow: hidden;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45); font-family: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+    }
+    .fvr-head {
+        background: #08212F; color: #FFFFFF; padding: 26px 32px 22px; border-bottom: 4px solid #F25438;
+        -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
+    .fvr-eyebrow { font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #26B4D7; }
+    .fvr-head h1 { margin: 6px 0 4px; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; color: #FFFFFF; font-family: 'Montserrat', 'DM Sans', sans-serif; }
+    .fvr-sub { font-size: 13px; color: #B7CFDE; }
+    .fvr-body { padding: 24px 32px 28px; }
+    .fvr-lead { font-size: 15.5px; line-height: 1.55; margin: 0 0 20px; color: #0B2230; }
+    .fvr-lead strong { font-weight: 800; }
+    .fvr-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 24px; }
+    .fvr-tile { border: 1px solid #E1E8EF; border-top: 3px solid var(--tc, #26B4D7); border-radius: 10px; padding: 10px 12px; }
+    .fvr-tile .n { font-size: 24px; font-weight: 800; color: var(--tc, #0B2230); font-family: 'Montserrat', 'DM Sans', sans-serif; }
+    .fvr-tile .l { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #566B7C; }
+    .fvr-sec { margin: 0 0 22px; break-inside: avoid; }
+    .fvr-sec h2 { margin: 0 0 10px; font-size: 14px; font-weight: 800; letter-spacing: 0.02em; color: #0B2230; padding-bottom: 6px; border-bottom: 1px solid #E1E8EF; }
+    .fvr-sec h2 small { font-weight: 600; color: #7A8FA0; margin-left: 6px; }
+    .fvr-scroll { overflow-x: auto; }
+    .fvr-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .fvr-table th { text-align: left; font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #7A8FA0; padding: 6px 8px; border-bottom: 1px solid #E1E8EF; white-space: nowrap; }
+    .fvr-table td { padding: 8px; border-bottom: 1px solid #EEF3F8; vertical-align: top; color: #1F3547; }
+    .fvr-table tr { break-inside: avoid; }
+    .fvr-table .ref { font-weight: 800; color: #566B7C; white-space: nowrap; }
+    .fvr-table .ttl { font-weight: 700; color: #0B2230; }
+    .fvr-tag {
+        display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid; white-space: nowrap;
+        -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
+    .fvr-tag.bad { background: #FEE2E2; color: #B91C1C; border-color: #FCA5A5; }
+    .fvr-tag.warn { background: #FEF3C7; color: #92400E; border-color: #FCD34D; }
+    .fvr-tag.ok { background: #DCFCE7; color: #166534; border-color: #86EFAC; }
+    .fvr-tag.info { background: #E0F5FB; color: #0B6E8A; border-color: #8FD4E8; }
+    .fvr-empty { padding: 12px 14px; border: 1px dashed #CFDCE6; border-radius: 10px; font-size: 13px; color: #566B7C; background: #F6F9FC; }
+    .fvr-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .fvr-chip { font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 999px; background: #F0F6FA; border: 1px solid #DCE7EF; color: #3C5368; }
+    .fvr-chip b { color: #0B2230; }
+    .fvr-feed { margin: 10px 0 0; padding: 0; list-style: none; font-size: 12.5px; color: #3C5368; }
+    .fvr-feed li { padding: 5px 0; border-bottom: 1px solid #EEF3F8; }
+    .fvr-feed li span { color: #7A8FA0; }
+    .fvr-foot { padding: 14px 32px 20px; font-size: 11.5px; color: #7A8FA0; border-top: 1px solid #E1E8EF; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    @media (max-width: 600px) { .fvr-head, .fvr-body, .fvr-foot { padding-left: 16px; padding-right: 16px; } .fvr-bar input { width: 150px; } }
+
+    @media print {
+        @page { margin: 12mm; }
+        html, body { background: #FFFFFF !important; }
+        body > *:not(#fvReportOverlay) { display: none !important; }
+        #fvReportOverlay { position: static !important; display: block !important; background: none !important; backdrop-filter: none !important; padding: 0 !important; overflow: visible !important; }
+        .fvr-bar { display: none !important; }
+        .fvr-paper { box-shadow: none !important; border-radius: 0 !important; max-width: none !important; }
+        .fvr-scroll { overflow: visible !important; }
+    }
+</style>
+
+<script>
+(function () {
+    'use strict';
+    try {
+        var SLA = window.__fvSla;
+        if (!SLA || typeof SLA.computeSla !== 'function') {
+            console.warn('Weekly summary add-on needs the SLA countdown add-on pasted above it.');
+            return;
+        }
+        var DAY = 86400000;
+        var STAGES = [['Intake', 'Getting Started'], ['Approval', 'Brand Approval'], ['Production', 'In Production'], ['SupplierDelivery', 'Supplier & Delivery'], ['Completed', 'Delivered']];
+        var STAGE_NAME = {}; STAGES.forEach(function (s) { STAGE_NAME[s[0]] = s[1]; });
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+        }
+        function dash() { return (typeof dashboardState !== 'undefined' && dashboardState) ? dashboardState : null; }
+        function sla(item, now) { try { return SLA.computeSla(item, now); } catch (e) { return null; } }
+        function role() { return (typeof currentRole !== 'undefined') ? currentRole : ''; }
+        function parseMs(v) {
+            if (!v) return NaN;
+            var s = String(v);
+            if (/T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(s)) s += 'Z';
+            return new Date(s).getTime();
+        }
+        function fmtDay(ms, withYear) {
+            return new Date(ms).toLocaleDateString('en-ZA', withYear ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' });
+        }
+        function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+        function who() {
+            if (typeof loggedInUser !== 'undefined' && loggedInUser && loggedInUser.name) {
+                return (typeof profileDisplayName === 'function') ? profileDisplayName(loggedInUser.name) : loggedInUser.name;
+            }
+            return 'Demo user';
+        }
+
+        // =============================================================
+        // PART 1 · KPI tiles agree with the SLA clock
+        // =============================================================
+        function setText(id, text) { var el = document.getElementById(id); if (el) el.textContent = text; }
+        function adjustKpis() {
+            var d = dash();
+            if (!d || !d.items || !d.summary) return;
+            var now = Date.now(), late = 0;
+            d.items.forEach(function (i) {
+                if (i.healthStatus === 'OnTrack') { var s = sla(i, now); if (s && s.state === 'late') late++; }
+            });
+            setText('kpiOnTrack', Math.max(0, (Number(d.summary.onTrack) || 0) - late));
+            setText('kpiRisk', (Number(d.summary.atRisk) || 0) + late);
+            var el = document.getElementById('kpiRisk');
+            var sub = el && el.parentNode && el.parentNode.querySelector('.sub');
+            if (sub) {
+                if (!sub.hasAttribute('data-orig')) sub.setAttribute('data-orig', sub.textContent);
+                sub.textContent = late > 0 ? 'Includes ' + late + ' past SLA' : sub.getAttribute('data-orig');
+            }
+        }
+        if (typeof loadDashboard === 'function') {
+            var origLoad = loadDashboard;
+            loadDashboard = async function () {
+                var r = await origLoad.apply(this, arguments);
+                try { adjustKpis(); } catch (e) { console.warn('KPI alignment skipped', e); }
+                return r;
+            };
+        }
+        // Executive Overview: count overdue items as at risk too
+        if (typeof renderExecutive === 'function') {
+            var origExec = renderExecutive;
+            renderExecutive = function () {
+                var d = dash();
+                if (!d || !d.items) return origExec.apply(this, arguments);
+                var real = d.items, now = Date.now();
+                d.items = real.map(function (i) {
+                    var s = (i.healthStatus === 'OnTrack') ? sla(i, now) : null;
+                    if (!s || s.state !== 'late') return i;
+                    var copy = {}; for (var k in i) { if (Object.prototype.hasOwnProperty.call(i, k)) copy[k] = i[k]; }
+                    copy.healthStatus = 'AtRisk';
+                    return copy;
+                });
+                try { return origExec.apply(this, arguments); } finally { d.items = real; }
+            };
+        }
+        setInterval(function () { try { adjustKpis(); } catch (e) { /* ignore */ } }, 30000);
+
+        // =============================================================
+        // PART 2 · Weekly summary report
+        // =============================================================
+        function collect() {
+            var d = dash() || {}, items = d.items || [], logs = d.logs || [], now = Date.now(), weekAgo = now - 7 * DAY;
+            var active = items.filter(function (i) { return i.stage !== 'Completed'; });
+            var delivered = items.filter(function (i) { return i.stage === 'Completed'; });
+            var rows = active.map(function (i) {
+                var s = sla(i, now);
+                return { i: i, s: s, late: !!(s && s.state === 'late'), urgent: !!(s && s.state === 'urgent'), risk: i.healthStatus === 'AtRisk', signoff: i.stage === 'Approval' };
+            });
+            var late = rows.filter(function (r) { return r.late; });
+            var atRisk = rows.filter(function (r) { return r.late || r.risk; });
+            var signoff = rows.filter(function (r) { return r.signoff; });
+            var onTrack = rows.filter(function (r) { return !r.late && !r.risk; });
+            var attention = rows.filter(function (r) { return r.late || r.risk || r.signoff || r.urgent; });
+            function rank(r) { return r.late ? 0 : (r.risk ? 1 : (r.signoff ? 2 : 3)); }
+            attention.sort(function (a, b) {
+                var d1 = rank(a) - rank(b);
+                if (d1) return d1;
+                return (a.s ? a.s.left : 1e15) - (b.s ? b.s.left : 1e15);
+            });
+            attention.forEach(function (r) {
+                var reasons = [];
+                if (r.late) reasons.push(r.s.text);
+                if (r.risk && !r.late) reasons.push('Flagged at risk');
+                if (r.signoff) reasons.push('Waiting for sign-off');
+                if (r.urgent && !r.late) reasons.push(r.s.text);
+                r.reason = reasons.join(' · ');
+                r.tone = (r.late || r.risk) ? 'bad' : 'warn';
+            });
+            var week = logs.filter(function (l) { var t = parseMs(l.timestamp); return !isNaN(t) && t >= weekAgo; });
+            var count = {};
+            week.forEach(function (l) { count[l.actionType] = (count[l.actionType] || 0) + 1; });
+            var suppliers = rows.filter(function (r) { var s = String(r.i.supplierName || ''); return s && !/internal/i.test(s); });
+            var stageCounts = STAGES.map(function (s) { return [s[1], items.filter(function (i) { return i.stage === s[0]; }).length]; });
+            return {
+                d: d, now: now, weekAgo: weekAgo, active: active, delivered: delivered, late: late, atRisk: atRisk, signoff: signoff,
+                onTrack: onTrack, attention: attention, week: week, count: count, suppliers: suppliers, stageCounts: stageCounts,
+                hours: d.summary && d.summary.hoursSavedWeekly != null ? d.summary.hoursSavedWeekly : null
+            };
+        }
+        var WEEK_DEFS = [['Approved', 'approval', 'approvals'], ['ChangesRequested', 'change request', 'change requests'], ['Created', 'new request', 'new requests'], ['StageMoved', 'stage move', 'stage moves'], ['SupplierUpdate', 'supplier update', 'supplier updates']];
+        function nounFor(x, n) { return n === 1 ? x[1] : x[2]; }
+        function headline(m) {
+            var org = (m.d.workspace && m.d.workspace.companyName) || 'this workspace';
+            if (m.active.length === 0) return 'There are no active deliverables in <strong>' + esc(org) + '</strong> right now.';
+            var t = '<strong>' + plural(m.active.length, 'deliverable is', 'deliverables are') + ' active</strong> in ' + esc(org) + '. ';
+            t += '<strong>' + m.onTrack.length + ' on track</strong>';
+            t += ', <strong>' + m.atRisk.length + ' at risk</strong>' + (m.late.length ? ' (' + m.late.length + ' past SLA)' : '');
+            t += ' and <strong>' + m.signoff.length + ' waiting for sign-off</strong>. ';
+            t += m.delivered.length ? plural(m.delivered.length, 'item has', 'items have') + ' been delivered to date.' : 'Nothing has been delivered yet.';
+            return t;
+        }
+        function plainHeadline(m) { return headline(m).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&'); }
+
+        function tableAttention(m) {
+            if (!m.attention.length) return '<div class="fvr-empty">Nothing needs attention. Every active deliverable is inside its SLA and nothing is waiting for sign-off.</div>';
+            return '<div class="fvr-scroll"><table class="fvr-table"><thead><tr><th>Ref</th><th>Deliverable</th><th>Owner</th><th>Stage</th><th>Why it needs attention</th></tr></thead><tbody>' +
+                m.attention.map(function (r) {
+                    return '<tr><td class="ref">' + esc(r.i.referenceCode) + '</td><td class="ttl">' + esc(r.i.title) + '</td><td>' + esc(r.i.ownerName) +
+                        '</td><td>' + esc(STAGE_NAME[r.i.stage] || r.i.stage) + '</td><td><span class="fvr-tag ' + r.tone + '">' + esc(r.reason) + '</span></td></tr>';
+                }).join('') + '</tbody></table></div>';
+        }
+        function tableSuppliers(m) {
+            if (!m.suppliers.length) return '<div class="fvr-empty">No external supplier work is active.</div>';
+            return '<div class="fvr-scroll"><table class="fvr-table"><thead><tr><th>Ref</th><th>Deliverable</th><th>Supplier</th><th>Status</th><th>Time</th></tr></thead><tbody>' +
+                m.suppliers.map(function (r) {
+                    var tone = r.late ? 'bad' : (r.urgent ? 'warn' : 'ok');
+                    return '<tr><td class="ref">' + esc(r.i.referenceCode) + '</td><td class="ttl">' + esc(r.i.title) + '</td><td>' + esc(r.i.supplierName) +
+                        '</td><td>' + esc(r.i.supplierDeliverableStatus || '—') + '</td><td>' + (r.s ? '<span class="fvr-tag ' + tone + '">' + esc(r.s.text) + '</span>' : '—') + '</td></tr>';
+                }).join('') + '</tbody></table></div>';
+        }
+        function weekChips(m) {
+            var defs = WEEK_DEFS;
+            var chips = defs.filter(function (x) { return m.count[x[0]]; }).map(function (x) { return '<span class="fvr-chip"><b>' + m.count[x[0]] + '</b> ' + nounFor(x, m.count[x[0]]) + '</span>'; }).join('');
+            return chips || '<div class="fvr-empty">No activity was recorded in the last 7 days.</div>';
+        }
+        function weekFeed(m) {
+            var rows = m.week.slice(0, 6);
+            if (!rows.length) return '';
+            return '<ul class="fvr-feed">' + rows.map(function (l) {
+                var t = parseMs(l.timestamp);
+                return '<li><strong>' + esc(l.referenceCode) + '</strong> · ' + esc(l.description) + ' <span>— ' + esc(l.actorName) + (isNaN(t) ? '' : ', ' + esc(fmtDay(t))) + '</span></li>';
+            }).join('') + '</ul>';
+        }
+        function tile(n, label, color) { return '<div class="fvr-tile" style="--tc:' + color + ';"><div class="n">' + esc(n) + '</div><div class="l">' + esc(label) + '</div></div>'; }
+
+        function renderReport() {
+            var m = collect(), paper = document.getElementById('fvrPaper');
+            if (!paper) return;
+            var org = (m.d.workspace && m.d.workspace.companyName) || 'Workspace';
+            var forWhom = (document.getElementById('fvrFor') || {}).value || 'Leadership team';
+            paper.innerHTML =
+                '<div class="fvr-head"><div class="fvr-eyebrow">Weekly Summary · ' + esc(org) + '</div>' +
+                '<h1>Brand &amp; Marketing Operations</h1>' +
+                '<div class="fvr-sub">' + esc(fmtDay(m.weekAgo)) + ' – ' + esc(fmtDay(m.now, true)) + ' · Prepared for ' + esc(forWhom) + ' by ' + esc(who()) + '</div></div>' +
+                '<div class="fvr-body">' +
+                '<p class="fvr-lead">' + headline(m) + '</p>' +
+                '<div class="fvr-tiles">' +
+                    tile(m.active.length, 'Active', '#26B4D7') + tile(m.onTrack.length, 'On track', '#16A34A') +
+                    tile(m.atRisk.length, 'At risk', '#F25438') + tile(m.signoff.length, 'Awaiting sign-off', '#D97706') +
+                    tile(m.delivered.length, 'Delivered', '#0F8FB3') + (m.hours != null ? tile(m.hours + 'h', 'Saved per week', '#0F8FB3') : '') +
+                '</div>' +
+                '<div class="fvr-sec"><h2>Needs attention <small>' + m.attention.length + ' item' + (m.attention.length === 1 ? '' : 's') + '</small></h2>' + tableAttention(m) + '</div>' +
+                '<div class="fvr-sec"><h2>Supplier work <small>' + m.suppliers.length + ' active</small></h2>' + tableSuppliers(m) + '</div>' +
+                '<div class="fvr-sec"><h2>Pipeline</h2><div class="fvr-chips">' + m.stageCounts.map(function (s) { return '<span class="fvr-chip">' + esc(s[0]) + ' <b>' + s[1] + '</b></span>'; }).join('') + '</div></div>' +
+                '<div class="fvr-sec"><h2>Last 7 days</h2><div class="fvr-chips">' + weekChips(m) + '</div>' + weekFeed(m) + '</div>' +
+                '</div>' +
+                '<div class="fvr-foot"><span>Generated ' + esc(new Date(m.now).toLocaleString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })) + ' from live workspace data</span><span>Flowverge · Where brand and marketing is governed.</span></div>';
+            return m;
+        }
+        function plainText() {
+            var m = collect();
+            var org = (m.d.workspace && m.d.workspace.companyName) || 'Workspace';
+            var forWhom = (document.getElementById('fvrFor') || {}).value || 'Leadership team';
+            var L = [];
+            L.push('WEEKLY SUMMARY · ' + org);
+            L.push(fmtDay(m.weekAgo) + ' – ' + fmtDay(m.now, true) + ' · Prepared for ' + forWhom + ' by ' + who());
+            L.push('');
+            L.push(plainHeadline(m));
+            L.push('');
+            L.push('NEEDS ATTENTION (' + m.attention.length + ')');
+            if (!m.attention.length) L.push('- Nothing. Every active deliverable is inside its SLA.');
+            m.attention.forEach(function (r) { L.push('- ' + r.i.referenceCode + ' ' + r.i.title + ' — ' + r.reason + ' (Owner: ' + r.i.ownerName + ')'); });
+            L.push('');
+            L.push('PIPELINE: ' + m.stageCounts.map(function (s) { return s[0] + ' ' + s[1]; }).join(' · '));
+            var defs = WEEK_DEFS;
+            var wk = defs.filter(function (x) { return m.count[x[0]]; }).map(function (x) { return m.count[x[0]] + ' ' + nounFor(x, m.count[x[0]]); });
+            L.push('LAST 7 DAYS: ' + (wk.length ? wk.join(', ') : 'no recorded activity'));
+            if (m.hours != null) L.push('FOLLOW-UP TIME SAVED: ' + m.hours + 'h per week');
+            return L.join('\n');
+        }
+
+        // ---------- overlay + controls ----------
+        function ensureOverlay() {
+            var ov = document.getElementById('fvReportOverlay');
+            if (ov) return ov;
+            ov = document.createElement('div');
+            ov.id = 'fvReportOverlay';
+            ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Weekly summary');
+            ov.innerHTML =
+                '<div class="fvr-bar">' +
+                '<label>Prepared for <input id="fvrFor" type="text" maxlength="60" placeholder="e.g. Leadership team"></label>' +
+                '<span class="fvr-spacer"></span><span class="fvr-toast" id="fvrToast" aria-live="polite"></span>' +
+                '<button type="button" class="btn-ghost" id="fvrCopy">Copy as text</button>' +
+                '<button type="button" class="btn-primary" id="fvrPrint">Print / Save as PDF</button>' +
+                '<button type="button" class="btn-ghost" id="fvrClose">Close</button></div>' +
+                '<div class="fvr-paper" id="fvrPaper"></div>';
+            document.body.appendChild(ov);
+            var input = ov.querySelector('#fvrFor');
+            try { input.value = localStorage.getItem('fv_report_for') || 'Leadership team'; } catch (e) { input.value = 'Leadership team'; }
+            input.addEventListener('input', function () { try { localStorage.setItem('fv_report_for', input.value); } catch (e) { /* ignore */ } renderReport(); });
+            ov.querySelector('#fvrClose').addEventListener('click', closeWeeklyReport);
+            ov.addEventListener('click', function (e) { if (e.target === ov) closeWeeklyReport(); });
+            ov.querySelector('#fvrPrint').addEventListener('click', printReport);
+            ov.querySelector('#fvrCopy').addEventListener('click', copyReport);
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ov.classList.contains('open')) closeWeeklyReport(); });
+            return ov;
+        }
+        function toast(msg) {
+            var t = document.getElementById('fvrToast'); if (!t) return;
+            t.textContent = msg; setTimeout(function () { if (t.textContent === msg) t.textContent = ''; }, 2600);
+        }
+        function copyReport() {
+            var text = plainText();
+            function fallback() {
+                var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+                document.body.appendChild(ta); ta.select();
+                var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+                document.body.removeChild(ta); toast(ok ? 'Copied to clipboard' : 'Copy failed. Use Print instead.');
+            }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(function () { toast('Copied to clipboard'); }, fallback);
+            } else { fallback(); }
+        }
+        function printReport() {
+            var d = dash(), org = (d && d.workspace && d.workspace.companyName) || 'Workspace';
+            var old = document.title;
+            document.title = 'Weekly summary - ' + org + ' - ' + new Date().toISOString().slice(0, 10);
+            var restore = function () { document.title = old; window.removeEventListener('afterprint', restore); };
+            window.addEventListener('afterprint', restore);
+            window.print();
+            setTimeout(restore, 4000);
+        }
+        function openWeeklyReport() {
+            if (role() === 'Supplier') return;
+            var ov = ensureOverlay();
+            renderReport();
+            ov.classList.add('open'); ov.scrollTop = 0;
+            document.body.style.overflow = 'hidden';
+        }
+        function closeWeeklyReport() {
+            var ov = document.getElementById('fvReportOverlay');
+            if (ov) ov.classList.remove('open');
+            document.body.style.overflow = '';
+        }
+        window.openWeeklyReport = openWeeklyReport;
+        window.closeWeeklyReport = closeWeeklyReport;
+
+        // ---------- sidebar entry (hidden from suppliers) ----------
+        function addSidebarButton() {
+            var nav = document.getElementById('mainNavTabs');
+            if (!nav || document.getElementById('tab-weekly')) return;
+            var b = document.createElement('button');
+            b.type = 'button'; b.id = 'tab-weekly'; b.className = 'nav-tab';
+            b.setAttribute('onclick', 'openWeeklyReport()');
+            b.innerHTML = '<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6M10 8h2"/></svg><span class="tab-label">Weekly Summary</span>';
+            nav.appendChild(b);
+        }
+        function syncSidebarButton() {
+            var b = document.getElementById('tab-weekly');
+            if (b) b.style.display = (role() === 'Supplier') ? 'none' : '';
+        }
+        addSidebarButton();
+        syncSidebarButton();
+        if (typeof applyRolePermissions === 'function') {
+            var origPerm = applyRolePermissions;
+            applyRolePermissions = function () {
+                var r = origPerm.apply(this, arguments);
+                try { syncSidebarButton(); if (role() === 'Supplier') closeWeeklyReport(); } catch (e) { /* ignore */ }
+                return r;
+            };
+        }
+        window.__fvReport = { collect: collect, plainText: plainText, adjustKpis: adjustKpis };
+    } catch (err) {
+        console.warn('Weekly summary add-on could not start', err);
+    }
+})();
+</script>
+
+
+
 </body>
 </html>
