@@ -3099,5 +3099,244 @@
 
 
     </script>
+    <!-- ============================================================
+     FLOWVERGE · SLA COUNTDOWN ADD-ON
+     Paste this whole block just BEFORE the closing </body> tag,
+     after the main <script> block.
+     ============================================================ -->
+<style>
+    /* SLA chip on each work card */
+    .sla-row { --sla-c: #16A34A; margin: 10px 0 4px; padding: 8px 10px; border-radius: 10px; background: #F6F9FC; border: 1px solid #E1E8EF; }
+    .sla-row.sla-urgent { --sla-c: #D97706; background: #FFFBEB; border-color: #FCD34D; }
+    .sla-row.sla-late { --sla-c: #DC2626; background: #FEF2F2; border-color: #FCA5A5; }
+    .sla-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 8px; font-size: 12px; }
+    .sla-label { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; color: var(--sla-c); white-space: nowrap; }
+    .sla-label svg { width: 14px; height: 14px; flex-shrink: 0; }
+    .sla-pct { font-size: 11px; font-weight: 600; color: #7A8FA0; white-space: nowrap; }
+    .sla-track { height: 6px; border-radius: 999px; background: #DDE6EE; margin-top: 7px; overflow: hidden; }
+    .sla-fill { height: 100%; border-radius: 999px; background: var(--sla-c); transition: width .4s ease; }
+
+    /* SLA watch strip above the board */
+    .sla-strip {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-bottom: 16px; padding: 10px 14px;
+        background: #FFFFFF; border: 1px solid #E1E8EF; border-radius: 12px;
+        box-shadow: 0 1px 2px rgba(11, 34, 48, 0.05), 0 8px 24px rgba(11, 34, 48, 0.06);
+        font-size: 13px; color: #566B7C;
+    }
+    .sla-strip .ttl { font-weight: 800; color: #0B2230; }
+    .sla-strip .hint { margin-left: auto; font-size: 11.5px; color: #7A8FA0; }
+    .sla-pillx { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid; white-space: nowrap; }
+    .sla-pillx.late { background: #FEE2E2; color: #B91C1C; border-color: #FCA5A5; }
+    .sla-pillx.urgent { background: #FEF3C7; color: #92400E; border-color: #FCD34D; }
+    .sla-pillx.ok { background: #DCFCE7; color: #166534; border-color: #86EFAC; }
+    .sla-pillx.zero { opacity: 0.45; }
+
+    /* SLA watch panel on the Executive Overview */
+    .sla-panel { margin-bottom: 16px; }
+    .sla-panel .sla-summary { display: flex; flex-wrap: wrap; gap: 8px; }
+</style>
+
+<script>
+(function () {
+    'use strict';
+    try {
+        var MIN = 60000, HR = 3600000, DAY = 86400000;
+        var CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+            });
+        }
+        function parseDate(v) {
+            if (!v) return null;
+            var s = String(v);
+            if (/T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(s)) s += 'Z'; // server times are UTC
+            var d = new Date(s);
+            return isNaN(d.getTime()) ? null : d;
+        }
+        function dash() { return (typeof dashboardState !== 'undefined' && dashboardState) ? dashboardState : null; }
+        function categoryDays(item) {
+            var d = dash(), cats = (d && d.categories) || [];
+            for (var i = 0; i < cats.length; i++) {
+                if (String(cats[i].name).toLowerCase() === String(item.channel || '').toLowerCase() && cats[i].defaultSlaDays > 0) return cats[i].defaultSlaDays;
+            }
+            return null;
+        }
+        function fmtSpan(ms) {
+            var m = Math.floor(ms / MIN), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60;
+            if (d > 0) return d + 'd ' + h + 'h';
+            if (h > 0) return h + 'h ' + mm + 'm';
+            return Math.max(mm, 1) + 'm';
+        }
+        // Core calculation from plain numbers (milliseconds)
+        function calc(dueMs, startMs, nowMs) {
+            var left = dueMs - nowMs;
+            var total = (startMs != null) ? dueMs - startMs : 0;
+            var used = total > 0 ? Math.min(1, Math.max(0, (nowMs - startMs) / total)) : null;
+            var state = 'ok';
+            if (left < 0) state = 'late';
+            else if (left < DAY || (used !== null && used >= 0.8)) state = 'urgent';
+            return {
+                state: state, left: left, used: used,
+                text: left < 0 ? 'Overdue by ' + fmtSpan(-left) : fmtSpan(left) + ' left',
+                pct: used !== null ? Math.round(used * 100) + '% of time used' : ''
+            };
+        }
+        function computeSla(item, nowMs) {
+            if (!item || item.stage === 'Completed') return null;
+            var due = parseDate(item.dueDate);
+            if (!due) return null;
+            var start = parseDate(item.createdAt);
+            if (!start || start.getTime() >= due.getTime()) {
+                var days = categoryDays(item);
+                start = days ? new Date(due.getTime() - days * DAY) : null;
+            }
+            var r = calc(due.getTime(), start ? start.getTime() : null, nowMs);
+            r.dueMs = due.getTime();
+            r.startMs = start ? start.getTime() : null;
+            return r;
+        }
+        function chipHtml(sla) {
+            var bar = sla.used !== null
+                ? '<div class="sla-track"><div class="sla-fill" style="width:' + Math.round(sla.used * 100) + '%"></div></div>' : '';
+            return '<div class="sla-row sla-' + sla.state + '" data-sla-due="' + sla.dueMs + '" data-sla-start="' + (sla.startMs == null ? '' : sla.startMs) + '">' +
+                '<div class="sla-top"><span class="sla-label">' + CLOCK + '<span class="sla-text">' + esc(sla.text) + '</span></span>' +
+                '<span class="sla-pct">' + esc(sla.pct) + '</span></div>' + bar + '</div>';
+        }
+
+        // ---------- 1. SLA chip on every board card ----------
+        if (typeof buildCardHtml === 'function') {
+            var origCard = buildCardHtml;
+            buildCardHtml = function (item) {
+                var html = origCard.apply(this, arguments);
+                try {
+                    var sla = computeSla(item, Date.now());
+                    if (!sla) return html;
+                    // Auto-flag: a card past its deadline can no longer say "On Track"
+                    if (sla.state === 'late') {
+                        html = html.replace(/(<span class="health-badge health-)OnTrack(">)On Track(<\/span>)/, '$1AtRisk$2Overdue$3');
+                    }
+                    var chip = chipHtml(sla);
+                    var marker = html.indexOf('<div class="meta-row">') >= 0 ? '<div class="meta-row">' : '<div class="card-actions">';
+                    if (html.indexOf(marker) >= 0) html = html.replace(marker, function () { return chip + marker; });
+                } catch (e) { console.warn('SLA chip skipped', e); }
+                return html;
+            };
+        }
+
+        // ---------- 2. SLA watch strip above the board ----------
+        function counts() {
+            var d = dash(), items = (d && d.items) || [], now = Date.now(), c = { late: 0, urgent: 0, ok: 0, rows: [] };
+            items.forEach(function (i) {
+                var s = computeSla(i, now);
+                if (!s) return;
+                c[s.state]++;
+                c.rows.push({ item: i, sla: s });
+            });
+            return c;
+        }
+        function ensureStrip() {
+            var el = document.getElementById('slaStrip');
+            if (el) return el;
+            var board = document.getElementById('view-board');
+            if (!board || !board.parentNode) return null;
+            el = document.createElement('div');
+            el.id = 'slaStrip';
+            el.className = 'sla-strip';
+            board.parentNode.insertBefore(el, board);
+            return el;
+        }
+        function pill(cls, n, label) {
+            return '<span class="sla-pillx ' + cls + (n === 0 ? ' zero' : '') + '">' + n + ' ' + label + '</span>';
+        }
+        function refreshStrip() {
+            var el = ensureStrip();
+            if (!el) return;
+            var board = document.getElementById('view-board');
+            var c = counts();
+            var supplier = (typeof currentRole !== 'undefined' && currentRole === 'Supplier');
+            var visible = board && getComputedStyle(board).display !== 'none' && !supplier && c.rows.length > 0;
+            el.style.display = visible ? 'flex' : 'none';
+            el.innerHTML = '<span class="ttl">SLA watch</span>' +
+                pill('late', c.late, 'overdue') + pill('urgent', c.urgent, 'due soon') + pill('ok', c.ok, 'on track') +
+                '<span class="hint">Due soon = under 24h left or 80% of time used</span>';
+        }
+        if (typeof renderBoard === 'function') {
+            var origBoard = renderBoard;
+            renderBoard = function () {
+                var r = origBoard.apply(this, arguments);
+                try { refreshStrip(); } catch (e) { console.warn('SLA strip skipped', e); }
+                return r;
+            };
+        }
+        if (typeof switchView === 'function') {
+            var origSwitch = switchView;
+            switchView = function () {
+                var r = origSwitch.apply(this, arguments);
+                try { refreshStrip(); } catch (e) { /* ignore */ }
+                return r;
+            };
+        }
+
+        // ---------- 3. SLA watch panel on the Executive Overview ----------
+        function addExecPanel() {
+            var body = document.getElementById('execBody');
+            if (!body || !dash()) return;
+            var old = body.querySelector('.sla-panel');
+            if (old) old.remove();
+            var c = counts();
+            var watch = c.rows.filter(function (r) { return r.sla.state !== 'ok'; })
+                .sort(function (a, b) { return a.sla.left - b.sla.left; }).slice(0, 6);
+            var labels = (typeof STAGE_LABELS !== 'undefined') ? STAGE_LABELS : {};
+            var list = watch.map(function (r) {
+                var i = r.item;
+                return '<div class="q-item ' + (r.sla.state === 'late' ? 'risk' : '') + '">' +
+                    '<div class="q-main"><div class="q-ref">' + esc(i.referenceCode) + ' · ' + esc(i.channel) + '</div>' +
+                    '<div class="q-title">' + esc(i.title) + '</div>' +
+                    '<div class="q-meta"><span>Owner: <strong>' + esc(i.ownerName) + '</strong></span><span>' + esc(labels[i.stage] || i.stage) + '</span></div></div>' +
+                    '<div class="q-actions"><span class="sla-pillx ' + r.sla.state + '">' + esc(r.sla.text) + '</span></div></div>';
+            }).join('');
+            var empty = '<div class="empty-state"><span class="ok"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>' +
+                (c.rows.length ? 'Every active deliverable is inside its SLA.' : 'No active deliverables to track.') + '</div>';
+            var html = '<div class="panel sla-panel"><div class="panel-head"><h3>SLA watch</h3>' +
+                '<div class="sla-summary">' + pill('late', c.late, 'overdue') + pill('urgent', c.urgent, 'due soon') + pill('ok', c.ok, 'on track') + '</div></div>' +
+                '<div class="q-list">' + (list || empty) + '</div></div>';
+            var grid = body.querySelector('.exec-grid');
+            if (grid) grid.insertAdjacentHTML('afterend', html); else body.insertAdjacentHTML('beforeend', html);
+        }
+        if (typeof renderExecutive === 'function') {
+            var origExec = renderExecutive;
+            renderExecutive = function () {
+                var r = origExec.apply(this, arguments);
+                try { addExecPanel(); } catch (e) { console.warn('SLA panel skipped', e); }
+                return r;
+            };
+        }
+
+        // ---------- 4. Live countdown: refresh every 30 seconds ----------
+        function tick() {
+            var now = Date.now();
+            document.querySelectorAll('.sla-row[data-sla-due]').forEach(function (el) {
+                var due = Number(el.getAttribute('data-sla-due'));
+                var sRaw = el.getAttribute('data-sla-start');
+                var r = calc(due, sRaw === '' ? null : Number(sRaw), now);
+                el.className = 'sla-row sla-' + r.state;
+                var t = el.querySelector('.sla-text'); if (t) t.textContent = r.text;
+                var p = el.querySelector('.sla-pct'); if (p) p.textContent = r.pct;
+                var f = el.querySelector('.sla-fill'); if (f && r.used !== null) f.style.width = Math.round(r.used * 100) + '%';
+            });
+            refreshStrip();
+            if (document.querySelector('#execBody .sla-panel')) addExecPanel();
+        }
+        setInterval(tick, 30000);
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
+        window.__fvSla = { tick: tick, computeSla: computeSla };
+    } catch (err) {
+        console.warn('SLA countdown add-on could not start', err);
+    }
+})();
+</script>
+
 </body>
 </html>
