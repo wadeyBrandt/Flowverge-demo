@@ -1456,6 +1456,21 @@
         #staticOrgBadge .fv-org-tag { flex-shrink: 0; }
         .profile-trigger, #authStatusBtn.profile-trigger { text-align: left !important; }
         @media (min-width: 769px) { .topbar #staticOrgBadge .fv-org-tag { display: none; } }
+
+        /* ===== Mobile edge fix: stop the header and page from being wider than the phone ===== */
+    @media (max-width: 768px) {
+    html, body { max-width: 100%; overflow-x: clip; }
+    .topbar { box-sizing: border-box; max-width: 100%; }
+    .topbar .brand-lockup { flex-wrap: wrap; min-width: 0; max-width: 100%; row-gap: 8px; }
+    .topbar #workspaceSwitcher {
+        flex: 1 1 100%; width: 100%; max-width: 100% !important; min-width: 0; box-sizing: border-box;
+        text-overflow: ellipsis; overflow: hidden;
+    }
+    .topbar #staticOrgBadge { max-width: 100%; min-width: 0; }
+    .topbar .fv-org-divider { display: none; }
+    img, svg, table { max-width: 100%; }
+}
+
     </style>
 </head>
 <body>
