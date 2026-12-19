@@ -3,9 +3,11 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Flowverge.Api.Data;
+using Flowverge.Api.Security;
 
 namespace Flowverge.Api.Controllers
 {
@@ -20,9 +22,19 @@ namespace Flowverge.Api.Controllers
             _db = db;
         }
 
+        // The quick-fill demo accounts are handy for demos but list every user. Set the environment
+        // variable DEMO_ACCOUNTS=off on Render before real clients use the system.
+        private static bool DemoAccountsEnabled()
+        {
+            var flag = Environment.GetEnvironmentVariable("DEMO_ACCOUNTS");
+            return !string.Equals(flag, "off", StringComparison.OrdinalIgnoreCase);
+        }
+
         [HttpGet("demo-accounts")]
         public async Task<IActionResult> GetDemoAccounts()
         {
+            if (!DemoAccountsEnabled()) return Ok(Array.Empty<object>());
+
             var users = await _db.Users
                 .AsNoTracking()
                 .OrderBy(u => u.Id)
@@ -64,8 +76,20 @@ namespace Flowverge.Api.Controllers
             if (!isSeedDemoPassword && user.PasswordHash != computedHash)
                 return Unauthorized(new { message = "Invalid email or password." });
 
-            var tokenPayload = $"{user.Id}:{user.WorkspaceId}:{user.Role}:{DateTimeOffset.UtcNow.AddHours(12).ToUnixTimeSeconds()}";
-            var token = Convert.ToBase64String(Encoding.UTF8.GetBytes(tokenPayload));
+            // Signed token: it cannot be edited or invented by the browser.
+            var token = FvAuth.IssueToken(user);
+
+            // Proof images are loaded by <img> tags, which cannot send the token header.
+            // This HttpOnly cookie is only ever read by the proof image endpoint.
+            Response.Cookies.Append(FvAuth.MediaCookie, token, new CookieOptions
+            {
+                HttpOnly = true,
+                SameSite = SameSiteMode.Strict,
+                Secure = FvAuth.IsHttps(Request),
+                Path = FvAuth.MediaCookiePath,
+                Expires = DateTimeOffset.UtcNow.Add(FvAuth.TokenLife),
+                IsEssential = true
+            });
 
             return Ok(new
             {
@@ -80,6 +104,19 @@ namespace Flowverge.Api.Controllers
                     roleLabel = user.RoleLabel
                 }
             });
+        }
+
+        [HttpPost("logout")]
+        public IActionResult Logout()
+        {
+            Response.Cookies.Delete(FvAuth.MediaCookie, new CookieOptions
+            {
+                HttpOnly = true,
+                SameSite = SameSiteMode.Strict,
+                Secure = FvAuth.IsHttps(Request),
+                Path = FvAuth.MediaCookiePath
+            });
+            return Ok(new { message = "Signed out." });
         }
 
         public static string HashPassword(string password)

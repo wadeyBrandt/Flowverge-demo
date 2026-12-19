@@ -1,15 +1,18 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Flowverge.Api.Data;
 using Flowverge.Api.Models;
+using Flowverge.Api.Security;
 
 namespace Flowverge.Api.Controllers
 {
     [ApiController]
     [Route("api/v1/proofing")]
+    [FvAuthorize] // signed-in users only; role rules are on each action
     public class ProofController : ControllerBase
     {
         private readonly FlowvergeDbContext _db;
@@ -17,32 +20,14 @@ namespace Flowverge.Api.Controllers
         private const int MaxImageBytes = 3 * 1024 * 1024;
         private const int MaxDataUrlChars = 4_400_000;
 
-        // Role keys sent by the browser (same trust model as the rest of the app for now).
-        private static readonly string[] UploadRoles = { "MarketingOps", "BrandLead", "SiteAdmin", "Supplier" };
-        private static readonly string[] DecideRoles = { "BrandLead", "Executive", "SiteAdmin" };
-        private static readonly string[] CommentRoles = { "MarketingOps", "BrandLead", "SiteAdmin", "Supplier", "Executive" };
-
         public ProofController(FlowvergeDbContext db)
         {
             _db = db;
         }
 
+        private FvUser Me => FvAuth.Current(HttpContext)!;
+
         // ---------- helpers ----------
-
-        private static string Clean(string? value, int max)
-        {
-            var text = (value ?? string.Empty).Trim();
-            return text.Length > max ? text.Substring(0, max) : text;
-        }
-
-        // "Keron / Site Admin" -> "keron", "Wade Brandt (Marketing Ops)" -> "wade brandt"
-        private static string NormName(string? value)
-        {
-            var text = (value ?? string.Empty).Trim();
-            var cut = text.IndexOfAny(new[] { '(', '/' });
-            if (cut > 0) text = text.Substring(0, cut);
-            return text.Trim().ToLowerInvariant();
-        }
 
         private static bool IsHttpUrl(string value)
         {
@@ -55,20 +40,47 @@ namespace Flowverge.Api.Controllers
             return round.Status == "InReview" || round.Status == "ChangesRequested";
         }
 
+        // A deliverable is visible when it is in the caller's organisation and, for suppliers, theirs.
+        private async Task<WorkItem?> LoadVisibleItemAsync(int itemId)
+        {
+            var item = await _db.WorkItems.FirstOrDefaultAsync(w => w.Id == itemId);
+            if (item == null || !FvAuth.CanSeeItem(Me, item)) return null;
+            return item;
+        }
+
+        private async Task<(ProofRound? Round, WorkItem? Item)> LoadVisibleRoundAsync(int roundId)
+        {
+            var round = await _db.ProofRounds.FirstOrDefaultAsync(r => r.Id == roundId);
+            if (round == null) return (null, null);
+            var item = await LoadVisibleItemAsync(round.WorkItemId);
+            if (item == null) return (null, null);
+            return (round, item);
+        }
+
         // ---------- reads ----------
 
         // One row per deliverable that has proofs: latest version, its status and open comment count.
         [HttpGet("summary")]
         public async Task<IActionResult> GetSummary([FromQuery] int workspaceId = 1)
         {
+            var me = Me;
+            var wsId = me.Role == FvRoles.SiteAdmin ? workspaceId : me.WorkspaceId;
+
             var rounds = await _db.ProofRounds
                 .AsNoTracking()
-                .Where(r => r.WorkspaceId == workspaceId)
+                .Where(r => r.WorkspaceId == wsId)
                 .ToListAsync();
+
+            if (me.Role == FvRoles.Supplier)
+            {
+                var items = await _db.WorkItems.AsNoTracking().Where(w => w.WorkspaceId == wsId).ToListAsync();
+                var allowed = new HashSet<int>(items.Where(i => FvAuth.SupplierMatches(me, i.SupplierName)).Select(i => i.Id));
+                rounds = rounds.Where(r => allowed.Contains(r.WorkItemId)).ToList();
+            }
 
             var openComments = await _db.ProofComments
                 .AsNoTracking()
-                .Where(c => c.WorkspaceId == workspaceId && c.ParentCommentId == null && !c.IsResolved)
+                .Where(c => c.WorkspaceId == wsId && c.ParentCommentId == null && !c.IsResolved)
                 .ToListAsync();
 
             var result = rounds
@@ -94,7 +106,7 @@ namespace Flowverge.Api.Controllers
         [HttpGet("items/{itemId:int}")]
         public async Task<IActionResult> GetItemProofing(int itemId)
         {
-            var item = await _db.WorkItems.AsNoTracking().FirstOrDefaultAsync(w => w.Id == itemId);
+            var item = await LoadVisibleItemAsync(itemId);
             if (item == null) return NotFound(new { message = "Deliverable not found." });
 
             var rounds = await _db.ProofRounds
@@ -121,35 +133,36 @@ namespace Flowverge.Api.Controllers
         [HttpGet("rounds/{roundId:int}/image")]
         public async Task<IActionResult> GetImage(int roundId)
         {
+            var (round, item) = await LoadVisibleRoundAsync(roundId);
+            if (round == null || item == null) return NotFound();
+
             var image = await _db.ProofImages
                 .AsNoTracking()
                 .FirstOrDefaultAsync(i => i.ProofRoundId == roundId);
             if (image == null) return NotFound();
 
-            Response.Headers["Cache-Control"] = "private, max-age=86400";
+            Response.Headers["Cache-Control"] = "private, max-age=3600";
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
             return File(image.Bytes, string.IsNullOrWhiteSpace(image.ContentType) ? "image/jpeg" : image.ContentType);
         }
 
-        // ---------- upload a new version ----------
+        // ---------- upload a new version: Marketing Ops, Brand Lead, Supplier, Site Admin ----------
 
         public record CreateRoundDto(
             string? Notes,
             string? LinkUrl,
             string? ImageDataUrl,
-            string? ActorName,
-            string? ActorRole,
-            string? ActorRoleKey);
+            string? ActorRole);
 
         [HttpPost("items/{itemId:int}/rounds")]
+        [FvAuthorize(FvRoles.MarketingOps, FvRoles.BrandLead, FvRoles.SiteAdmin, FvRoles.Supplier)]
         public async Task<IActionResult> CreateRound(int itemId, [FromBody] CreateRoundDto dto)
         {
-            if (!UploadRoles.Contains(dto.ActorRoleKey ?? string.Empty))
-                return StatusCode(403, new { message = "Your role cannot upload proofs." });
-
-            var item = await _db.WorkItems.FindAsync(itemId);
+            var me = Me;
+            var item = await LoadVisibleItemAsync(itemId);
             if (item == null) return NotFound(new { message = "Deliverable not found." });
 
-            var link = Clean(dto.LinkUrl, 500);
+            var link = FvAuth.Clip(dto.LinkUrl, 500);
             if (link.Length > 0 && !IsHttpUrl(link))
                 return BadRequest(new { message = "The proof link must start with http:// or https://." });
 
@@ -189,10 +202,8 @@ namespace Flowverge.Api.Controllers
             if (bytes == null && link.Length == 0)
                 return BadRequest(new { message = "Add an image or a link to the proof." });
 
-            var actorName = Clean(dto.ActorName, 80);
-            if (actorName.Length == 0) actorName = "Workspace User";
-            var actorRole = Clean(dto.ActorRole, 80);
-            if (actorRole.Length == 0) actorRole = dto.ActorRoleKey ?? "Team Member";
+            var actorName = FvAuth.ShortName(me.FullName);
+            var actorRole = FvAuth.ActorLabel(me, dto.ActorRole);
 
             var lastVersion = await _db.ProofRounds
                 .Where(r => r.WorkItemId == itemId)
@@ -203,7 +214,7 @@ namespace Flowverge.Api.Controllers
                 WorkspaceId = item.WorkspaceId,
                 WorkItemId = itemId,
                 VersionNumber = lastVersion + 1,
-                Notes = Clean(dto.Notes, 1000),
+                Notes = FvAuth.Clip(dto.Notes, 1000),
                 LinkUrl = link.Length > 0 ? link : null,
                 HasImage = bytes != null,
                 Status = "InReview",
@@ -262,29 +273,25 @@ namespace Flowverge.Api.Controllers
             return Ok(round);
         }
 
-        // ---------- comments ----------
+        // ---------- comments: every role that can see the deliverable ----------
 
         public record CreateCommentDto(
             string? Body,
             double? PinX,
             double? PinY,
             int? ParentCommentId,
-            string? ActorName,
-            string? ActorRole,
-            string? ActorRoleKey);
+            string? ActorRole);
 
         [HttpPost("rounds/{roundId:int}/comments")]
         public async Task<IActionResult> CreateComment(int roundId, [FromBody] CreateCommentDto dto)
         {
-            if (!CommentRoles.Contains(dto.ActorRoleKey ?? string.Empty))
-                return StatusCode(403, new { message = "Your role cannot comment on proofs." });
-
-            var round = await _db.ProofRounds.FindAsync(roundId);
-            if (round == null) return NotFound(new { message = "Version not found." });
+            var me = Me;
+            var (round, item) = await LoadVisibleRoundAsync(roundId);
+            if (round == null || item == null) return NotFound(new { message = "Version not found." });
             if (!IsOpenForComments(round))
                 return Conflict(new { message = "This version is locked, so comments are closed." });
 
-            var body = Clean(dto.Body, 2000);
+            var body = FvAuth.Clip(dto.Body, 2000);
             if (body.Length == 0)
                 return BadRequest(new { message = "Write a comment first." });
 
@@ -318,11 +325,6 @@ namespace Flowverge.Api.Controllers
                 pinNumber = (maxPin ?? 0) + 1;
             }
 
-            var actorName = Clean(dto.ActorName, 80);
-            if (actorName.Length == 0) actorName = "Workspace User";
-            var actorRole = Clean(dto.ActorRole, 80);
-            if (actorRole.Length == 0) actorRole = dto.ActorRoleKey ?? "Team Member";
-
             var comment = new ProofComment
             {
                 WorkspaceId = round.WorkspaceId,
@@ -330,8 +332,8 @@ namespace Flowverge.Api.Controllers
                 ProofRoundId = roundId,
                 ParentCommentId = parentId,
                 Body = body,
-                AuthorName = actorName,
-                AuthorRole = actorRole,
+                AuthorName = FvAuth.ShortName(me.FullName),
+                AuthorRole = FvAuth.ActorLabel(me, dto.ActorRole),
                 PinX = pinX,
                 PinY = pinY,
                 PinNumber = pinNumber,
@@ -344,50 +346,42 @@ namespace Flowverge.Api.Controllers
             return Ok(comment);
         }
 
-        public record ResolveDto(bool Resolved, string? ActorName, string? ActorRole, string? ActorRoleKey);
+        public record ResolveDto(bool Resolved);
 
         [HttpPost("comments/{commentId:int}/resolve")]
         public async Task<IActionResult> ResolveComment(int commentId, [FromBody] ResolveDto dto)
         {
-            if (!CommentRoles.Contains(dto.ActorRoleKey ?? string.Empty))
-                return StatusCode(403, new { message = "Your role cannot resolve comments." });
-
+            var me = Me;
             var comment = await _db.ProofComments.FindAsync(commentId);
             if (comment == null) return NotFound(new { message = "Comment not found." });
+
+            var (round, item) = await LoadVisibleRoundAsync(comment.ProofRoundId);
+            if (round == null || item == null) return NotFound(new { message = "Comment not found." });
+
             if (comment.ParentCommentId != null)
                 return BadRequest(new { message = "Resolve the main comment, not a reply." });
-
-            var round = await _db.ProofRounds.FindAsync(comment.ProofRoundId);
-            if (round == null || !IsOpenForComments(round))
+            if (!IsOpenForComments(round))
                 return Conflict(new { message = "This version is locked, so comments can no longer change." });
 
-            var actorName = Clean(dto.ActorName, 80);
-            if (actorName.Length == 0) actorName = "Workspace User";
-
             comment.IsResolved = dto.Resolved;
-            comment.ResolvedBy = dto.Resolved ? actorName : null;
+            comment.ResolvedBy = dto.Resolved ? FvAuth.ShortName(me.FullName) : null;
             comment.ResolvedAt = dto.Resolved ? DateTime.UtcNow : (DateTime?)null;
             await _db.SaveChangesAsync();
 
             return Ok(comment);
         }
 
-        // ---------- approve / request changes ----------
+        // ---------- approve / request changes: Brand Lead, CMO, Site Admin ----------
 
-        public record DecisionDto(bool Approved, string? Notes, string? ActorName, string? ActorRole, string? ActorRoleKey);
+        public record DecisionDto(bool Approved, string? Notes, string? ActorRole);
 
         [HttpPost("rounds/{roundId:int}/decision")]
+        [FvAuthorize(FvRoles.BrandLead, FvRoles.Executive, FvRoles.SiteAdmin)]
         public async Task<IActionResult> DecideRound(int roundId, [FromBody] DecisionDto dto)
         {
-            var roleKey = dto.ActorRoleKey ?? string.Empty;
-            if (!DecideRoles.Contains(roleKey))
-                return StatusCode(403, new { message = "Only a Brand Lead, CMO or Site Admin can approve a proof." });
-
-            var round = await _db.ProofRounds.FindAsync(roundId);
-            if (round == null) return NotFound(new { message = "Version not found." });
-
-            var item = await _db.WorkItems.FindAsync(round.WorkItemId);
-            if (item == null) return NotFound(new { message = "Deliverable not found." });
+            var me = Me;
+            var (round, item) = await LoadVisibleRoundAsync(roundId);
+            if (round == null || item == null) return NotFound(new { message = "Version not found." });
 
             var latestVersion = await _db.ProofRounds
                 .Where(r => r.WorkItemId == round.WorkItemId)
@@ -397,24 +391,18 @@ namespace Flowverge.Api.Controllers
             if (round.Status != "InReview")
                 return Conflict(new { message = "This version has already been decided. Upload a new version to continue." });
 
-            var actorName = Clean(dto.ActorName, 80);
-            if (actorName.Length == 0) actorName = "Workspace User";
-            var actorRole = Clean(dto.ActorRole, 80);
-            if (actorRole.Length == 0) actorRole = roleKey;
-
             // Separation of duties (Site Admin is exempt, as elsewhere in the app)
-            if (roleKey != "SiteAdmin")
+            if (me.Role != FvRoles.SiteAdmin)
             {
-                var me = NormName(actorName);
-                if (me.Length > 0 && me == NormName(item.OwnerName))
+                if (FvAuth.SameName(item.OwnerName, me.FullName))
                     return BadRequest(new { message = "Self-approval blocked: you own this deliverable, so a peer or CMO must review it." });
-                if (me.Length > 0 && me == NormName(round.UploadedBy))
+                if (FvAuth.SameName(round.UploadedBy, me.FullName))
                     return BadRequest(new { message = "You uploaded this version, so someone else must review it." });
             }
 
             var openCount = await _db.ProofComments.CountAsync(c =>
                 c.ProofRoundId == roundId && c.ParentCommentId == null && !c.IsResolved);
-            var note = Clean(dto.Notes, 500);
+            var note = FvAuth.Clip(dto.Notes, 500);
 
             if (dto.Approved && openCount > 0)
                 return BadRequest(new
@@ -427,6 +415,8 @@ namespace Flowverge.Api.Controllers
             if (!dto.Approved && openCount == 0 && note.Length == 0)
                 return BadRequest(new { message = "Add a comment or a note that explains what needs to change." });
 
+            var actorName = FvAuth.ShortName(me.FullName);
+            var actorRole = FvAuth.ActorLabel(me, dto.ActorRole);
             var plural = openCount == 1 ? string.Empty : "s";
 
             round.Status = dto.Approved ? "Approved" : "ChangesRequested";
