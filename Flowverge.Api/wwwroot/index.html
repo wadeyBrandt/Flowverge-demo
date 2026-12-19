@@ -4836,11 +4836,13 @@
 </script>
 
 <!-- ============================================================
-     FLOWVERGE · DEMO POLISH ADD-ON  (guided walkthrough + client-facing wording)   v3
+     FLOWVERGE · DEMO POLISH ADD-ON  (guided walkthrough + client-facing wording)   v4
      REPLACES the earlier demo-polish block. Delete the old one first (search for
      "DEMO POLISH ADD-ON" up to its closing </script>), then paste this whole block
-     just BEFORE the closing </body> tag, AFTER the main </script> and the other add-ons.
+     just BEFORE the closing </body> tag, AFTER the main </script> and the other add-ons
+     (it should sit below the Campaigns block).
      The guide only appears for the Site Admin account (e.g. admin@flowverge.co).
+     v4: 14 steps, with two new Campaigns steps (list, then a campaign's stats board).
      ============================================================ -->
 <style>
     #fvGuide[hidden] { display: none !important; }
@@ -4878,8 +4880,8 @@
         border-radius: 0 10px 10px 0; padding: 9px 12px;
     }
     .fvg-note { margin-top: 10px; font-size: 12px; font-weight: 600; color: #92400E; background: #FEF3C7; border: 1px solid #FCD34D; border-radius: 9px; padding: 7px 10px; }
-    .fvg-note[hidden] { display: none; }
     .fvg-note.info { color: #0B6E8A; background: #E0F5FB; border-color: #8FD4E8; }
+    .fvg-note[hidden] { display: none; }
     .fvg-actions { display: flex; gap: 8px; margin-top: 14px; }
     .fvg-b {
         font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; padding: 8px 14px; border-radius: 10px;
@@ -4907,7 +4909,7 @@
 (function () {
     'use strict';
     try {
-        var KEY = 'fv_demo_guide_v3';
+        var KEY = 'fv_demo_guide_v4';
         var PLAY = '<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/></svg>';
 
         // ---------- helpers that talk to the app (all guarded) ----------
@@ -4929,6 +4931,7 @@
         function asRole(role) { need(window.setViewAs, 'View as'); window.setViewAs(role); }
         function go(view) { need(window.switchView, 'Navigation'); window.switchView(view); }
         function items() { return (typeof dashboardState !== 'undefined' && dashboardState && dashboardState.items) || []; }
+
         // Remember which deliverables already existed when the guide was first opened,
         // so anything created afterwards is recognised as "the request you just made".
         function maxId() {
@@ -4957,6 +4960,27 @@
             for (i = 0; i < list.length; i++) { if (list[i].stage === 'Production') return list[i]; }
             for (i = 0; i < list.length; i++) { if (list[i].stage !== 'Completed') return list[i]; }
             return null;
+        }
+
+        // ---------- campaigns (from the Campaigns add-on) ----------
+        function campApi() {
+            var c = window.__fvCampaigns;
+            if (!c || !c.state || !c.state.ready || typeof c.calc !== 'function') {
+                throw new Error('Campaigns is not available yet. Deploy the Campaigns update, then refresh.');
+            }
+            return c;
+        }
+        // The campaign most worth showing: not completed, worst health first, then the one with most work
+        function pickCampaign(c) {
+            var list = (c.state.campaigns || []).filter(function (x) { return x.status !== 'Completed'; });
+            if (!list.length) return null;
+            var rank = { red: 0, amber: 1, green: 2, blue: 2, grey: 3 };
+            var scored = list.map(function (x) {
+                var r = c.calc(x);
+                return { c: x, r: r, k: (rank[r.health.cls] != null ? rank[r.health.cls] : 2) };
+            });
+            scored.sort(function (a, b) { return (a.k - b.k) || (b.r.total - a.r.total); });
+            return scored[0];
         }
 
         // ---------- spotlight: pulse the button the presenter should press next ----------
@@ -5035,20 +5059,44 @@
             {
                 title: 'Start with the CMO view',
                 show: 'Executive Overview',
-                say: 'Everything a marketing leader needs on one screen: what needs my sign-off, what is at risk, and whether we are inside our SLAs.',
+                say: 'Everything a marketing leader needs on one screen: what needs my sign-off, what is at risk, whether we are inside our SLAs, and how each campaign is tracking to launch.',
                 run: function () { asRole('Executive'); go('executive'); }
             },
             {
                 title: 'Follow the work on the board',
                 show: 'Workflow Board (as Marketing Ops)',
-                say: 'Four plain-English stages. The coloured edge shows health, and the bar counts down to the deadline agreed for that type of work.',
+                say: 'Four plain-English stages. The coloured edge shows health, the bar counts down to the deadline agreed for that type of work, and each card shows the campaign it belongs to.',
                 run: function () { asRole('MarketingOps'); go('board'); }
             },
             {
+                title: 'Group work into campaigns',
+                show: 'Campaigns page (as the CMO). Each card shows progress, health and days to launch.',
+                say: 'A campaign is a launch made of many deliverables. At a glance I can see how many are delivered, which campaigns are at risk and how close each one is to its launch date.',
+                run: function () {
+                    var c = campApi(); c.state.seg = 'active';
+                    asRole('Executive'); go('campaigns');
+                    var n = (c.state.campaigns || []).filter(function (x) { return x.status !== 'Completed'; }).length;
+                    return n ? n + (n === 1 ? ' active campaign' : ' active campaigns') + ' in this workspace. Select one to open its stats board.'
+                             : 'There are no campaigns yet. Select + New campaign to create one.';
+                }
+            },
+            {
+                title: "Open a campaign's stats board",
+                show: 'The stats board for the campaign that needs the most attention.',
+                say: 'Delivered against time elapsed tells me if we are on pace for launch. It lists what is overdue or waiting for sign-off, warns about anything due after launch, and shows supplier performance and on-time delivery.',
+                run: function () {
+                    var c = campApi(); asRole('Executive');
+                    var p = pickCampaign(c);
+                    if (!p) throw new Error('There are no active campaigns yet. Create one on the Campaigns page first.');
+                    c.open(p.c.id);
+                    return 'Showing ' + p.c.name + ' · ' + p.r.health.text + '.';
+                }
+            },
+            {
                 title: 'Start a request',
-                show: 'The New Work Request form opens. Enter a title, pick a category (the deadline fills itself), leave Supplier blank, then select Create Request.',
-                say: 'Nobody has to chase for deadlines. The category sets the turnaround, and the request lands on the board in stage one: Getting Work Started.',
-                note: 'This adds a real card. Leaving Supplier blank lets it follow the full path: approval, In Production, then Hand Off to Supplier. Entering a supplier sends it straight to that supplier once approved. Close the form without saving if you do not want a card.',
+                show: 'The New Work Request form opens. Enter a title, pick a category (the deadline fills itself) and a campaign, leave Supplier blank, then select Create Request.',
+                say: 'Nobody has to chase for deadlines. The category sets the turnaround, the campaign keeps the work grouped, and the request lands on the board in stage one: Getting Work Started.',
+                note: 'This adds a real card. Pick a campaign such as Summer Cape Winelands Launch to show it joining the campaign. Leaving Supplier blank lets it follow the full path: approval, In Production, then Hand Off to Supplier. Entering a supplier sends it straight to that supplier once approved. Close the form without saving if you do not want a card.',
                 run: function () { ensureBase(); asRole('MarketingOps'); go('board'); need(window.openIntakeModal, 'New request'); window.openIntakeModal(); }
             },
             {
@@ -5126,8 +5174,8 @@
             },
             {
                 title: 'Hand the CMO a summary',
-                show: 'Weekly Summary. Try Print / Save as PDF.',
-                say: 'One click gives a weekly summary: what is on track, what is at risk, and what needs sign-off. Print it or save it as a PDF.',
+                show: 'Weekly Summary. Scroll to the Campaigns table, then try Print / Save as PDF.',
+                say: 'One click gives a weekly summary: what is on track, what is at risk, what needs sign-off and how each campaign is tracking. Print it or save it as a PDF.',
                 run: function () { asRole('SiteAdmin'); go('board'); need(window.openWeeklyReport, 'Weekly Summary'); window.openWeeklyReport(); }
             },
             {
@@ -5139,7 +5187,7 @@
             {
                 title: 'Close with a question',
                 show: 'Back to the Executive Overview',
-                say: 'Ask: where does work get stuck for you today? Then offer to try Flowverge on one real workflow.',
+                say: 'Ask: where does work get stuck for you today, and which campaign are you worried about? Then offer to try Flowverge on one real workflow.',
                 run: function () { asRole('SiteAdmin'); go('executive'); }
             }
         ];
@@ -5316,6 +5364,7 @@
     }
 })();
 </script>
+
 
 <!-- ============================================================
      FLOWVERGE · MOBILE BOTTOM TAB BAR + "MORE" SHEET
