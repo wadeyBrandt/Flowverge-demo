@@ -5317,6 +5317,306 @@
 })();
 </script>
 
+<!-- ============================================================
+     FLOWVERGE · MOBILE BOTTOM TAB BAR + "MORE" SHEET
+     Paste this whole block just BEFORE the closing </body> tag,
+     AFTER the main </script> and the other add-on blocks.
+     Phones only (768px wide and under). Desktop is not touched.
+     It reuses your existing tabs, so roles, badges and the
+     "View as" switcher keep working with no other changes.
+     ============================================================ -->
+<style>
+    #fvTabbar, #fvMore { display: none; }
+
+    @media (max-width: 768px) {
+        /* The old dropdown menu and the header's New Request button are replaced by the bar */
+        html.fv-tabbar-on #mainNavTabs,
+        html.fv-tabbar-on #newRequestBtn,
+        html.fv-tabbar-on .fv-mnav-toggle { display: none !important; }
+        html.fv-tabbar-on body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+        html.fv-tabbar-on #fvAuthToast { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+        html.fv-tabbar-on #fvTabbar { display: flex; }
+        html.fv-tabbar-hide #fvTabbar { display: none !important; }
+    }
+
+    #fvTabbar {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 90; align-items: stretch; justify-content: space-around;
+        background: #08212F; border-top: 1px solid rgba(38, 180, 215, 0.28); box-shadow: 0 -8px 24px rgba(7, 30, 43, 0.28);
+        padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); font-family: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+    }
+    .fvt-item {
+        position: relative; flex: 1 1 0; min-width: 0; min-height: 52px; padding: 4px 2px; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 3px; border: 0; border-radius: 12px; background: none; cursor: pointer;
+        color: #98B6C8; font: 600 11px/1.1 'DM Sans', 'Segoe UI', system-ui, sans-serif; -webkit-tap-highlight-color: transparent;
+    }
+    .fvt-item span.lbl { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fvt-item svg { width: 22px; height: 22px; margin: 0; flex-shrink: 0; }
+    .fvt-item:active { background: rgba(255, 255, 255, 0.08); }
+    .fvt-item:focus-visible { outline: 2px solid #26B4D7; outline-offset: -2px; }
+    .fvt-item.on { color: #FFFFFF; }
+    .fvt-item.on svg { color: #26B4D7; }
+    .fvt-item.on::before {
+        content: ''; position: absolute; top: -7px; left: 26%; right: 26%; height: 3px; border-radius: 0 0 4px 4px; background: #26B4D7;
+    }
+    .fvt-new { color: #FFFFFF; }
+    .fvt-plus {
+        width: 46px; height: 46px; margin-top: -20px; border-radius: 50%; display: grid; place-items: center;
+        background: #26B4D7; color: #04202D; border: 3px solid #08212F; box-shadow: 0 6px 16px rgba(38, 180, 215, 0.45);
+    }
+    .fvt-plus svg { width: 24px; height: 24px; color: #04202D; }
+    .fvt-new:active .fvt-plus { transform: scale(0.94); }
+    .fvt-badge {
+        position: absolute; top: 2px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+        background: #F25438; color: #FFFFFF; font: 800 10.5px/18px 'DM Sans', system-ui, sans-serif; text-align: center;
+        box-shadow: 0 0 0 2px #08212F;
+    }
+    .fvt-badge[hidden] { display: none; }
+
+    /* "More" bottom sheet */
+    #fvMore { position: fixed; inset: 0; z-index: 95; align-items: flex-end; background: rgba(7, 30, 43, 0.55); }
+    #fvMore.open { display: flex; }
+    .fvm-sheet {
+        width: 100%; max-height: 78vh; overflow-y: auto; background: #FFFFFF; border-radius: 20px 20px 0 0;
+        padding: 8px 12px calc(16px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -16px 50px rgba(7, 30, 43, 0.4);
+        font-family: 'DM Sans', 'Segoe UI', system-ui, sans-serif; animation: fvmup 0.18s ease-out;
+    }
+    @keyframes fvmup { from { transform: translateY(28px); opacity: 0; } to { transform: none; opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .fvm-sheet { animation: none; } }
+    .fvm-grab { width: 42px; height: 4px; border-radius: 999px; background: #CFDCE6; margin: 6px auto 8px; }
+    .fvm-title { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #7A8FA0; padding: 4px 12px 8px; }
+    .fvm-item {
+        position: relative; width: 100%; min-height: 54px; padding: 0 14px; display: flex; align-items: center; gap: 14px; border: 0;
+        border-radius: 12px; background: none; cursor: pointer; text-align: left; color: #0B2230;
+        font: 600 15.5px 'DM Sans', 'Segoe UI', system-ui, sans-serif; -webkit-tap-highlight-color: transparent;
+    }
+    .fvm-item svg { width: 22px; height: 22px; flex-shrink: 0; color: #566B7C; margin: 0; }
+    .fvm-item:active, .fvm-item:focus-visible { background: #F0F6FA; outline: none; }
+    .fvm-item.on { background: #E0F5FB; color: #0B6E8A; }
+    .fvm-item.on svg { color: #0F8FB3; }
+    .fvm-item .fvm-count {
+        margin-left: auto; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: #F25438; color: #FFFFFF;
+        font: 800 12px/22px 'DM Sans', system-ui, sans-serif; text-align: center;
+    }
+    @media print { #fvTabbar, #fvMore { display: none !important; } }
+</style>
+
+<script>
+(function () {
+    'use strict';
+    try {
+        var PRIORITY = {
+            Executive: ['executive', 'board', 'suppliers', 'process'],
+            BrandLead: ['approvals', 'board', 'suppliers', 'process'],
+            MarketingOps: ['board', 'suppliers', 'process'],
+            Supplier: ['suppliers', 'brand'],
+            SiteAdmin: ['executive', 'board', 'approvals', 'suppliers']
+        };
+        var SHORT = {
+            'executive overview': 'Overview', 'workflow board': 'Board', 'process map': 'Process', 'suppliers': 'Suppliers',
+            'my deliverables': 'Deliverables', 'brand guardrails': 'Brand', 'diagnostic assessment': 'Diagnostic',
+            'activity log': 'Activity', 'site admin': 'Admin', 'weekly summary': 'Weekly', 'approvals': 'Approvals'
+        };
+        var PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+        var DOTS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>';
+        var FALLBACK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg>';
+        var mq = window.matchMedia ? window.matchMedia('(max-width: 768px)') : { matches: false };
+        var sig = '', moreKeys = [], lastFocus = null;
+
+        function el(id) { return document.getElementById(id); }
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+        }
+        function role() { return (typeof currentRole !== 'undefined') ? currentRole : ''; }
+        function appOn() { var a = el('appShell'); return !!a && getComputedStyle(a).display !== 'none'; }
+        function modalOpen() {
+            var list = document.querySelectorAll('.modal-backdrop');
+            for (var i = 0; i < list.length; i++) { if (getComputedStyle(list[i]).display !== 'none') return true; }
+            return false;
+        }
+        function canCreate() { var b = el('newRequestBtn'); return !!b && b.style.display !== 'none'; }
+
+        // ---------- read the real sidebar tabs (they stay the source of truth) ----------
+        function keyOf(btn) { return btn.getAttribute('data-view') || (btn.id || '').replace(/^tab-/, ''); }
+        function labelOf(btn) { var l = btn.querySelector('.tab-label'); return ((l || btn).textContent || '').trim(); }
+        function shortOf(label) { return SHORT[label.toLowerCase()] || (label.length > 11 ? label.split(' ')[0] : label); }
+        function realTabs() {
+            var out = [], nav = el('mainNavTabs');
+            if (!nav) return out;
+            var list = nav.querySelectorAll('.nav-tab');
+            for (var i = 0; i < list.length; i++) {
+                var b = list[i];
+                if (b.id === 'tab-demoguide' || b.style.display === 'none') continue;
+                var ico = b.querySelector('svg.nav-ico');
+                var label = labelOf(b);
+                out.push({
+                    el: b, key: keyOf(b), label: label, short: shortOf(label),
+                    icon: ico ? ico.outerHTML.replace(/class="[^"]*"/, '') : FALLBACK_ICON,
+                    active: b.classList.contains('active'),
+                    count: (b.querySelector('.nav-badge') || {}).textContent || ''
+                });
+            }
+            return out;
+        }
+        function findTab(key) {
+            var t = realTabs();
+            for (var i = 0; i < t.length; i++) { if (t[i].key === key) return t[i]; }
+            return null;
+        }
+
+        // ---------- decide what goes in the bar ----------
+        function plan() {
+            var tabs = realTabs(), byKey = {}, create = canCreate();
+            tabs.forEach(function (t) { byKey[t.key] = t; });
+            var order = (PRIORITY[role()] || []).filter(function (k) { return byKey[k]; });
+            tabs.forEach(function (t) { if (order.indexOf(t.key) < 0) order.push(t.key); });
+            var need = tabs.length + (create ? 1 : 0), primary, more;
+            if (need <= 5) { primary = order; more = []; }
+            else { primary = order.slice(0, create ? 3 : 4); more = order.slice(primary.length); }
+            return { byKey: byKey, primary: primary, more: more, create: create, tabs: tabs };
+        }
+        function itemHtml(t) {
+            return '<button type="button" class="fvt-item" data-k="' + esc(t.key) + '" aria-label="' + esc(t.label) + '">' + t.icon +
+                '<span class="lbl">' + esc(t.short) + '</span><span class="fvt-badge" hidden></span></button>';
+        }
+        function build(p) {
+            var bar = el('fvTabbar');
+            if (!bar) {
+                bar = document.createElement('nav');
+                bar.id = 'fvTabbar'; bar.setAttribute('aria-label', 'Main navigation');
+                document.body.appendChild(bar);
+                bar.addEventListener('click', onBarClick);
+            }
+            var html = '';
+            p.primary.forEach(function (k, i) {
+                if (p.create && i === 2) html += '<button type="button" class="fvt-item fvt-new" data-k="__new" aria-label="New work request"><span class="fvt-plus">' + PLUS + '</span><span class="lbl">New</span></button>';
+                html += itemHtml(p.byKey[k]);
+            });
+            if (p.create && p.primary.length < 3) html += '<button type="button" class="fvt-item fvt-new" data-k="__new" aria-label="New work request"><span class="fvt-plus">' + PLUS + '</span><span class="lbl">New</span></button>';
+            if (p.more.length) html += '<button type="button" class="fvt-item" data-k="__more" aria-haspopup="dialog" aria-expanded="false" aria-label="More">' + DOTS + '<span class="lbl">More</span><span class="fvt-badge" hidden></span></button>';
+            bar.innerHTML = html;
+            moreKeys = p.more.slice();
+        }
+
+        // ---------- keep active state + badges current ----------
+        function paint(p) {
+            var bar = el('fvTabbar'); if (!bar) return;
+            var activeKey = '';
+            p.tabs.forEach(function (t) { if (t.active) activeKey = t.key; });
+            var moreCount = 0, moreActive = false;
+            p.more.forEach(function (k) {
+                var n = parseInt(p.byKey[k].count, 10); if (n > 0) moreCount += n;
+                if (k === activeKey) moreActive = true;
+            });
+            bar.querySelectorAll('.fvt-item').forEach(function (b) {
+                var k = b.getAttribute('data-k'), on = (k === '__more') ? moreActive : (k === activeKey);
+                b.classList.toggle('on', on);
+                if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+                var badge = b.querySelector('.fvt-badge');
+                if (badge) {
+                    var n = (k === '__more') ? moreCount : parseInt((p.byKey[k] || {}).count, 10);
+                    if (n > 0) { badge.textContent = n > 99 ? '99+' : n; badge.hidden = false; } else { badge.hidden = true; }
+                }
+            });
+            var sheet = el('fvMore');
+            if (sheet && sheet.classList.contains('open')) {
+                sheet.querySelectorAll('.fvm-item').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-k') === activeKey); });
+            }
+        }
+
+        // ---------- the "More" bottom sheet ----------
+        function openMore() {
+            var p = plan(), sheet = el('fvMore');
+            if (!p.more.length) return;
+            if (!sheet) {
+                sheet = document.createElement('div');
+                sheet.id = 'fvMore'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-label', 'More');
+                document.body.appendChild(sheet);
+                sheet.addEventListener('click', function (e) {
+                    if (e.target === sheet) { closeMore(); return; }
+                    var b = e.target.closest ? e.target.closest('.fvm-item') : null; if (!b) return;
+                    var t = findTab(b.getAttribute('data-k'));
+                    closeMore(true);
+                    if (t) { t.el.click(); window.scrollTo(0, 0); setTimeout(sync, 60); }
+                });
+            }
+            var active = ''; p.tabs.forEach(function (t) { if (t.active) active = t.key; });
+            sheet.innerHTML = '<div class="fvm-sheet"><div class="fvm-grab" aria-hidden="true"></div><div class="fvm-title">More</div>' +
+                p.more.map(function (k) {
+                    var t = p.byKey[k], n = parseInt(t.count, 10);
+                    return '<button type="button" class="fvm-item' + (k === active ? ' on' : '') + '" data-k="' + esc(k) + '">' + t.icon + '<span>' + esc(t.label) + '</span>' +
+                        (n > 0 ? '<span class="fvm-count">' + n + '</span>' : '') + '</button>';
+                }).join('') + '</div>';
+            lastFocus = document.activeElement;
+            sheet.classList.add('open');
+            document.body.style.overflow = 'hidden';
+            var mb = document.querySelector('#fvTabbar [data-k="__more"]'); if (mb) mb.setAttribute('aria-expanded', 'true');
+            var first = sheet.querySelector('.fvm-item'); if (first) first.focus();
+        }
+        function closeMore(skipFocus) {
+            var sheet = el('fvMore'); if (!sheet || !sheet.classList.contains('open')) return;
+            sheet.classList.remove('open');
+            document.body.style.overflow = '';
+            var mb = document.querySelector('#fvTabbar [data-k="__more"]'); if (mb) mb.setAttribute('aria-expanded', 'false');
+            if (!skipFocus) { try { if (lastFocus && lastFocus.focus) lastFocus.focus(); } catch (e) { /* ignore */ } }
+        }
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMore(); });
+
+        function onBarClick(e) {
+            var b = e.target.closest ? e.target.closest('.fvt-item') : null; if (!b) return;
+            var k = b.getAttribute('data-k');
+            if (k === '__more') { var s = el('fvMore'); if (s && s.classList.contains('open')) closeMore(); else openMore(); return; }
+            if (k === '__new') { if (typeof openIntakeModal === 'function') openIntakeModal(); setTimeout(sync, 0); return; }
+            var t = findTab(k);
+            if (t) { t.el.click(); window.scrollTo(0, 0); setTimeout(sync, 60); }
+        }
+
+        // ---------- main sync loop ----------
+        var queued = false;
+        var watched = [];
+        function watchModals() {
+            if (!window.MutationObserver) return;
+            var list = document.querySelectorAll('.modal-backdrop');
+            for (var i = 0; i < list.length; i++) {
+                if (watched.indexOf(list[i]) >= 0) continue;
+                watched.push(list[i]);
+                new MutationObserver(queue).observe(list[i], { attributes: true, attributeFilter: ['style', 'class'] });
+            }
+        }
+        function sync() {
+            var html = document.documentElement;
+            watchModals();
+            var on = !!mq.matches && appOn();
+            html.classList.toggle('fv-tabbar-on', on);
+            if (!on) { closeMore(true); return; }
+            html.classList.toggle('fv-tabbar-hide', modalOpen());
+            var p = plan();
+            if (!p.tabs.length) { html.classList.remove('fv-tabbar-on'); return; }
+            var s = JSON.stringify([role(), p.primary, p.more, p.create]);
+            if (s !== sig) { sig = s; build(p); }
+            paint(p);
+        }
+
+        // The old dropdown button is hidden on phones; mark it so the CSS can find it
+        var arrow = el('mobileNavArrow') || el('mobileActiveTabLabel');
+        var toggle = arrow && arrow.closest ? arrow.closest('button') : null;
+        if (toggle) toggle.classList.add('fv-mnav-toggle');
+
+        function queue() { if (queued) return; queued = true; (window.requestAnimationFrame || setTimeout)(function () { queued = false; try { sync(); } catch (e) { /* ignore */ } }); }
+        var nav = el('mainNavTabs');
+        if (nav && window.MutationObserver) {
+            new MutationObserver(queue).observe(nav, { attributes: true, subtree: true, childList: true, attributeFilter: ['class', 'style'] });
+        }
+        if (mq.addEventListener) mq.addEventListener('change', queue); else if (mq.addListener) mq.addListener(queue);
+        window.addEventListener('resize', queue);
+        setInterval(function () { try { sync(); } catch (e) { /* ignore */ } }, 700);
+        sync();
+        window.__fvTabbar = { sync: sync, openMore: openMore, closeMore: closeMore };
+    } catch (err) {
+        console.warn('Mobile tab bar add-on could not start', err);
+    }
+})();
+</script>
+
 
 
 
