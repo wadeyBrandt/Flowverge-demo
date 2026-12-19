@@ -17,6 +17,8 @@ namespace Flowverge.Api.Data
         public DbSet<ProofRound> ProofRounds => Set<ProofRound>();
         public DbSet<ProofImage> ProofImages => Set<ProofImage>();
         public DbSet<ProofComment> ProofComments => Set<ProofComment>();
+        public DbSet<Campaign> Campaigns => Set<Campaign>();
+        public DbSet<CampaignItem> CampaignItems => Set<CampaignItem>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

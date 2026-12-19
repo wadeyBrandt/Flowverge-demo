@@ -5617,6 +5617,830 @@
 })();
 </script>
 
+<!-- ============================================================
+     FLOWVERGE · CAMPAIGNS + STATS BOARD ADD-ON
+     Paste this whole block just BEFORE the closing </body> tag,
+     AFTER the main </script> and the other add-on blocks.
+     It stays hidden until the new Campaign API files are deployed.
+     Adds: a Campaigns tab with a stats board per campaign, a campaign
+     chip + filter on the Workflow Board, a Campaign dropdown on the
+     New Work Request form, "Campaigns at a glance" on the Executive
+     Overview and a Campaigns section in the Weekly Summary.
+     ============================================================ -->
+<style>
+    #view-campaigns { display: none; }
+    .cmp-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .cmp-head h2 { margin: 4px 0 2px; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+    .cmp-sub { margin: 0; font-size: 13.5px; color: #566B7C; }
+    .cmp-eyebrow { font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #0F8FB3; }
+    .cmp-btn {
+        font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; padding: 9px 14px; border-radius: 10px;
+        border: 1px solid #CFDCE6; background: #FFFFFF; color: #0B2230; transition: border-color .15s, background .15s;
+    }
+    .cmp-btn:hover { border-color: #26B4D7; background: #F3FAFD; }
+    .cmp-btn.primary { background: #26B4D7; border-color: #26B4D7; color: #04202D; }
+    .cmp-btn.primary:hover { background: #38C6E8; }
+    .cmp-btn.danger { color: #B91C1C; border-color: #FCA5A5; }
+    .cmp-btn.danger:hover { background: #FEF2F2; border-color: #F87171; }
+    .cmp-btn.small { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+    .cmp-btn:focus-visible, .cmp-card:focus-visible, .cmp-seg button:focus-visible, .cmp-link:focus-visible { outline: 2px solid #26B4D7; outline-offset: 2px; }
+    .cmp-link { font-family: inherit; font-size: 12.5px; font-weight: 700; color: #0F8FB3; background: none; border: none; cursor: pointer; padding: 2px 0; }
+    .cmp-link:hover { text-decoration: underline; }
+    .cmp-link.bad { color: #B91C1C; }
+
+    .cmp-chip { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; border: 1px solid; white-space: nowrap; line-height: 1.5; }
+    .cmp-chip.green { background: #DCFCE7; color: #166534; border-color: #86EFAC; }
+    .cmp-chip.amber { background: #FEF3C7; color: #92400E; border-color: #FCD34D; }
+    .cmp-chip.red { background: #FEE2E2; color: #B91C1C; border-color: #FCA5A5; }
+    .cmp-chip.blue { background: #E0F5FB; color: #0B6E8A; border-color: #8FD4E8; }
+    .cmp-chip.grey { background: #F0F4F8; color: #566B7C; border-color: #D5DFE8; }
+
+    .cmp-seg { display: inline-flex; gap: 4px; padding: 4px; background: #E6EEF5; border-radius: 12px; margin-bottom: 14px; }
+    .cmp-seg button { font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; border: none; background: none; color: #566B7C; padding: 6px 14px; border-radius: 9px; }
+    .cmp-seg button.on { background: #FFFFFF; color: #0B2230; box-shadow: 0 1px 3px rgba(11, 34, 48, 0.15); }
+
+    .cmp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
+    .cmp-card {
+        --cc: #26B4D7; position: relative; display: flex; flex-direction: column; gap: 10px; padding: 16px 16px 14px; cursor: pointer; text-align: left;
+        background: #FFFFFF; border: 1px solid #E1E8EF; border-top: 4px solid var(--cc); border-radius: 14px;
+        box-shadow: 0 1px 2px rgba(11, 34, 48, 0.05), 0 8px 24px rgba(11, 34, 48, 0.06); transition: transform .15s, box-shadow .15s;
+    }
+    .cmp-card:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(11, 34, 48, 0.13); }
+    .cmp-card h3 { margin: 0; font-size: 16.5px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.25; }
+    .cmp-card .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .cmp-card .goal { margin: 0; font-size: 12.5px; color: #566B7C; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .cmp-card .meta { font-size: 12.5px; color: #566B7C; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+    .cmp-card .meta strong { color: #0B2230; }
+    .cmp-card.plain { --cc: #A7B6C3; background: #F6F9FC; border-style: dashed; border-top-style: dashed; }
+
+    .cmp-bar { height: 9px; border-radius: 999px; background: #E3EBF2; overflow: hidden; }
+    .cmp-bar > i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #26B4D7, #1B93B3); transition: width .4s ease; }
+    .cmp-bar > i.green { background: linear-gradient(90deg, #22C55E, #16A34A); }
+    .cmp-bar > i.amber { background: linear-gradient(90deg, #F59E0B, #D97706); }
+    .cmp-bar > i.red { background: linear-gradient(90deg, #F87171, #DC2626); }
+    .cmp-bar > i.grey { background: #A7B6C3; }
+    .cmp-prog { display: flex; justify-content: space-between; font-size: 12px; color: #566B7C; margin-bottom: 5px; }
+    .cmp-prog strong { color: #0B2230; }
+
+    .cmp-back { margin-bottom: 8px; }
+    .cmp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .cmp-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 16px 0; }
+    .cmp-tile { background: #FFFFFF; border: 1px solid #E1E8EF; border-top: 3px solid var(--tc, #26B4D7); border-radius: 12px; padding: 13px 15px; box-shadow: 0 1px 2px rgba(11, 34, 48, 0.05), 0 8px 24px rgba(11, 34, 48, 0.05); }
+    .cmp-tile .l { font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: #566B7C; }
+    .cmp-tile .n { font-family: 'Montserrat', 'DM Sans', sans-serif; font-size: 26px; font-weight: 800; margin: 5px 0 2px; color: var(--tc, #0B2230); }
+    .cmp-tile .s { font-size: 12px; color: #566B7C; }
+
+    .cmp-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+    @media (max-width: 960px) { .cmp-two { grid-template-columns: 1fr; } }
+    .cmp-panel { background: #FFFFFF; border: 1px solid #E1E8EF; border-radius: 14px; padding: 16px 18px; box-shadow: 0 1px 2px rgba(11, 34, 48, 0.05), 0 8px 24px rgba(11, 34, 48, 0.05); margin-bottom: 16px; }
+    .cmp-two .cmp-panel { margin-bottom: 0; }
+    .cmp-panel h3 { margin: 0 0 12px; font-size: 15px; font-weight: 800; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .cmp-note { font-size: 13px; color: #566B7C; margin: 0 0 10px; }
+    .cmp-alert { font-size: 13px; padding: 10px 12px; border-radius: 10px; border: 1px solid #FCD34D; background: #FEF3C7; color: #92400E; margin-top: 12px; }
+    .cmp-alert strong { color: #7C2D12; }
+    .cmp-empty { display: flex; align-items: center; gap: 12px; padding: 16px 14px; border-radius: 12px; background: #F6F9FC; border: 1px dashed #CFDCE6; color: #566B7C; font-size: 13.5px; }
+    .cmp-empty .ok { width: 30px; height: 30px; flex-shrink: 0; border-radius: 50%; background: #DCFCE7; color: #16A34A; display: grid; place-items: center; font-weight: 800; }
+
+    .cmp-sb { display: grid; grid-template-columns: 120px 1fr 28px; align-items: center; gap: 10px; font-size: 12.5px; margin-bottom: 9px; }
+    .cmp-sb .nm { color: #566B7C; font-weight: 600; }
+    .cmp-sb .val { text-align: right; font-weight: 800; color: #0B2230; }
+    .cmp-list { display: flex; flex-direction: column; gap: 9px; }
+    .cmp-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; border: 1px solid #E1E8EF; border-radius: 11px; background: #FBFDFE; box-shadow: inset 4px 0 0 var(--ra, #F59E0B); }
+    .cmp-row.red { --ra: #F25438; }
+    .cmp-row .ref { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #566B7C; }
+    .cmp-row .ttl { font-size: 14px; font-weight: 700; color: #0B2230; }
+    .cmp-row .who { font-size: 12px; color: #566B7C; }
+    .cmp-row .why { display: flex; flex-wrap: wrap; gap: 5px; }
+    .cmp-scroll { overflow-x: auto; }
+    .cmp-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .cmp-table th { text-align: left; font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #7A8FA0; padding: 6px 8px; border-bottom: 1px solid #E1E8EF; white-space: nowrap; }
+    .cmp-table td { padding: 9px 8px; border-bottom: 1px solid #EEF3F8; vertical-align: top; color: #1F3547; }
+    .cmp-table .ref { font-weight: 800; color: #566B7C; white-space: nowrap; }
+    .cmp-table .ttl { font-weight: 700; color: #0B2230; }
+    .cmp-table select { font-family: inherit; font-size: 12.5px; padding: 6px 8px; border: 1px solid #CFDCE6; border-radius: 8px; background: #FFFFFF; color: #0B2230; max-width: 220px; }
+
+    /* chip on board cards + filter bar */
+    .cmp-pill-row { margin: 0 0 6px; }
+    .cmp-pill {
+        --cc: #26B4D7; font-family: inherit; font-size: 11px; font-weight: 700; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        padding: 2px 9px 2px 7px; border-radius: 999px; border: 1px solid #D5DFE8; background: #F6F9FC; color: #3C5368;
+    }
+    .cmp-pill::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; background: var(--cc); }
+    .cmp-pill:hover { border-color: var(--cc); }
+    .cmp-bar-filter {
+        display: none; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 14px; padding: 9px 14px; background: #FFFFFF; border: 1px solid #E1E8EF; border-radius: 12px;
+        box-shadow: 0 1px 2px rgba(11, 34, 48, 0.05); font-size: 13px; color: #566B7C;
+    }
+    .cmp-bar-filter label { font-weight: 800; color: #0B2230; }
+    .cmp-bar-filter select { font-family: inherit; font-size: 13px; padding: 6px 10px; border: 1px solid #CFDCE6; border-radius: 8px; background: #FFFFFF; color: #0B2230; max-width: 100%; }
+
+    /* executive overview panel */
+    .cmp-exec { margin-bottom: 16px; }
+    .cmp-exec .cmp-row { box-shadow: inset 4px 0 0 var(--cc, #26B4D7); cursor: pointer; }
+    .cmp-exec .mid { flex: 1 1 220px; min-width: 180px; }
+
+    #cmpToast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 9999; max-width: min(92vw, 520px); background: #0B2230; color: #FFFFFF; font: 600 13.5px/1.4 'DM Sans', 'Segoe UI', system-ui, sans-serif; padding: 11px 18px; border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); border-left: 4px solid #26B4D7; }
+    #cmpToast.bad { border-left-color: #F25438; }
+    #cmpToast[hidden] { display: none; }
+    html.fv-tabbar-on #cmpToast { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+    #cmpErr { color: #DC2626; font-size: 12.5px; margin-bottom: 8px; min-height: 0; }
+    #cmpErr:empty { display: none; }
+    .cmp-pick { max-height: 46vh; overflow-y: auto; border: 1px solid #E1E8EF; border-radius: 10px; margin-bottom: 12px; }
+    .cmp-pick label { display: flex; align-items: flex-start; gap: 10px; padding: 9px 12px; border-bottom: 1px solid #EEF3F8; cursor: pointer; font-size: 13px; }
+    .cmp-pick label:last-child { border-bottom: none; }
+    .cmp-pick input { margin-top: 3px; }
+    @media (max-width: 768px) { .cmp-sb { grid-template-columns: 96px 1fr 24px; } .cmp-card h3 { font-size: 15.5px; } }
+    @media print { #view-campaigns, #cmpBoardBar, #cmpToast { display: none !important; } }
+</style>
+
+<script>
+(function () {
+    'use strict';
+    try {
+        var API = '/api/v1/campaigns';
+        var DAY = 86400000;
+        var ALLOWED = ['SiteAdmin', 'Executive', 'BrandLead', 'MarketingOps'];
+        var CAN_ASSIGN = ['SiteAdmin', 'BrandLead', 'MarketingOps'];
+        var CAN_DELETE = ['SiteAdmin', 'BrandLead', 'Executive'];
+        var PALETTE = ['#26B4D7', '#8B5CF6', '#F25438', '#16A34A', '#F59E0B', '#0F8FB3'];
+        var STATUS = {
+            Planning: { label: 'Planning', cls: 'grey' }, Active: { label: 'Active', cls: 'blue' },
+            OnHold: { label: 'On hold', cls: 'amber' }, Completed: { label: 'Completed', cls: 'green' }
+        };
+        var STAGES = [['Intake', 'Getting Started'], ['Approval', 'Brand Approval'], ['Production', 'In Production'], ['SupplierDelivery', 'Supplier & Delivery'], ['Completed', 'Delivered']];
+        var PROOF = { InReview: 'In review', ChangesRequested: 'Changes requested', Approved: 'Approved', Superseded: 'Older version' };
+        var ICON = '<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-1.5 4 1.5 4H5"/></svg>';
+        var S = { ready: false, campaigns: [], links: {}, facts: {}, view: 'list', openId: null, seg: 'active', boardFilter: '', preselect: '', fromCard: false, editId: null, toastTimer: null, busy: false };
+        var STAGE_NAME = {}; STAGES.forEach(function (s) { STAGE_NAME[s[0]] = s[1]; });
+
+        // ---------- helpers ----------
+        function el(id) { return document.getElementById(id); }
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+        }
+        function role() { return (typeof currentRole !== 'undefined') ? currentRole : ''; }
+        function dash() { return (typeof dashboardState !== 'undefined' && dashboardState) ? dashboardState : null; }
+        function items() { var d = dash(); return (d && d.items) || []; }
+        function allowed() { return ALLOWED.indexOf(role()) >= 0; }
+        function can(list) { return list.indexOf(role()) >= 0; }
+        function wsId() { return (typeof currentWorkspaceId !== 'undefined') ? currentWorkspaceId : 1; }
+        function parseMs(v) {
+            if (!v) return NaN;
+            var s = String(v);
+            if (/T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(s)) s += 'Z';
+            return new Date(s).getTime();
+        }
+        // A campaign date is a calendar day. Read it as that day in the viewer's own time zone.
+        function dayMs(iso) {
+            var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+            return m ? new Date(+m[1], +m[2] - 1, +m[3]).getTime() : NaN;
+        }
+        function todayMs() { var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
+        function fmt(ms, withYear) {
+            return new Date(ms).toLocaleDateString('en-ZA', withYear ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' });
+        }
+        function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+        function color(c) { return PALETTE[Math.abs(Number(c.id) || 0) % PALETTE.length]; }
+        function campById(id) { for (var i = 0; i < S.campaigns.length; i++) { if (S.campaigns[i].id === id) return S.campaigns[i]; } return null; }
+        function isInternal(n) { return !n || /internal/i.test(n); }
+        function chip(cls, text) { return '<span class="cmp-chip ' + cls + '">' + esc(text) + '</span>'; }
+        function toast(msg, bad) {
+            var t = el('cmpToast');
+            if (!t) { t = document.createElement('div'); t.id = 'cmpToast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+            t.textContent = msg; t.className = bad ? 'bad' : ''; t.hidden = false;
+            clearTimeout(S.toastTimer); S.toastTimer = setTimeout(function () { t.hidden = true; }, 3400);
+        }
+        async function api(method, url, body) {
+            var opt = { method: method, headers: {} };
+            if (method === 'GET') opt.cache = 'no-store';
+            if (body !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+            var res = await fetch(API + url, opt), data = null;
+            try { data = await res.json(); } catch (e) { data = null; }
+            if (!res.ok) { var err = new Error((data && data.message) || ('Something went wrong (' + res.status + ').')); err.status = res.status; throw err; }
+            return data;
+        }
+
+        // ---------- data ----------
+        async function loadAll() {
+            var d = await api('GET', '?workspaceId=' + encodeURIComponent(wsId()));
+            S.campaigns = d.campaigns || [];
+            S.links = {}; (d.links || []).forEach(function (l) { S.links[l.workItemId] = l.campaignId; });
+            S.facts = {}; (d.facts || []).forEach(function (f) { S.facts[f.workItemId] = f; });
+            S.ready = true;
+            if (S.boardFilter && S.boardFilter !== '__none' && !campById(Number(S.boardFilter))) S.boardFilter = '';
+            if (S.openId != null && !campById(S.openId)) { S.openId = null; if (S.view === 'detail') S.view = 'list'; }
+        }
+        function isDone(i) { return i.stage === 'Completed'; }
+        function dueOf(i) { return parseMs(i.dueDate); }
+        function overdue(i, now) { var d = dueOf(i); return !isDone(i) && !isNaN(d) && d < now; }
+        function dueSoon(i, now) { var d = dueOf(i); return !isDone(i) && !isNaN(d) && d >= now && d - now < DAY; }
+        function unassigned() { return items().filter(function (i) { return S.links[i.id] == null; }); }
+
+        function calc(c) {
+            var now = Date.now(), its = items().filter(function (i) { return S.links[i.id] === c.id; });
+            var r = { c: c, items: its, total: its.length, delivered: [], open: [], late: [], atRisk: [], soon: [], signoff: [], lateForLaunch: [], byStage: {} };
+            STAGES.forEach(function (s) { r.byStage[s[0]] = 0; });
+            r.launchDay = dayMs(c.launchDate); r.startDay = dayMs(c.startDate);
+            r.daysToLaunch = isNaN(r.launchDay) ? null : Math.round((r.launchDay - todayMs()) / DAY);
+            its.forEach(function (i) {
+                r.byStage[i.stage] = (r.byStage[i.stage] || 0) + 1;
+                if (isDone(i)) { r.delivered.push(i); return; }
+                r.open.push(i);
+                var late = overdue(i, now);
+                if (late) r.late.push(i);
+                if (late || i.healthStatus === 'AtRisk') r.atRisk.push(i); else if (dueSoon(i, now)) r.soon.push(i);
+                if (i.stage === 'Approval') r.signoff.push(i);
+                if (!isNaN(r.launchDay) && dueOf(i) >= r.launchDay + DAY) r.lateForLaunch.push(i);
+            });
+            r.pct = r.total ? Math.round(100 * r.delivered.length / r.total) : 0;
+            var onTime = 0, base = 0, cycleSum = 0, cycleN = 0;
+            r.delivered.forEach(function (i) {
+                var f = S.facts[i.id], done = f ? parseMs(f.completedAt) : NaN;
+                if (isNaN(done)) return;
+                if (!isNaN(dueOf(i))) { base++; if (done <= dueOf(i)) onTime++; }
+                var made = parseMs(i.createdAt);
+                if (!isNaN(made) && done >= made) { cycleSum += (done - made) / DAY; cycleN++; }
+            });
+            r.onTime = onTime; r.onTimeBase = base; r.onTimeRate = base ? Math.round(100 * onTime / base) : null;
+            r.cycleDays = cycleN ? cycleSum / cycleN : null;
+            r.rounds = 0; r.openComments = 0; r.changes = 0;
+            its.forEach(function (i) {
+                var f = S.facts[i.id]; if (!f) return;
+                r.rounds += f.proofRounds || 0; r.changes += f.changeRequests || 0;
+                if (!isDone(i)) r.openComments += f.openComments || 0;
+            });
+            // time elapsed vs work delivered
+            r.timePct = null; r.verdict = null;
+            if (!isNaN(r.startDay) && !isNaN(r.launchDay) && r.launchDay > r.startDay) {
+                r.timePct = Math.max(0, Math.min(100, Math.round(100 * (todayMs() - r.startDay) / (r.launchDay - r.startDay))));
+                if (r.total > 0) {
+                    var diff = r.pct - r.timePct;
+                    r.verdict = r.pct === 100 ? 'Delivered' : (r.daysToLaunch < 0 ? 'Past launch' : (diff >= 10 ? 'Ahead' : (diff >= -15 ? 'On pace' : 'Behind')));
+                }
+            }
+            if (r.total === 0) r.health = { cls: 'grey', text: 'No work yet' };
+            else if (r.open.length === 0) r.health = { cls: 'green', text: 'Delivered' };
+            else if (r.daysToLaunch !== null && r.daysToLaunch < 0) r.health = { cls: 'red', text: 'Past launch date' };
+            else if (r.atRisk.length > 0) r.health = { cls: 'red', text: 'At risk' };
+            else if (r.lateForLaunch.length > 0 || r.soon.length > 0 || r.verdict === 'Behind') r.health = { cls: 'amber', text: 'Watch' };
+            else r.health = { cls: 'green', text: 'On track' };
+            r.attention = r.atRisk.length + r.soon.length;
+            return r;
+        }
+        function launchText(r) {
+            if (r.daysToLaunch === null) return 'No launch date';
+            if (r.daysToLaunch > 1) return 'Launch in ' + r.daysToLaunch + ' days · ' + fmt(r.launchDay);
+            if (r.daysToLaunch === 1) return 'Launch tomorrow · ' + fmt(r.launchDay);
+            if (r.daysToLaunch === 0) return 'Launch today';
+            return (r.open.length ? 'Launch date passed ' : 'Launched ') + Math.abs(r.daysToLaunch) + 'd ago · ' + fmt(r.launchDay);
+        }
+
+        // ---------- the Campaigns view ----------
+        function ensureView() {
+            var v = el('view-campaigns');
+            if (v) return v;
+            var board = el('view-board');
+            if (!board || !board.parentNode) return null;
+            v = document.createElement('section');
+            v.id = 'view-campaigns';
+            board.parentNode.insertBefore(v, board);
+            v.addEventListener('click', onViewClick);
+            v.addEventListener('change', onViewChange);
+            v.addEventListener('keydown', function (e) {
+                if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('cmp-card')) { e.preventDefault(); e.target.click(); }
+            });
+            return v;
+        }
+        function render() {
+            var v = ensureView(); if (!v) return;
+            if (!S.ready || !allowed()) { v.innerHTML = ''; return; }
+            if (S.view === 'detail' && campById(S.openId)) v.innerHTML = detailHtml(campById(S.openId));
+            else if (S.view === 'unassigned') v.innerHTML = unassignedHtml();
+            else { S.view = 'list'; v.innerHTML = listHtml(); }
+        }
+
+        function cardHtml(c) {
+            var r = calc(c), st = STATUS[c.status] || STATUS.Planning;
+            var bar = r.total ? '<div class="cmp-bar"><i class="' + (r.open.length === 0 ? 'green' : (r.health.cls === 'red' ? 'red' : '')) + '" style="width:' + r.pct + '%"></i></div>' : '<div class="cmp-bar"><i class="grey" style="width:0"></i></div>';
+            return '<div class="cmp-card" role="button" tabindex="0" data-act="open" data-id="' + c.id + '" style="--cc:' + color(c) + ';" aria-label="Open campaign ' + esc(c.name) + '">' +
+                '<div class="row">' + chip(st.cls, st.label) + chip(r.health.cls, r.health.text) + '</div>' +
+                '<h3>' + esc(c.name) + '</h3>' +
+                (c.goal ? '<p class="goal">' + esc(c.goal) + '</p>' : '') +
+                '<div><div class="cmp-prog"><span><strong>' + r.delivered.length + ' of ' + r.total + '</strong> delivered</span><span>' + r.pct + '%</span></div>' + bar + '</div>' +
+                '<div class="meta"><span>' + esc(launchText(r)) + '</span></div>' +
+                '<div class="meta">' +
+                (r.attention ? '<span><strong>' + r.attention + '</strong> need attention</span>' : '') +
+                (r.signoff.length ? '<span><strong>' + r.signoff.length + '</strong> awaiting sign-off</span>' : '') +
+                (!r.attention && !r.signoff.length && r.total ? '<span>Nothing needs attention</span>' : '') +
+                (!r.total ? '<span>No deliverables added yet</span>' : '') + '</div></div>';
+        }
+        function listHtml() {
+            var seg = S.seg, list = S.campaigns.filter(function (c) { return seg === 'all' || (seg === 'done' ? c.status === 'Completed' : c.status !== 'Completed'); });
+            var un = unassigned().filter(function (i) { return !isDone(i); });
+            var html = '<div class="cmp-head"><div><div class="cmp-eyebrow">Campaigns · Progress &amp; Performance</div><h2>Campaigns</h2>' +
+                '<p class="cmp-sub">Group deliverables into campaigns and see how each one is tracking to launch.</p></div>' +
+                '<div class="cmp-actions"><button type="button" class="cmp-btn primary" data-act="new">+ New campaign</button></div></div>' +
+                '<div class="cmp-seg" role="group" aria-label="Filter campaigns">' +
+                [['active', 'Active'], ['done', 'Completed'], ['all', 'All']].map(function (s) { return '<button type="button" data-act="seg" data-seg="' + s[0] + '" class="' + (seg === s[0] ? 'on' : '') + '">' + s[1] + '</button>'; }).join('') + '</div>';
+            if (!S.campaigns.length) {
+                html += '<div class="cmp-empty"><span class="ok">+</span><div><strong>No campaigns yet.</strong> Create one, then add deliverables to it. A campaign shows how many are delivered, what is at risk and how close you are to launch.</div></div>';
+            } else if (!list.length) {
+                html += '<div class="cmp-empty"><span class="ok">&#10003;</span><div>No campaigns in this view. <button type="button" class="cmp-link" data-act="seg" data-seg="all">Show all</button></div></div>';
+            } else {
+                html += '<div class="cmp-grid">' + list.map(cardHtml).join('') + '</div>';
+            }
+            if (un.length || unassigned().length) {
+                var allUn = unassigned().length;
+                html += '<div class="cmp-grid" style="margin-top:16px;"><div class="cmp-card plain" role="button" tabindex="0" data-act="unassigned"><div class="row">' + chip('grey', 'Not in a campaign') + '</div>' +
+                    '<h3>' + plural(allUn, 'deliverable', 'deliverables') + ' without a campaign</h3>' +
+                    '<p class="goal">' + (un.length ? plural(un.length, 'is', 'are') + ' still active. ' : '') + 'Open this to put them into a campaign.</p></div></div>';
+            }
+            return html;
+        }
+
+        function tile(label, value, sub, c) { return '<div class="cmp-tile" style="--tc:' + c + ';"><div class="l">' + esc(label) + '</div><div class="n">' + esc(value) + '</div><div class="s">' + esc(sub) + '</div></div>'; }
+        function proofCell(i) {
+            var f = S.facts[i.id];
+            return f && f.proofRounds ? 'v' + f.proofRounds + ' · ' + (PROOF[f.proofStatus] || '') : '—';
+        }
+        function dueCell(i) {
+            var d = dueOf(i); if (isNaN(d)) return '—';
+            return esc(fmt(d)) + (overdue(i, Date.now()) ? ' ' + chip('red', 'Overdue') : '');
+        }
+        function reasons(r) {
+            var map = {}, order = [], now = Date.now();
+            function add(i, text, cls) { if (!map[i.id]) { map[i.id] = { i: i, why: [] }; order.push(i.id); } map[i.id].why.push([cls, text]); }
+            r.late.forEach(function (i) { var days = Math.max(1, Math.round((now - dueOf(i)) / DAY)); add(i, 'Overdue by ' + days + 'd', 'red'); });
+            r.atRisk.forEach(function (i) { if (!overdue(i, now)) add(i, 'Flagged at risk', 'red'); });
+            r.soon.forEach(function (i) { add(i, 'Due within 24h', 'amber'); });
+            r.signoff.forEach(function (i) { add(i, 'Waiting for sign-off', 'amber'); });
+            r.lateForLaunch.forEach(function (i) { var days = Math.max(1, Math.round((dueOf(i) - r.launchDay) / DAY)); add(i, 'Due ' + days + 'd after launch', 'amber'); });
+            return order.map(function (id) { return map[id]; });
+        }
+        function detailHtml(c) {
+            var r = calc(c), st = STATUS[c.status] || STATUS.Planning, canAssign = can(CAN_ASSIGN);
+            var dateLine = (!isNaN(r.startDay) ? 'Starts ' + fmt(r.startDay, true) : 'No start date') + ' · ' + (!isNaN(r.launchDay) ? 'Launch ' + fmt(r.launchDay, true) : 'No launch date');
+            var html = '<button type="button" class="cmp-link cmp-back" data-act="back">&larr; All campaigns</button>' +
+                '<div class="cmp-head"><div><div class="cmp-eyebrow" style="color:' + color(c) + ';">Campaign stats board</div><h2>' + esc(c.name) + '</h2>' +
+                '<div class="row" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;">' + chip(st.cls, st.label) + chip(r.health.cls, r.health.text) + '</div>' +
+                (c.goal ? '<p class="cmp-sub">' + esc(c.goal) + '</p>' : '') + '<p class="cmp-sub" style="margin-top:4px;">' + esc(dateLine) + '</p></div>' +
+                '<div class="cmp-actions">' +
+                (canAssign ? '<button type="button" class="cmp-btn primary" data-act="newreq" data-id="' + c.id + '">+ New request</button><button type="button" class="cmp-btn" data-act="pick" data-id="' + c.id + '">Add deliverables</button>' : '') +
+                '<button type="button" class="cmp-btn" data-act="edit" data-id="' + c.id + '">Edit</button>' +
+                (can(CAN_DELETE) ? '<button type="button" class="cmp-btn danger" data-act="delete" data-id="' + c.id + '">Delete</button>' : '') + '</div></div>';
+
+            // tiles
+            var launchVal, launchSub = !isNaN(r.launchDay) ? fmt(r.launchDay, true) : 'Add a launch date', launchCol = '#0F8FB3';
+            if (r.daysToLaunch === null) launchVal = '—';
+            else if (r.daysToLaunch > 0) launchVal = r.daysToLaunch + (r.daysToLaunch === 1 ? ' day' : ' days');
+            else if (r.daysToLaunch === 0) launchVal = 'Today';
+            else { launchVal = r.open.length ? 'Passed' : 'Launched'; launchSub = Math.abs(r.daysToLaunch) + ' days ago · ' + fmt(r.launchDay); launchCol = r.open.length ? '#F25438' : '#16A34A'; }
+            html += '<div class="cmp-tiles">' +
+                tile('Delivered', r.delivered.length + ' of ' + r.total, r.total ? r.pct + '% complete' : 'No deliverables yet', '#16A34A') +
+                tile('Needs attention', String(r.attention), plural(r.late.length, 'overdue', 'overdue') + ' · ' + plural(r.soon.length, 'due soon', 'due soon'), r.attention ? '#F25438' : '#16A34A') +
+                tile('Awaiting sign-off', String(r.signoff.length), 'Waiting on a Brand Lead / CMO', r.signoff.length ? '#D97706' : '#16A34A') +
+                tile('Launch', launchVal, launchSub, launchCol) +
+                tile('On-time delivery', r.onTimeRate === null ? '—' : r.onTimeRate + '%', r.onTimeRate === null ? 'No delivery dates recorded yet' : r.onTime + ' of ' + r.onTimeBase + ' on time' + (r.cycleDays !== null ? ' · avg ' + r.cycleDays.toFixed(1) + ' days' : ''), '#0F8FB3') +
+                tile('Proofing', String(r.changes), plural(r.changes, 'change request', 'change requests') + ' · ' + plural(r.rounds, 'proof round', 'proof rounds') + (r.openComments ? ' · ' + r.openComments + ' open' : ''), r.openComments ? '#D97706' : '#0F8FB3') + '</div>';
+
+            // launch readiness + stage bars
+            var ready;
+            if (r.timePct !== null) {
+                var vcls = r.verdict === 'Behind' || r.verdict === 'Past launch' ? 'red' : (r.verdict === 'Ahead' || r.verdict === 'Delivered' ? 'green' : 'blue');
+                ready = '<div class="cmp-prog"><span>Time elapsed</span><strong>' + r.timePct + '%</strong></div><div class="cmp-bar" style="margin-bottom:12px;"><i class="grey" style="width:' + r.timePct + '%"></i></div>' +
+                    '<div class="cmp-prog"><span>Work delivered</span><strong>' + r.pct + '%</strong></div><div class="cmp-bar"><i class="' + (r.verdict === 'Behind' || r.verdict === 'Past launch' ? 'red' : 'green') + '" style="width:' + r.pct + '%"></i></div>' +
+                    (r.verdict ? '<p class="cmp-note" style="margin-top:10px;">' + chip(vcls, r.verdict === 'Behind' ? 'Behind schedule' : (r.verdict === 'Ahead' ? 'Ahead of schedule' : (r.verdict === 'On pace' ? 'On pace' : r.verdict))) + ' &nbsp;Delivery is measured against the time between start and launch.</p>' : '');
+            } else {
+                ready = '<p class="cmp-note">Add a start and a launch date to compare progress against time.</p><button type="button" class="cmp-btn small" data-act="edit" data-id="' + c.id + '">Add dates</button>';
+            }
+            if (r.lateForLaunch.length) {
+                ready += '<div class="cmp-alert"><strong>' + plural(r.lateForLaunch.length, 'deliverable is', 'deliverables are') + ' due after the launch date:</strong> ' +
+                    r.lateForLaunch.map(function (i) { return esc(i.referenceCode) + ' (' + esc(fmt(dueOf(i))) + ')'; }).join(', ') + '.</div>';
+            }
+            var maxStage = Math.max.apply(null, [1].concat(STAGES.map(function (s) { return r.byStage[s[0]] || 0; })));
+            var stages = STAGES.map(function (s) {
+                var n = r.byStage[s[0]] || 0;
+                return '<div class="cmp-sb"><span class="nm">' + esc(s[1]) + '</span><div class="cmp-bar"><i class="' + (s[0] === 'Completed' ? 'green' : (s[0] === 'Approval' ? 'amber' : '')) + '" style="width:' + Math.round(100 * n / maxStage) + '%"></i></div><span class="val">' + n + '</span></div>';
+            }).join('');
+            html += '<div class="cmp-two"><div class="cmp-panel"><h3>Launch readiness</h3>' + ready + '</div><div class="cmp-panel"><h3>Progress by stage</h3>' + stages + '</div></div>';
+
+            // attention list
+            var why = reasons(r);
+            html += '<div class="cmp-panel"><h3>Needs attention ' + chip(why.length ? 'amber' : 'green', String(why.length)) + '</h3>';
+            html += why.length ? '<div class="cmp-list">' + why.map(function (x) {
+                var i = x.i, hot = x.why.some(function (w) { return w[0] === 'red'; });
+                return '<div class="cmp-row ' + (hot ? 'red' : '') + '"><div><div class="ref">' + esc(i.referenceCode) + ' · ' + esc(STAGE_NAME[i.stage] || i.stage) + '</div><div class="ttl">' + esc(i.title) + '</div><div class="who">Owner: ' + esc(i.ownerName) + '</div></div>' +
+                    '<div class="why">' + x.why.map(function (w) { return chip(w[0], w[1]); }).join('') + '</div></div>';
+            }).join('') + '</div>' : '<div class="cmp-empty"><span class="ok">&#10003;</span><div>' + (r.total ? 'Nothing needs attention right now.' : 'Add deliverables to start tracking this campaign.') + '</div></div>';
+            html += '</div>';
+
+            // suppliers
+            var sup = {};
+            r.items.forEach(function (i) {
+                var k = isInternal(i.supplierName) ? 'Internal team' : i.supplierName;
+                var o = sup[k] || (sup[k] = { n: 0, done: 0, status: {} });
+                o.n++; if (isDone(i)) o.done++;
+                if (!isInternal(i.supplierName) && !isDone(i) && i.supplierDeliverableStatus) o.status[i.supplierDeliverableStatus] = (o.status[i.supplierDeliverableStatus] || 0) + 1;
+            });
+            var names = Object.keys(sup).sort();
+            html += '<div class="cmp-panel"><h3>Suppliers</h3>' + (names.length ? '<div class="cmp-scroll"><table class="cmp-table"><thead><tr><th>Supplier</th><th>Deliverables</th><th>Delivered</th><th>Open status</th></tr></thead><tbody>' +
+                names.map(function (n) { var o = sup[n], st2 = Object.keys(o.status).map(function (k) { return esc(k) + (o.status[k] > 1 ? ' ×' + o.status[k] : ''); }).join(', ');
+                    return '<tr><td class="ttl">' + esc(n) + '</td><td>' + o.n + '</td><td>' + o.done + '</td><td>' + (st2 || '—') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="cmp-note">No deliverables yet.</p>') + '</div>';
+
+            // deliverables table
+            html += '<div class="cmp-panel"><h3>Deliverables <span class="cmp-chip blue">' + r.total + '</span></h3>';
+            if (!r.total) html += '<div class="cmp-empty"><span class="ok">+</span><div>No deliverables in this campaign yet.' + (canAssign ? ' Use <strong>Add deliverables</strong> or <strong>New request</strong> above.' : '') + '</div></div>';
+            else html += '<div class="cmp-scroll"><table class="cmp-table"><thead><tr><th>Ref</th><th>Deliverable</th><th>Stage</th><th>Owner</th><th>Due</th><th>Supplier</th><th>Proof</th>' + (canAssign ? '<th></th>' : '') + '</tr></thead><tbody>' +
+                r.items.slice().sort(function (a, b) { return (isDone(a) ? 1 : 0) - (isDone(b) ? 1 : 0) || dueOf(a) - dueOf(b); }).map(function (i) {
+                    return '<tr><td class="ref">' + esc(i.referenceCode) + '</td><td class="ttl">' + esc(i.title) + '</td><td>' + esc(STAGE_NAME[i.stage] || i.stage) + '</td><td>' + esc(i.ownerName) + '</td><td>' + dueCell(i) + '</td><td>' + esc(isInternal(i.supplierName) ? 'Internal' : i.supplierName) + '</td><td>' + esc(proofCell(i)) + '</td>' +
+                        (canAssign ? '<td><button type="button" class="cmp-link bad" data-act="remove" data-item="' + i.id + '" aria-label="Remove ' + esc(i.referenceCode) + ' from this campaign">Remove</button></td>' : '') + '</tr>';
+                }).join('') + '</tbody></table></div>';
+            return html + '</div>';
+        }
+
+        function unassignedHtml() {
+            var list = unassigned(), canAssign = can(CAN_ASSIGN);
+            var opts = S.campaigns.filter(function (c) { return c.status !== 'Completed'; });
+            var html = '<button type="button" class="cmp-link cmp-back" data-act="back">&larr; All campaigns</button><div class="cmp-head"><div><div class="cmp-eyebrow">Campaigns</div><h2>Not in a campaign</h2>' +
+                '<p class="cmp-sub">' + (canAssign ? 'Choose a campaign for each deliverable.' : 'These deliverables are not part of any campaign yet.') + '</p></div></div><div class="cmp-panel">';
+            if (!list.length) return html + '<div class="cmp-empty"><span class="ok">&#10003;</span><div>Every deliverable is in a campaign.</div></div></div>';
+            html += '<div class="cmp-scroll"><table class="cmp-table"><thead><tr><th>Ref</th><th>Deliverable</th><th>Stage</th><th>Owner</th>' + (canAssign ? '<th>Campaign</th>' : '') + '</tr></thead><tbody>' +
+                list.map(function (i) {
+                    return '<tr><td class="ref">' + esc(i.referenceCode) + '</td><td class="ttl">' + esc(i.title) + '</td><td>' + esc(STAGE_NAME[i.stage] || i.stage) + '</td><td>' + esc(i.ownerName) + '</td>' +
+                        (canAssign ? '<td><select data-assign="' + i.id + '" aria-label="Campaign for ' + esc(i.referenceCode) + '"><option value="">Choose…</option>' +
+                            opts.map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join('') + '</select></td>' : '') + '</tr>';
+                }).join('') + '</tbody></table></div></div>';
+            return html;
+        }
+
+        // ---------- actions ----------
+        function openCampaign(id) {
+            S.openId = id; S.view = 'detail'; S.fromCard = true;
+            if (typeof switchView === 'function') switchView('campaigns'); else render();
+            window.scrollTo(0, 0);
+        }
+        async function assign(itemId, campaignId) {
+            await api('POST', '/items/' + itemId + '/assign', { campaignId: campaignId });
+            if (campaignId) S.links[itemId] = campaignId; else delete S.links[itemId];
+        }
+        async function refreshData() { try { await loadAll(); } catch (e) { /* keep what we have */ } refreshAll(); }
+        function onViewClick(e) {
+            var t = e.target.closest ? e.target.closest('[data-act]') : null; if (!t) return;
+            var act = t.getAttribute('data-act'), id = Number(t.getAttribute('data-id'));
+            if (act === 'open') openCampaign(id);
+            else if (act === 'back') {
+                // land on the filter that actually contains the campaign you were looking at
+                var was = S.view === 'detail' ? campById(S.openId) : null;
+                if (was && S.seg !== 'all') S.seg = was.status === 'Completed' ? 'done' : 'active';
+                S.view = 'list'; S.openId = null; render(); window.scrollTo(0, 0);
+            }
+            else if (act === 'seg') { S.seg = t.getAttribute('data-seg'); render(); }
+            else if (act === 'new') openForm(null);
+            else if (act === 'edit') openForm(campById(id));
+            else if (act === 'unassigned') { S.view = 'unassigned'; render(); window.scrollTo(0, 0); }
+            else if (act === 'newreq') { S.preselect = String(id); if (typeof openIntakeModal === 'function') openIntakeModal(); }
+            else if (act === 'pick') openPicker(id);
+            else if (act === 'delete') deleteCampaign(id);
+            else if (act === 'remove') removeItem(Number(t.getAttribute('data-item')));
+        }
+        async function onViewChange(e) {
+            var sel = e.target.closest ? e.target.closest('[data-assign]') : null;
+            if (!sel || !sel.value) return;
+            var itemId = Number(sel.getAttribute('data-assign')), cid = Number(sel.value);
+            sel.disabled = true;
+            try { await assign(itemId, cid); toast('Added to ' + (campById(cid) || {}).name + '.'); await refreshData(); }
+            catch (err) { toast(err.message, true); sel.disabled = false; sel.value = ''; }
+        }
+        async function removeItem(itemId) {
+            try { await assign(itemId, null); toast('Removed from the campaign.'); await refreshData(); } catch (err) { toast(err.message, true); }
+        }
+        async function deleteCampaign(id) {
+            var c = campById(id); if (!c) return;
+            var n = items().filter(function (i) { return S.links[i.id] === id; }).length;
+            if (!window.confirm('Delete "' + c.name + '"?' + (n ? '\n' + plural(n, 'deliverable is', 'deliverables are') + ' kept and become unassigned.' : ''))) return;
+            try { await api('DELETE', '/' + id); S.view = 'list'; S.openId = null; toast('Campaign deleted.'); await refreshData(); } catch (err) { toast(err.message, true); }
+        }
+
+        // ---------- campaign form + picker (use the app's own modal look) ----------
+        function modal(id, inner) {
+            var m = el(id);
+            if (!m) { m = document.createElement('div'); m.id = id; m.className = 'modal-backdrop'; document.body.appendChild(m); }
+            m.innerHTML = '<div class="modal-card" style="max-width:520px;width:calc(100% - 28px);max-height:92vh;overflow-y:auto;">' + inner + '</div>';
+            return m;
+        }
+        function closeModal(id) { var m = el(id); if (m) m.style.display = 'none'; }
+        function openForm(c) {
+            S.editId = c ? c.id : null;
+            var m = modal('cmpModal',
+                '<div class="eyebrow">' + (c ? 'Edit campaign' : 'New campaign') + '</div><h2 style="margin:0 0 14px;">' + (c ? 'Edit campaign' : 'Create a campaign') + '</h2>' +
+                '<div class="field"><label for="cmpName">Campaign name</label><input id="cmpName" type="text" maxlength="120" placeholder="e.g. Summer Cape Winelands Launch"></div>' +
+                '<div class="field"><label for="cmpGoal">Goal (optional)</label><textarea id="cmpGoal" rows="2" maxlength="600" placeholder="What should this campaign achieve?"></textarea></div>' +
+                '<div class="field"><label for="cmpStatus">Status</label><select id="cmpStatus"><option value="Planning">Planning</option><option value="Active">Active</option><option value="OnHold">On hold</option><option value="Completed">Completed</option></select></div>' +
+                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><div class="field"><label for="cmpStart">Start date</label><input id="cmpStart" type="date"></div><div class="field"><label for="cmpLaunch">Launch date</label><input id="cmpLaunch" type="date"></div></div>' +
+                '<div id="cmpErr" role="alert"></div>' +
+                '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px;"><button type="button" class="btn-ghost" id="cmpCancel">Cancel</button><button type="button" class="btn-primary" id="cmpSave">' + (c ? 'Save changes' : 'Create campaign') + '</button></div>');
+            el('cmpName').value = c ? c.name : ''; el('cmpGoal').value = c ? (c.goal || '') : '';
+            el('cmpStatus').value = c ? c.status : 'Active';
+            el('cmpStart').value = c && c.startDate ? String(c.startDate).slice(0, 10) : '';
+            el('cmpLaunch').value = c && c.launchDate ? String(c.launchDate).slice(0, 10) : '';
+            el('cmpCancel').addEventListener('click', function () { closeModal('cmpModal'); });
+            el('cmpSave').addEventListener('click', saveForm);
+            el('cmpName').addEventListener('keydown', function (e) { if (e.key === 'Enter') saveForm(); });
+            m.style.display = 'grid'; el('cmpName').focus();
+        }
+        async function saveForm() {
+            if (S.busy) return;
+            var body = { name: el('cmpName').value.trim(), goal: el('cmpGoal').value.trim(), status: el('cmpStatus').value, startDate: el('cmpStart').value || null, launchDate: el('cmpLaunch').value || null, workspaceId: wsId() };
+            el('cmpErr').textContent = '';
+            if (!body.name) { el('cmpErr').textContent = 'Give the campaign a name.'; return; }
+            if (body.startDate && body.launchDate && body.launchDate < body.startDate) { el('cmpErr').textContent = 'The launch date must be on or after the start date.'; return; }
+            S.busy = true; el('cmpSave').disabled = true;
+            try {
+                var saved = S.editId ? await api('PUT', '/' + S.editId, body) : await api('POST', '', body);
+                closeModal('cmpModal');
+                await loadAll();
+                toast(S.editId ? 'Campaign saved.' : 'Campaign created.');
+                S.view = 'detail'; S.openId = saved.id; S.fromCard = true;
+                if (S.seg !== 'all') S.seg = saved.status === 'Completed' ? 'done' : 'active';
+                refreshAll();
+                if (typeof switchView === 'function') switchView('campaigns'); else render();
+            } catch (err) { el('cmpErr').textContent = err.message; }
+            finally { S.busy = false; var b = el('cmpSave'); if (b) b.disabled = false; }
+        }
+        function openPicker(cid) {
+            var list = unassigned().filter(function (i) { return !isDone(i); });
+            var c = campById(cid); if (!c) return;
+            var m = modal('cmpPick', '<div class="eyebrow">Add deliverables</div><h2 style="margin:0 0 6px;">' + esc(c.name) + '</h2><p class="cmp-note">Choose active deliverables that are not in a campaign yet.</p>' +
+                (list.length ? '<div class="cmp-pick">' + list.map(function (i) { return '<label><input type="checkbox" value="' + i.id + '"><span><strong>' + esc(i.referenceCode) + '</strong> · ' + esc(i.title) + '<br><span style="color:#566B7C;font-size:12px;">' + esc(STAGE_NAME[i.stage] || i.stage) + ' · ' + esc(i.ownerName) + '</span></span></label>'; }).join('') + '</div>'
+                    : '<div class="cmp-empty" style="margin-bottom:12px;">Every active deliverable is already in a campaign.</div>') +
+                '<div style="display:flex;justify-content:flex-end;gap:10px;"><button type="button" class="btn-ghost" id="cmpPickCancel">Cancel</button>' + (list.length ? '<button type="button" class="btn-primary" id="cmpPickGo">Add selected</button>' : '') + '</div>');
+            el('cmpPickCancel').addEventListener('click', function () { closeModal('cmpPick'); });
+            var go = el('cmpPickGo');
+            if (go) go.addEventListener('click', async function () {
+                var ids = [].slice.call(m.querySelectorAll('input:checked')).map(function (x) { return Number(x.value); });
+                if (!ids.length) { toast('Tick at least one deliverable.', true); return; }
+                go.disabled = true;
+                try { for (var k = 0; k < ids.length; k++) { await assign(ids[k], cid); } closeModal('cmpPick'); toast(plural(ids.length, 'deliverable', 'deliverables') + ' added.'); await refreshData(); }
+                catch (err) { toast(err.message, true); go.disabled = false; }
+            });
+            m.style.display = 'grid';
+        }
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeModal('cmpModal'); closeModal('cmpPick'); } });
+
+        // ---------- New Work Request form: Campaign dropdown ----------
+        function ensureIntakeField() {
+            var t = el('inTitle'); if (!t) return;
+            var host = t.closest ? t.closest('.field') : null; if (!host || !host.parentNode) return;
+            var f = el('cmpIntakeField');
+            if (!f) {
+                f = document.createElement('div'); f.className = 'field'; f.id = 'cmpIntakeField';
+                f.innerHTML = '<label for="cmpIntakeSelect">Campaign (optional)</label><select id="cmpIntakeSelect"></select>';
+                host.parentNode.insertBefore(f, host.nextSibling);
+            }
+            var sel = el('cmpIntakeSelect'), keep = S.preselect || sel.value;
+            sel.innerHTML = '<option value="">No campaign</option>' + S.campaigns.filter(function (c) { return c.status !== 'Completed'; }).map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join('');
+            sel.value = keep; if (sel.value !== keep) sel.value = '';
+            S.preselect = '';
+            f.style.display = (S.ready && can(CAN_ASSIGN) && S.campaigns.length) ? '' : 'none';
+        }
+        if (typeof openIntakeModal === 'function') {
+            var origOpenIntake = openIntakeModal;
+            openIntakeModal = function () { try { ensureIntakeField(); } catch (e) { /* ignore */ } return origOpenIntake.apply(this, arguments); };
+        }
+        // After the page creates a request, put it into the chosen campaign
+        var realFetch = window.fetch;
+        window.fetch = function (input, init) {
+            var pick = '', isCreate = false;
+            try {
+                var url = typeof input === 'string' ? input : ((input && input.url) || String(input));
+                var path = new URL(url, window.location.href).pathname;
+                var method = String((init && init.method) || (typeof input !== 'string' && input && input.method) || 'GET').toUpperCase();
+                isCreate = method === 'POST' && /^\/api\/v1\/workflow\/items\/?$/.test(path);
+                if (isCreate) { var s = el('cmpIntakeSelect'); pick = s && s.value ? s.value : ''; }
+            } catch (e) { isCreate = false; }
+            var p = realFetch.apply(this, arguments);
+            if (isCreate && pick) {
+                p.then(function (res) {
+                    if (!res.ok) return;
+                    res.clone().json().then(function (item) {
+                        if (!item || !item.id) return;
+                        assign(item.id, Number(pick)).then(function () { var s2 = el('cmpIntakeSelect'); if (s2) s2.value = ''; return refreshData(); })
+                            .catch(function (err) { toast('Request created, but it could not be added to the campaign: ' + err.message, true); });
+                    }).catch(function () { /* ignore */ });
+                }).catch(function () { /* ignore */ });
+            }
+            return p;
+        };
+
+        // ---------- Workflow Board: campaign chip + filter ----------
+        function ensureBar() {
+            var b = el('cmpBoardBar'); if (b) return b;
+            var board = el('view-board'); if (!board || !board.parentNode) return null;
+            b = document.createElement('div'); b.id = 'cmpBoardBar'; b.className = 'cmp-bar-filter';
+            board.parentNode.insertBefore(b, board);
+            b.addEventListener('change', function (e) { if (e.target.id === 'cmpBoardSel') { S.boardFilter = e.target.value; rerenderBoard(); } });
+            b.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-clear]')) { S.boardFilter = ''; rerenderBoard(); } });
+            return b;
+        }
+        function rerenderBoard() { if (typeof renderBoard === 'function' && dash()) renderBoard(dash().items); }
+        function matchFilter(i) {
+            if (!S.boardFilter) return true;
+            if (S.boardFilter === '__none') return S.links[i.id] == null;
+            return S.links[i.id] === Number(S.boardFilter);
+        }
+        function refreshBar() {
+            var b = ensureBar(); if (!b) return;
+            var board = el('view-board');
+            var vis = S.ready && allowed() && S.campaigns.length > 0 && board && getComputedStyle(board).display !== 'none';
+            b.style.display = vis ? 'flex' : 'none';
+            if (!vis) return;
+            var shown = items().filter(matchFilter).length;
+            b.innerHTML = '<label for="cmpBoardSel">Campaign</label><select id="cmpBoardSel"><option value="">All campaigns</option><option value="__none">Not in a campaign</option>' +
+                S.campaigns.map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join('') + '</select>' +
+                (S.boardFilter ? '<span>' + plural(shown, 'deliverable', 'deliverables') + '</span><button type="button" class="cmp-link" data-clear="1">Clear filter</button>' : '');
+            el('cmpBoardSel').value = S.boardFilter;
+        }
+        function decorateCards() {
+            document.querySelectorAll('.cmp-pill-row').forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
+            if (!S.ready || !allowed()) return;
+            var its = items().slice().sort(function (a, b) { return String(b.referenceCode).length - String(a.referenceCode).length; });
+            document.querySelectorAll('#view-board .work-card').forEach(function (card) {
+                var text = card.textContent || '', item = null;
+                for (var k = 0; k < its.length && !item; k++) {
+                    var code = its[k].referenceCode; if (!code) continue;
+                    if (new RegExp('(^|[^A-Za-z0-9-])' + String(code).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-z0-9-])').test(text)) item = its[k];
+                }
+                var c = item ? campById(S.links[item.id]) : null; if (!c) return;
+                var row = document.createElement('div'); row.className = 'cmp-pill-row';
+                row.innerHTML = '<button type="button" class="cmp-pill" data-cmp-open="' + c.id + '" style="--cc:' + color(c) + ';" title="Open campaign">' + esc(c.name) + '</button>';
+                var h = card.querySelector('h4');
+                if (h && h.parentNode) h.parentNode.insertBefore(row, h); else card.insertBefore(row, card.firstChild);
+            });
+        }
+        document.addEventListener('click', function (e) {
+            var b = e.target.closest ? e.target.closest('[data-cmp-open]') : null;
+            if (b) { e.preventDefault(); e.stopPropagation(); openCampaign(Number(b.getAttribute('data-cmp-open'))); }
+            var g = e.target.closest ? e.target.closest('[data-cmp-go]') : null;
+            if (g) { e.preventDefault(); S.view = 'list'; S.fromCard = true; if (typeof switchView === 'function') switchView('campaigns'); }
+            var row = e.target.closest ? e.target.closest('[data-cmp-row]') : null;
+            if (row) openCampaign(Number(row.getAttribute('data-cmp-row')));
+        }, true);
+        if (typeof renderBoard === 'function') {
+            var origBoard = renderBoard;
+            renderBoard = function () {
+                var args = [].slice.call(arguments);
+                if (S.ready && S.boardFilter && Array.isArray(args[0])) args[0] = args[0].filter(matchFilter);
+                var r = origBoard.apply(this, args);
+                try { decorateCards(); refreshBar(); } catch (e) { console.warn('Campaign chips skipped', e); }
+                return r;
+            };
+        }
+
+        // ---------- Executive Overview: campaigns at a glance ----------
+        function addExecPanel() {
+            var body = el('execBody'); if (!body) return;
+            var old = body.querySelector('.cmp-exec'); if (old) old.parentNode.removeChild(old);
+            if (!S.ready || !allowed()) return;
+            var rows = S.campaigns.filter(function (c) { return c.status !== 'Completed'; }).map(calc).filter(function (r) { return r.total > 0; })
+                .sort(function (a, b) { return (a.daysToLaunch === null ? 9999 : a.daysToLaunch) - (b.daysToLaunch === null ? 9999 : b.daysToLaunch); }).slice(0, 4);
+            if (!rows.length) return;
+            var html = '<div class="cmp-panel cmp-exec"><h3>Campaigns at a glance <button type="button" class="cmp-link" data-cmp-go="1">View all</button></h3><div class="cmp-list">' +
+                rows.map(function (r) {
+                    return '<div class="cmp-row" role="button" tabindex="0" data-cmp-row="' + r.c.id + '" style="--cc:' + color(r.c) + ';"><div class="mid"><div class="ttl">' + esc(r.c.name) + '</div>' +
+                        '<div class="cmp-prog" style="margin:6px 0 4px;"><span><strong>' + r.delivered.length + ' of ' + r.total + '</strong> delivered</span><span>' + esc(launchText(r)) + '</span></div>' +
+                        '<div class="cmp-bar"><i class="' + (r.health.cls === 'red' ? 'red' : (r.open.length === 0 ? 'green' : '')) + '" style="width:' + r.pct + '%"></i></div></div>' + chip(r.health.cls, r.health.text) + '</div>';
+                }).join('') + '</div></div>';
+            var stats = body.querySelector('.exec-stats');
+            if (stats) stats.insertAdjacentHTML('afterend', html); else body.insertAdjacentHTML('afterbegin', html);
+        }
+        if (typeof renderExecutive === 'function') {
+            var origExec = renderExecutive;
+            renderExecutive = function () {
+                var r = origExec.apply(this, arguments);
+                try { addExecPanel(); } catch (e) { console.warn('Campaign panel skipped', e); }
+                return r;
+            };
+        }
+
+        // ---------- Weekly Summary: Campaigns section ----------
+        function weeklyHtml() {
+            var rows = S.campaigns.filter(function (c) { return c.status !== 'Completed'; }).map(calc);
+            var un = unassigned().filter(function (i) { return !isDone(i); }).length;
+            if (!rows.length && !un) return '';
+            return '<div class="fvr-sec cmp-weekly"><h2>Campaigns <small>' + rows.length + ' active</small></h2>' +
+                (rows.length ? '<div class="fvr-scroll"><table class="fvr-table"><thead><tr><th>Campaign</th><th>Delivered</th><th>Needs attention</th><th>Launch</th><th>Status</th></tr></thead><tbody>' +
+                    rows.map(function (r) {
+                        var tag = r.health.cls === 'red' ? 'bad' : (r.health.cls === 'amber' ? 'warn' : (r.health.cls === 'green' ? 'ok' : 'info'));
+                        return '<tr><td class="ttl">' + esc(r.c.name) + '</td><td>' + r.delivered.length + ' of ' + r.total + '</td><td>' + r.attention + '</td><td>' + esc(launchText(r)) + '</td><td><span class="fvr-tag ' + tag + '">' + esc(r.health.text) + '</span></td></tr>';
+                    }).join('') + '</tbody></table></div>' : '') +
+                (un ? '<p style="font-size:12.5px;color:#566B7C;margin:8px 0 0;">' + plural(un, 'active deliverable is', 'active deliverables are') + ' not in a campaign.</p>' : '') + '</div>';
+        }
+        function injectWeekly() {
+            var paper = el('fvrPaper'); if (!paper || !S.ready || !allowed() || paper.querySelector('.cmp-weekly')) return;
+            var body = paper.querySelector('.fvr-body'); if (!body) return;
+            var html = weeklyHtml(); if (html) body.insertAdjacentHTML('beforeend', html);
+        }
+        if (typeof openWeeklyReport === 'function') {
+            var origWeekly = openWeeklyReport;
+            openWeeklyReport = function () {
+                var r = origWeekly.apply(this, arguments);
+                try {
+                    injectWeekly();
+                    var paper = el('fvrPaper');
+                    if (paper && !paper.getAttribute('data-cmp-watch') && window.MutationObserver) {
+                        paper.setAttribute('data-cmp-watch', '1');
+                        new MutationObserver(function () { injectWeekly(); }).observe(paper, { childList: true });
+                    }
+                } catch (e) { console.warn('Campaign summary skipped', e); }
+                return r;
+            };
+            window.openWeeklyReport = openWeeklyReport;
+        }
+
+        // ---------- tab, view switching, roles ----------
+        function addTab() {
+            var nav = el('mainNavTabs'); if (!nav) return;
+            var tab = el('tab-campaigns');
+            if (!tab) {
+                tab = document.createElement('button');
+                tab.type = 'button'; tab.id = 'tab-campaigns'; tab.className = 'nav-tab'; tab.setAttribute('data-view', 'campaigns'); tab.style.display = 'none';
+                tab.setAttribute('onclick', "switchView('campaigns', this)");
+                tab.innerHTML = ICON + '<span class="tab-label">Campaigns</span>';
+                var board = nav.querySelector('[data-view="board"]');
+                if (board && board.nextSibling) nav.insertBefore(tab, board.nextSibling); else nav.appendChild(tab);
+            }
+            // Tell the role engine that these roles may open the Campaigns view
+            try {
+                if (typeof ROLE_CONFIG !== 'undefined') {
+                    ALLOWED.forEach(function (k) { var cfg = ROLE_CONFIG[k]; if (cfg && cfg.views && cfg.views.indexOf('campaigns') < 0) cfg.views.push('campaigns'); });
+                }
+            } catch (e) { /* ignore */ }
+            syncTab();
+        }
+        function syncTab() {
+            var tab = el('tab-campaigns'); if (!tab) return;
+            tab.style.display = (S.ready && allowed()) ? '' : 'none';
+            var v = el('view-campaigns');
+            if (v && !allowed()) v.style.display = 'none';
+        }
+        if (typeof switchView === 'function') {
+            var origSwitch = switchView;
+            switchView = function (viewName, btn) {
+                var r = origSwitch.apply(this, arguments);
+                try {
+                    var v = ensureView();
+                    if (v) {
+                        var show = viewName === 'campaigns' && allowed() && S.ready;
+                        v.style.display = show ? 'block' : 'none';
+                        if (show) { if (!S.fromCard) { S.view = 'list'; S.openId = null; } S.fromCard = false; render(); }
+                    }
+                    refreshBar();
+                } catch (e) { console.warn('Campaigns view skipped', e); }
+                return r;
+            };
+        }
+        if (typeof applyRolePermissions === 'function') {
+            var origPerm = applyRolePermissions;
+            applyRolePermissions = function () {
+                var r = origPerm.apply(this, arguments);
+                try {
+                    syncTab(); refreshBar();
+                    if (allowed() && !S.ready && !S.busy) { S.busy = true; loadAll().then(function () { S.busy = false; addTab(); refreshAll(); }, function () { S.busy = false; }); }
+                } catch (e) { /* ignore */ }
+                return r;
+            };
+        }
+        if (typeof loadDashboard === 'function') {
+            var origLoad = loadDashboard;
+            loadDashboard = async function () {
+                var r = await origLoad.apply(this, arguments);
+                try { if (allowed()) { await loadAll(); addTab(); refreshAll(); } } catch (e) { /* API not deployed yet or offline: stay hidden */ }
+                return r;
+            };
+        }
+        function refreshAll() {
+            try {
+                ensureIntakeField(); decorateCards(); refreshBar(); addExecPanel();
+                var v = el('view-campaigns'); if (v && v.style.display !== 'none') render();
+                if (el('fvrPaper') && el('fvReportOverlay') && el('fvReportOverlay').classList.contains('open')) injectWeekly();
+            } catch (e) { console.warn('Campaign refresh skipped', e); }
+        }
+
+        // first load (the app may already have fetched its dashboard when this script runs)
+        var tries = 0;
+        (function boot() {
+            if (dash() && dash().items && allowed()) {
+                loadAll().then(function () { addTab(); refreshAll(); }, function (e) { console.info('Campaign API not available yet.', e && e.message); });
+            } else if (tries++ < 40) { setTimeout(boot, 500); }
+        })();
+
+        window.__fvCampaigns = { state: S, load: loadAll, calc: calc, open: openCampaign, refresh: refreshAll };
+    } catch (err) {
+        console.warn('Campaigns add-on could not start', err);
+    }
+})();
+</script>
+
 
 
 
