@@ -1472,6 +1472,42 @@
 }
 
     </style>
+
+<style>
+    /* ===== FLOWVERGE · DESIGN POLISH (consistency pass) ===== */
+    /* Wider work area on large screens */
+    @media (min-width: 769px) {
+        #appShell > main.container { max-width: 1400px !important; }
+    }
+    /* Slightly larger, easier-to-read card text */
+    .work-card h4 { font-size: 15px; line-height: 1.3; }
+    .work-card p { font-size: 13px; line-height: 1.45; }
+    .work-card .meta-row { font-size: 12.5px; }
+    /* One colour rule: done = green, in progress = cyan, waiting = amber, at risk = red */
+    .health-Delivered { background: #E0F5FB !important; border: 1px solid #8FD4E8 !important; color: #0B6E8A !important; }
+    /* A badge hidden by the page must stay hidden (an older rule forced every badge to show) */
+    .health-badge[style*="display: none"] { display: none !important; }
+    /* Compact role banner */
+    .role-banner { padding: 8px 14px !important; font-size: 12.5px; margin-bottom: 14px !important; }
+    /* Activity log: grouped by day */
+    #activityFeedList { max-width: 900px !important; }
+    .fv-day { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #7A8FA0; margin: 12px 0 2px; }
+    .fv-day:first-child { margin-top: 0; }
+    .fv-log { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
+    .fv-log-main { min-width: 0; flex: 1; }
+    .fv-log-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+    .fv-log-who { font-size: 12px; color: var(--ink-secondary); }
+    .fv-log-who strong { color: var(--ink-primary); }
+    .fv-log-text { font-size: 14px; color: var(--ink-primary); }
+    .fv-log-time { font-size: 12px; color: var(--ink-secondary); white-space: nowrap; }
+    /* Campaigns: Delete sits apart from the everyday buttons */
+    .cmp-actions .cmp-del { margin-left: 12px; background: transparent; border-color: transparent; color: #7A8FA0; font-weight: 600; }
+    .cmp-actions .cmp-del:hover { color: #B91C1C; border-color: #FCA5A5; background: #FEF2F2; }
+    .cmp-eyebrow { color: #0F8FB3; }
+    /* Diagnostic: give the role list room */
+    #assessRole { min-width: 0; width: 100%; }
+</style>
+
 </head>
 <body>
         <!-- Full-Screen SaaS Login Screen -->
@@ -1522,7 +1558,7 @@
 
             <div class="auth-gate-card">
                 <h2>Sign in to your workspace</h2>
-                <p class="auth-sub">Load your organization's workflow pipeline, brand guardrails and role permissions.</p>
+                <p class="auth-sub">Sign in to see your team's work, approvals and deadlines.</p>
                 <div class="field">
                     <label for="gateEmail">Work Email</label>
                     <input type="email" id="gateEmail" placeholder="admin@flowverge.co" autocomplete="username">
@@ -1765,7 +1801,7 @@
                     <div class="field" style="margin: 0;">
                         <label>Your Role</label>
                         <select id="assessRole">
-                            <option value="CMO / Marketing Director">Executive (CMO / Director)</option>
+                            <option value="CMO / Marketing Director">CMO / Director</option>
                             <option value="Brand Lead">Brand Lead</option>
                             <option value="Marketing Ops">Marketing Ops / Production</option>
                         </select>
@@ -1832,14 +1868,14 @@
                 <!-- VIEW 7: Site Admin Console -->
         <section id="view-admin" style="display: none;">
             <div class="eyebrow">Platform Superuser · Multi-Tenant Control</div>
-            <h2 style="margin: 0 0 6px;">Site Admin — Organizations &amp; Users</h2>
+            <h2 style="margin: 0 0 6px;">Site Admin — Organisations &amp; Users</h2>
             <p style="color: var(--ink-secondary); margin: 0 0 18px; font-size: 14px;">
-                Provision new client workspaces and team member accounts directly in Supabase PostgreSQL.
+                Create client workspaces and invite their team.
             </p>
 
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; margin-bottom: 22px;">
                 <div class="work-card" style="border-color: var(--border-strong); margin: 0;">
-                    <h3 style="margin: 0 0 12px; font-size: 16px;">1. Provision New Client Organization</h3>
+                    <h3 style="margin: 0 0 12px; font-size: 16px;">1. Create a Client Organisation</h3>
                     <div class="field">
                         <label>Company / Brand Name</label>
                         <input type="text" id="admCompany" placeholder="e.g., Tholacar">
@@ -1874,9 +1910,9 @@
                 </div>
 
                 <div class="work-card" style="border-color: var(--border-strong); margin: 0;">
-                    <h3 style="margin: 0 0 12px; font-size: 16px;">2. Add Team Member to Organization</h3>
+                    <h3 style="margin: 0 0 12px; font-size: 16px;">2. Add a Team Member</h3>
                     <div class="field">
-                        <label>Organization</label>
+                        <label>Organisation</label>
                         <select id="admUserWorkspace"></select>
                     </div>
                     <div class="field">
@@ -1899,7 +1935,7 @@
                         </div>
                         <div class="field" style="margin: 0;">
                             <label>Initial Password</label>
-                            <input type="text" id="admUserPassword" value="Flowverge123!">
+                            <input type="password" id="admUserPassword" placeholder="Leave blank for the default demo password" autocomplete="new-password">
                         </div>
                     </div>
                     <div style="display: flex; justify-content: flex-end; margin-top: 14px;">
@@ -1931,7 +1967,7 @@
             <div class="eyebrow">Stage 1 · Structured Intake</div>
             <h2 style="margin: 0 0 14px;">Start New Work Request</h2>
             <div class="field">
-                <label>Campaign or Deliverable Title</label>
+                <label>Deliverable title</label>
                 <input id="inTitle" type="text" placeholder="e.g., Winter Trail Collection Launch Kit">
             </div>
             <div class="field">
@@ -2037,7 +2073,7 @@
                 label: 'Site Admin', accent: '#7C3AED', landing: 'executive',
                 views: ['executive', 'board', 'process', 'suppliers', 'brand', 'assessment', 'activity', 'admin'],
                 create: true, approve: true, advance: true, brandEdit: true,
-                blurb: 'Full access across every organisation. Use <strong>View as</strong> in your profile menu to see exactly what each role sees.'
+                blurb: 'Full access to every organisation. Switch roles with <strong>View as</strong> in your profile menu.'
             },
             Executive: {
                 label: 'CMO / Executive', accent: '#0F8FB3', landing: 'executive',
@@ -2202,7 +2238,7 @@
                 <div class="exec-stats">
                     <div class="exec-stat" style="--sc:#D97706;"><div class="lbl">Needs your sign-off</div><div class="num">${waiting.length}</div><div class="sub">Waiting on Brand Lead / CMO</div></div>
                     <div class="exec-stat" style="--sc:#F25438;"><div class="lbl">At risk</div><div class="num">${risk.length}</div><div class="sub">Needs an unblock decision</div></div>
-                    <div class="exec-stat" style="--sc:#16A34A;"><div class="lbl">Portfolio on track</div><div class="num">${pct}%</div><div class="sub">${onTrackN} of ${active.length} active · ${delivered} delivered</div></div>
+                    <div class="exec-stat" style="--sc:${pct >= 80 ? '#16A34A' : (pct >= 50 ? '#D97706' : '#F25438')};"><div class="lbl">Portfolio on track</div><div class="num">${pct}%</div><div class="sub">${onTrackN} of ${active.length} active · ${delivered} delivered</div></div>
                     <div class="exec-stat" style="--sc:#0F8FB3;"><div class="lbl">Follow-up time saved</div><div class="num">${esc(s.hoursSavedWeekly != null ? s.hoursSavedWeekly : 0)}h</div><div class="sub">Est. hrs/week recovered</div></div>
                 </div>
                 <div class="exec-grid">
@@ -2876,6 +2912,14 @@
                 </div>`;
         }
 
+        // One colour rule everywhere: red = at risk, amber = waiting, cyan = in progress, green = done
+        function supplierStatusClass(v, isDelivered) {
+            if (isDelivered || v.supplierDeliverableStatus === 'Delivered') return 'health-OnTrack';
+            if (v.healthStatus === 'AtRisk') return 'health-AtRisk';
+            const s = String(v.supplierDeliverableStatus || '').toLowerCase();
+            if (/awaiting|proof|quote|brief/.test(s)) return 'health-NeedsApproval';
+            return 'health-Delivered';
+        }
         function renderSuppliers(items) {
             const isSupplierView = currentRole === 'Supplier';
             ensureViewAsSupplier(false);
@@ -2889,11 +2933,7 @@
             const completedItems = vendorItems.filter(v => v.stage === 'Completed' || v.supplierDeliverableStatus === 'Delivered');
 
             const buildSupplierCard = (v, isDelivered) => {
-                const badgeClass = isDelivered
-                    ? 'health-Delivered'
-                    : (v.supplierDeliverableStatus === 'Dispatched' || v.supplierDeliverableStatus === 'In Proofing')
-                        ? 'health-NeedsApproval'
-                        : `health-${v.healthStatus}`;
+                const badgeClass = supplierStatusClass(v, isDelivered);
 
                 const vendorControls = currentRole === 'Supplier'
                     ? (isDelivered
@@ -2907,14 +2947,14 @@
                 return `
                     <div class="work-card" style="${isDelivered ? 'opacity: 0.85;' : ''}">
                         <div class="card-top">
-                            <span class="ref-tag">${v.supplierName}</span>
-                            <span class="health-badge ${badgeClass}">${v.supplierDeliverableStatus}</span>
+                            <span class="ref-tag">${esc(v.referenceCode)} · ${esc(v.supplierName)}</span>
+                            <span class="health-badge ${badgeClass}">${esc(v.supplierDeliverableStatus)}</span>
                         </div>
-                        <h4>${v.title} (${v.referenceCode})</h4>
-                        <p>${v.briefSummary}</p>
+                        <h4>${esc(v.title)}</h4>
+                        <p>${esc(v.briefSummary)}</p>
                         <div class="meta-row">
-                            <div><strong>Stage:</strong> ${v.stage}</div>
-                            <div><strong>Internal Owner:</strong> ${v.ownerName}</div>
+                            <div><strong>Stage:</strong> ${esc(STAGE_LABELS[v.stage] || v.stage)}</div>
+                            <div><strong>Internal owner:</strong> ${esc(v.ownerName)}</div>
                         </div>
                         ${vendorControls}
                     </div>`;
@@ -2978,45 +3018,75 @@
             });
 
             // Hero & KPI summary only on operational views (never for suppliers)
-            const showOperationalHeader = ['board', 'process', 'suppliers'].includes(viewName) && currentRole !== 'Supplier';
+            const showOperationalHeader = viewName === 'board' && currentRole !== 'Supplier';
             const heroRow = document.querySelector('.hero-row');
             const kpiGrid = document.querySelector('.kpi-grid');
             if (heroRow) heroRow.style.display = showOperationalHeader ? 'flex' : 'none';
             if (kpiGrid) kpiGrid.style.display = showOperationalHeader ? 'grid' : 'none';
+            if (viewName === 'brand') {
+                const canEditBrand = !!(roleCfg() && roleCfg().brandEdit);
+                const roBadge = document.getElementById('brandReadOnlyBadge');
+                const addCard = document.getElementById('addBrandAssetCard');
+                if (roBadge) roBadge.style.display = canEditBrand ? 'none' : 'inline-flex';
+                if (addCard) addCard.style.display = canEditBrand ? 'block' : 'none';
+            }
         }
 
+        const ACTION_LABELS = {
+            Approved: 'Approved', Created: 'Created', Assessment: 'Diagnostic', ChangesRequested: 'Changes requested',
+            SupplierUpdate: 'Supplier update', StageMoved: 'Moved stage', ProofUpdate: 'Proofing'
+        };
+        function plainStages(text) {
+            return String(text || '')
+                .replace(/\bSupplierDelivery\b/g, STAGE_LABELS.SupplierDelivery)
+                .replace(/stage: Intake\b/g, 'stage: ' + STAGE_LABELS.Intake)
+                .replace(/stage: Approval\b/g, 'stage: ' + STAGE_LABELS.Approval)
+                .replace(/stage: Completed\b/g, 'stage: ' + STAGE_LABELS.Completed)
+                .replace(/(stage: |moved to |returned to )Production\b/g, '$1' + STAGE_LABELS.Production)
+                .replace(/moved to Approval\b/g, 'moved to ' + STAGE_LABELS.Approval);
+        }
+        function dayLabel(d) {
+            const start = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+            const diff = Math.round((start(new Date()) - start(d)) / 86400000);
+            if (diff === 0) return 'Today';
+            if (diff === 1) return 'Yesterday';
+            return d.toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' });
+        }
         function renderActivityLogs(logs) {
             const container = document.getElementById('activityFeedList');
             if (!container) return;
 
             const badgeColors = {
                 Approved: 'health-OnTrack',
-                Created: 'health-OnTrack',
-                Assessment: 'health-OnTrack',
+                Created: 'health-Delivered',
+                Assessment: 'health-Delivered',
                 ChangesRequested: 'health-AtRisk',
                 SupplierUpdate: 'health-NeedsApproval',
-                StageMoved: 'health-NeedsApproval'
+                StageMoved: 'health-Delivered',
+                ProofUpdate: 'health-NeedsApproval'
             };
 
+            let lastDay = '';
             container.innerHTML = (logs || []).map(log => {
-                const timeStr = new Date(log.timestamp).toLocaleString('en-ZA', {
-                    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
-                });
-                const badgeClass = badgeColors[log.actionType] || 'health-OnTrack';
-
-                return `
-                    <div class="work-card" style="margin: 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap;">
-                        <div>
-                            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
-                                <span class="ref-tag">${log.referenceCode}</span>
-                                <span class="health-badge ${badgeClass}">${log.actionType}</span>
-                                <span style="font-size: 12px; color: var(--ink-secondary);">by <strong style="color: var(--ink-primary);">${log.actorName}</strong> (${log.actorRole})</span>
+                const when = new Date(log.timestamp);
+                const day = dayLabel(when);
+                const timeStr = when.toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' });
+                const badgeClass = badgeColors[log.actionType] || 'health-Delivered';
+                const header = day !== lastDay ? `<div class="fv-day">${esc(day)}</div>` : '';
+                lastDay = day;
+                return header + `
+                    <div class="work-card fv-log" style="margin: 0;">
+                        <div class="fv-log-main">
+                            <div class="fv-log-meta">
+                                <span class="ref-tag">${esc(log.referenceCode)}</span>
+                                <span class="health-badge ${badgeClass}">${esc(ACTION_LABELS[log.actionType] || log.actionType)}</span>
+                                <span class="fv-log-who">by <strong>${esc(log.actorName)}</strong> · ${esc(log.actorRole)}</span>
                             </div>
-                            <div style="font-size: 14px; color: var(--ink-primary);">${log.description}</div>
+                            <div class="fv-log-text">${esc(plainStages(log.description))}</div>
                         </div>
-                        <div style="font-size: 12px; color: var(--ink-secondary); white-space: nowrap;">${timeStr}</div>
+                        <div class="fv-log-time">${esc(timeStr)}</div>
                     </div>`;
-            }).join('') || `<div style="color: var(--ink-secondary); font-size: 13.5px;">No audit activity recorded yet for this workspace.</div>`;
+            }).join('') || `<div class="empty-state">No activity recorded yet for this workspace.</div>`;
         }
 
         async function submitAssessment() {
@@ -3311,7 +3381,7 @@
                 document.getElementById('admLeadEmail').value = '';
                 document.getElementById('admCustomCategories').value = '';
                 await loadDashboard();
-                alert(`Organization '${companyName}' created in Supabase!`);
+                alert(`${companyName} has been created.`);
             }
         }
         initAuthGate();
@@ -5695,7 +5765,8 @@
     .cmp-btn:focus-visible, .cmp-card:focus-visible, .cmp-seg button:focus-visible, .cmp-link:focus-visible { outline: 2px solid #26B4D7; outline-offset: 2px; }
     .cmp-link { font-family: inherit; font-size: 12.5px; font-weight: 700; color: #0F8FB3; background: none; border: none; cursor: pointer; padding: 2px 0; }
     .cmp-link:hover { text-decoration: underline; }
-    .cmp-link.bad { color: #B91C1C; }
+    .cmp-link.bad { color: #7A8FA0; font-weight: 600; }
+    .cmp-link.bad:hover { color: #B91C1C; }
 
     .cmp-chip { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; border: 1px solid; white-space: nowrap; line-height: 1.5; }
     .cmp-chip.green { background: #DCFCE7; color: #166534; border-color: #86EFAC; }
@@ -5850,6 +5921,8 @@
         }
         function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
         function color(c) { return PALETTE[Math.abs(Number(c.id) || 0) % PALETTE.length]; }
+        var HEALTH_COLOR = { red: '#F25438', amber: '#F59E0B', green: '#16A34A', blue: '#26B4D7', grey: '#A7B6C3' };
+        function hcol(r) { return HEALTH_COLOR[r.health.cls] || '#26B4D7'; }
         function campById(id) { for (var i = 0; i < S.campaigns.length; i++) { if (S.campaigns[i].id === id) return S.campaigns[i]; } return null; }
         function isInternal(n) { return !n || /internal/i.test(n); }
         function chip(cls, text) { return '<span class="cmp-chip ' + cls + '">' + esc(text) + '</span>'; }
@@ -5971,7 +6044,7 @@
         function cardHtml(c) {
             var r = calc(c), st = STATUS[c.status] || STATUS.Planning;
             var bar = r.total ? '<div class="cmp-bar"><i class="' + (r.open.length === 0 ? 'green' : (r.health.cls === 'red' ? 'red' : '')) + '" style="width:' + r.pct + '%"></i></div>' : '<div class="cmp-bar"><i class="grey" style="width:0"></i></div>';
-            return '<div class="cmp-card" role="button" tabindex="0" data-act="open" data-id="' + c.id + '" style="--cc:' + color(c) + ';" aria-label="Open campaign ' + esc(c.name) + '">' +
+            return '<div class="cmp-card" role="button" tabindex="0" data-act="open" data-id="' + c.id + '" style="--cc:' + hcol(r) + ';" aria-label="Open campaign ' + esc(c.name) + '">' +
                 '<div class="row">' + chip(st.cls, st.label) + chip(r.health.cls, r.health.text) + '</div>' +
                 '<h3>' + esc(c.name) + '</h3>' +
                 (c.goal ? '<p class="goal">' + esc(c.goal) + '</p>' : '') +
@@ -6030,13 +6103,13 @@
             var r = calc(c), st = STATUS[c.status] || STATUS.Planning, canAssign = can(CAN_ASSIGN);
             var dateLine = (!isNaN(r.startDay) ? 'Starts ' + fmt(r.startDay, true) : 'No start date') + ' · ' + (!isNaN(r.launchDay) ? 'Launch ' + fmt(r.launchDay, true) : 'No launch date');
             var html = '<button type="button" class="cmp-link cmp-back" data-act="back">&larr; All campaigns</button>' +
-                '<div class="cmp-head"><div><div class="cmp-eyebrow" style="color:' + color(c) + ';">Campaign stats board</div><h2>' + esc(c.name) + '</h2>' +
+                '<div class="cmp-head"><div><div class="cmp-eyebrow">Campaign stats board</div><h2>' + esc(c.name) + '</h2>' +
                 '<div class="row" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;">' + chip(st.cls, st.label) + chip(r.health.cls, r.health.text) + '</div>' +
                 (c.goal ? '<p class="cmp-sub">' + esc(c.goal) + '</p>' : '') + '<p class="cmp-sub" style="margin-top:4px;">' + esc(dateLine) + '</p></div>' +
                 '<div class="cmp-actions">' +
                 (canAssign ? '<button type="button" class="cmp-btn primary" data-act="newreq" data-id="' + c.id + '">+ New request</button><button type="button" class="cmp-btn" data-act="pick" data-id="' + c.id + '">Add deliverables</button>' : '') +
                 '<button type="button" class="cmp-btn" data-act="edit" data-id="' + c.id + '">Edit</button>' +
-                (can(CAN_DELETE) ? '<button type="button" class="cmp-btn danger" data-act="delete" data-id="' + c.id + '">Delete</button>' : '') + '</div></div>';
+                (can(CAN_DELETE) ? '<button type="button" class="cmp-btn cmp-del" data-act="delete" data-id="' + c.id + '" title="Delete this campaign">Delete campaign</button>' : '') + '</div></div>';
 
             // tiles
             var launchVal, launchSub = !isNaN(r.launchDay) ? fmt(r.launchDay, true) : 'Add a launch date', launchCol = '#0F8FB3';
@@ -6355,7 +6428,7 @@
             if (!rows.length) return;
             var html = '<div class="cmp-panel cmp-exec"><h3>Campaigns at a glance <button type="button" class="cmp-link" data-cmp-go="1">View all</button></h3><div class="cmp-list">' +
                 rows.map(function (r) {
-                    return '<div class="cmp-row" role="button" tabindex="0" data-cmp-row="' + r.c.id + '" style="--cc:' + color(r.c) + ';"><div class="mid"><div class="ttl">' + esc(r.c.name) + '</div>' +
+                    return '<div class="cmp-row" role="button" tabindex="0" data-cmp-row="' + r.c.id + '" style="--cc:' + hcol(r) + ';"><div class="mid"><div class="ttl">' + esc(r.c.name) + '</div>' +
                         '<div class="cmp-prog" style="margin:6px 0 4px;"><span><strong>' + r.delivered.length + ' of ' + r.total + '</strong> delivered</span><span>' + esc(launchText(r)) + '</span></div>' +
                         '<div class="cmp-bar"><i class="' + (r.health.cls === 'red' ? 'red' : (r.open.length === 0 ? 'green' : '')) + '" style="width:' + r.pct + '%"></i></div></div>' + chip(r.health.cls, r.health.text) + '</div>';
                 }).join('') + '</div></div>';
