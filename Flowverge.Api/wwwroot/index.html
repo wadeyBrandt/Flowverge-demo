@@ -97,7 +97,8 @@
     window.fetch = function (input, init) {
         var path = pathOf(urlOf(input));
         var isApi = path !== null && path.indexOf('/api/v1/') === 0;
-        var isAuthCall = isApi && path.indexOf('/api/v1/auth/') === 0;
+        // Only sign-in calls go without a token; change-password needs it
+        var isAuthCall = isApi && /^\/api\/v1\/auth\/(login|demo-accounts|logout)/i.test(path);
         var token = (isApi && !isAuthCall) ? savedToken() : null;
 
         if (token) {
@@ -6808,7 +6809,7 @@
                     body: JSON.stringify({ currentPassword: cur, newPassword: next })
                 });
                 var data = null; try { data = await res.json(); } catch (e) { data = null; }
-                if (res.status === 401) return;   // the page's session handler signs the person out
+                if (res.status === 401) { msg('Your session has ended. Please sign in again.'); $('fvPwSave').disabled = false; return; }
                 if (!res.ok) { msg((data && data.message) || 'Your password could not be changed.'); $('fvPwSave').disabled = false; return; }
                 msg((data && data.message) || 'Your password has been changed.', true);
                 ['fvPwCurrent', 'fvPwNew', 'fvPwConfirm'].forEach(function (id) { $(id).value = ''; });
