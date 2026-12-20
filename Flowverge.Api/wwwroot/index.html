@@ -7613,5 +7613,485 @@
 })();
 </script>
 
+<!-- ============================================================
+     FLOWVERGE · DIAGNOSTIC + ORGANISATION SETUP
+     Paste this whole block just BEFORE the closing </body> tag, below the Notifications block.
+     Rebuilds the Diagnostic page, adds a setup checklist, highlights flagged stages on the
+     Process Map, links Site Admin to each organisation's diagnostic, and tidies the desktop bell.
+     Needs: DiagnosticModels.cs, DiagnosticController.cs, the new Program.cs and one DbSet line.
+     ============================================================ -->
+<style>
+    /* ---- desktop bell: aligned with the logo, smaller badge that cannot be clipped ---- */
+    @media (min-width: 769px) { #fvBell { top: 19px; right: 14px; width: 34px; height: 34px; border-radius: 10px; overflow: visible; } }
+    #fvBell { overflow: visible; }
+    #fvBell .cnt { top: -4px; right: -5px; min-width: 18px; height: 18px; font-size: 10.5px; }
+
+    /* ---- diagnostic page ---- */
+    #view-assessment .fvd-wrap { max-width: 920px; }
+    .fvd-lead { color: #566B7C; margin: 0 0 18px; font-size: 14px; max-width: 720px; }
+    .fvd-card { background: #FFFFFF; border: 1px solid #E1E8EF; border-radius: 14px; box-shadow: 0 1px 2px rgba(11,34,48,.05), 0 8px 24px rgba(11,34,48,.06); padding: 20px 22px; margin-bottom: 16px; }
+    .fvd-card h3 { margin: 0 0 4px; font-size: 16px; font-weight: 800; }
+    .fvd-sub { margin: 0 0 14px; font-size: 13px; color: #566B7C; }
+    .fvd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .fvd-grid .field { margin: 0; }
+    .fvd-hint { font-size: 12px; color: #7A8FA0; margin-top: 4px; }
+    .fvd-areas { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid #E1E8EF; padding-top: 16px; }
+    .fvd-area { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid #E1E8EF; border-radius: 12px; cursor: pointer; background: #FBFDFE; transition: border-color .15s, background .15s; }
+    .fvd-area:hover { border-color: #9ED6E6; }
+    .fvd-area.on { border-color: #26B4D7; background: #F0FAFD; box-shadow: inset 4px 0 0 #26B4D7; }
+    .fvd-area input { margin-top: 4px; accent-color: #0F8FB3; width: 16px; height: 16px; flex-shrink: 0; }
+    .fvd-area b { display: block; font-size: 14px; color: #0B2230; }
+    .fvd-area .pain { display: block; font-size: 13px; color: #3C5368; margin-top: 2px; }
+    .fvd-area .sets { display: block; font-size: 12.5px; color: #0B6E8A; margin-top: 6px; }
+    .fvd-area .sets::before { content: 'Switches on: '; font-weight: 800; }
+    .fvd-preview { margin-top: 16px; padding: 14px 16px; border-radius: 12px; background: #F6F9FC; border: 1px dashed #B9CBD9; }
+    .fvd-preview h4 { margin: 0 0 8px; font-size: 13px; font-weight: 800; }
+    .fvd-preview ul { margin: 0; padding-left: 18px; font-size: 13px; color: #1F3547; display: grid; gap: 4px; }
+    .fvd-opt { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; color: #1F3547; cursor: pointer; }
+    .fvd-opt input { accent-color: #0F8FB3; }
+    .fvd-opt.off { opacity: .55; cursor: default; }
+    .fvd-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-top: 18px; }
+    .fvd-err { color: #DC2626; font-size: 13px; font-weight: 600; }
+    .fvd-err:empty { display: none; }
+    .fvd-done { border-color: #86EFAC; background: linear-gradient(180deg, #F0FDF4, #FFFFFF); }
+    .fvd-done h3 { color: #15803D; }
+    .fvd-done ul { margin: 8px 0 12px; padding-left: 20px; font-size: 13.5px; display: grid; gap: 4px; color: #1F3547; }
+    .fvd-next { margin: 10px 0 0; padding: 12px 14px; background: #FFFFFF; border: 1px solid #E1E8EF; border-radius: 12px; }
+    .fvd-next h4 { margin: 0 0 6px; font-size: 13px; font-weight: 800; }
+    .fvd-next ol { margin: 0; padding-left: 20px; font-size: 13px; color: #1F3547; display: grid; gap: 3px; }
+    .fvd-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .fvd-note { padding: 10px 14px; border-radius: 10px; background: #FEF3C7; border: 1px solid #FCD34D; color: #92400E; font-size: 13px; margin-bottom: 14px; }
+    .fvd-meta { font-size: 12.5px; color: #566B7C; margin: 0 0 14px; }
+    .fvd-link { font-family: inherit; font-size: 12.5px; font-weight: 700; color: #0F8FB3; background: none; border: none; cursor: pointer; padding: 4px 2px; }
+    .fvd-link:hover { text-decoration: underline; }
+    .fvd-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .fvd-table th { text-align: left; font-size: 10.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #7A8FA0; padding: 6px 8px; border-bottom: 1px solid #E1E8EF; }
+    .fvd-table td { padding: 9px 8px; border-bottom: 1px solid #EEF3F8; color: #1F3547; }
+    .fvd-table td.m { font-weight: 700; color: #0B2230; }
+    .fvd-up { color: #15803D; font-weight: 800; } .fvd-down { color: #B91C1C; font-weight: 800; } .fvd-same { color: #7A8FA0; }
+
+    /* ---- setup checklist ---- */
+    .fvd-setup { margin-bottom: 16px; }
+    .fvd-bar { height: 8px; border-radius: 999px; background: #E3EBF2; overflow: hidden; margin: 2px 0 12px; }
+    .fvd-bar > i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #26B4D7, #16A34A); transition: width .4s ease; }
+    .fvd-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; }
+    .fvd-step { display: flex; align-items: flex-start; gap: 10px; text-align: left; font-family: inherit; padding: 10px 12px; border-radius: 11px; border: 1px solid #E1E8EF; background: #FBFDFE; cursor: pointer; color: #0B2230; }
+    .fvd-step:hover:not(.done) { border-color: #26B4D7; background: #F3FAFD; }
+    .fvd-step .tick { width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; font-size: 12px; font-weight: 800; border: 2px solid #CFDCE6; color: transparent; }
+    .fvd-step.done { cursor: default; background: #F6FBF7; border-color: #CBE9D4; }
+    .fvd-step.done .tick { background: #16A34A; border-color: #16A34A; color: #fff; }
+    .fvd-step.done b { text-decoration: line-through; color: #566B7C; }
+    .fvd-step b { display: block; font-size: 13.5px; }
+    .fvd-step small { display: block; font-size: 12px; color: #566B7C; margin-top: 1px; }
+    .fvd-rec { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 800; background: #E0F5FB; color: #0B6E8A; border: 1px solid #8FD4E8; vertical-align: 1px; }
+
+    /* ---- process map flags ---- */
+    .flow-node.fvd-flagged { box-shadow: 0 0 0 2px #F59E0B !important; }
+    .fvd-flag { margin-top: 8px; display: inline-block; font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D; }
+    .fvd-legend { margin: 12px 0 0; font-size: 12px; color: #566B7C; }
+    .fvd-legend::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: #F59E0B; margin-right: 6px; vertical-align: -1px; }
+
+    /* ---- Site Admin ---- */
+    .fvd-admin { margin-top: 10px; padding-top: 10px; border-top: 1px solid #E1E8EF; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .fvd-chip { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; border: 1px solid; }
+    .fvd-chip.ok { background: #DCFCE7; color: #166534; border-color: #86EFAC; }
+    .fvd-chip.no { background: #F0F4F8; color: #566B7C; border-color: #D5DFE8; }
+    .fvd-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; margin-bottom: 16px; border-radius: 12px; background: #F0FDF4; border: 1px solid #86EFAC; color: #166534; font-size: 13.5px; font-weight: 600; }
+    @media print { #view-assessment .fvd-actions, .fvd-setup { display: none !important; } }
+</style>
+
+<script>
+(function () {
+    'use strict';
+    try {
+        var API = '/api/v1/diagnostic';
+        var AREAS = [
+            { v: 'Getting work started', title: 'Getting work started', pain: 'Briefs arrive incomplete or scattered across email & WhatsApp.', stage: 'Intake',
+              sets: 'A starter request in Getting Started, so the team can see how a brief should arrive.', next: 'Send your first request for approval.' },
+            { v: 'Getting work approved', title: 'Getting work approved', pain: 'Sign-offs stall in stakeholder inboxes with unclear version history.', stage: 'Approval',
+              sets: 'The starter request goes straight into Brand Approval, and Brand Approval is flagged on the Process Map.', next: 'Approve the starter request as a Brand Lead.' },
+            { v: 'Keeping brand materials consistent', title: 'Keeping brand materials consistent', pain: 'Teams occasionally use outdated logos, fonts, or templates.', stage: 'Approval',
+              sets: 'A pre-approval brand checklist in Brand Guardrails, and Brand Approval flagged on the Process Map.', next: 'Publish your logo, colour and font standards in Brand Guardrails.' },
+            { v: 'Keeping work moving', title: 'Keeping work moving', pain: 'Handoffs between copy, design, and production require constant chasing.', stage: 'Production',
+              sets: 'In Production is flagged on the Process Map. Deadline countdowns and overdue alerts are already on for every card.', next: 'Watch the SLA strip on the Workflow Board and the notification bell.' },
+            { v: 'Managing suppliers', title: 'Managing suppliers & deliveries', pain: 'Tracking external agencies and printers happens manually.', stage: 'SupplierDelivery',
+              sets: 'The starter request is handed to a placeholder supplier so the Suppliers page has something to show.', next: 'Add a real supplier name to a request and hand it off.' }
+        ];
+        var ROLES = [['CMO / Marketing Director', 'CMO / Director'], ['Brand Lead', 'Brand Lead'], ['Marketing Ops', 'Marketing Ops / Production']];
+        var DAY = 86400000;
+        var D = { byWs: {}, all: [], unavailable: false };
+        var S = { form: null, formWs: null, busy: false, error: '', result: null, wired: false, banner: null };
+
+        // ---------- helpers ----------
+        function el(id) { return document.getElementById(id); }
+        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+        function role() { return (typeof currentRole !== 'undefined') ? currentRole : ''; }
+        function me() { return (typeof loggedInUser !== 'undefined' && loggedInUser) ? loggedInUser : null; }
+        function dash() { return (typeof dashboardState !== 'undefined' && dashboardState) ? dashboardState : null; }
+        function wsId() { return (typeof currentWorkspaceId !== 'undefined') ? currentWorkspaceId : 1; }
+        function items() { var d = dash(); return (d && d.items) || []; }
+        function isAdmin() { return role() === 'SiteAdmin'; }
+        function wsName() { var d = dash(); return (d && d.workspace && d.workspace.companyName) || 'your organisation'; }
+        function ready() { return !!me() && !!dash(); }
+        function fmtDate(v) { var d = new Date(v); return isNaN(d) ? '' : d.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' }); }
+        function ms(v) { if (!v) return NaN; var s = String(v); if (/T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(s)) s += 'Z'; return new Date(s).getTime(); }
+        function plural(n, a, b) { return n + ' ' + (n === 1 ? a : b); }
+        async function api(method, url, body) {
+            var opt = { method: method, headers: {} };
+            if (method === 'GET') opt.cache = 'no-store';
+            if (body !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+            var res = await fetch(API + url, opt), data = null;
+            try { data = await res.json(); } catch (e) { data = null; }
+            if (!res.ok) { var err = new Error((data && data.message) || ('Something went wrong (' + res.status + ').')); err.status = res.status; throw err; }
+            return data;
+        }
+        async function loadDiag(ws) {
+            try { D.byWs[ws] = await api('GET', '?workspaceId=' + encodeURIComponent(ws)); D.unavailable = false; }
+            catch (e) { D.byWs[ws] = { exists: false }; if (e.status === 404 || e.status === 405) D.unavailable = true; }
+        }
+        async function loadAll() {
+            if (!isAdmin()) { D.all = []; return; }
+            try { D.all = await api('GET', '/all') || []; } catch (e) { D.all = []; }
+        }
+        function diag() { var d = D.byWs[wsId()]; return (d && d.exists) ? d : null; }
+        function flaggedNow() { var d = diag(); return d ? d.latest.flaggedAreas : []; }
+        function roleDefault() { return { Executive: ROLES[0][0], BrandLead: ROLES[1][0], MarketingOps: ROLES[2][0] }[role()] || ROLES[0][0]; }
+
+        // ---------- the numbers (same rules the server uses for the baseline) ----------
+        function nowMetrics() {
+            var t = Date.now(), all = items(), active = all.filter(function (i) { return i.stage !== 'Completed'; });
+            function due(i) { return ms(i.dueDate); }
+            return {
+                active: active.length,
+                onTrack: active.filter(function (i) { return i.healthStatus === 'OnTrack' && due(i) >= t; }).length,
+                overdue: active.filter(function (i) { return due(i) < t; }).length,
+                awaiting: active.filter(function (i) { return i.stage === 'Approval'; }).length,
+                delivered: all.filter(function (i) { return i.stage === 'Completed'; }).length
+            };
+        }
+        function pct(m) { return m.active ? Math.round(100 * m.onTrack / m.active) : null; }
+
+        // ---------- the Diagnostic page ----------
+        function initForm() {
+            var d = diag();
+            if (S.formWs === wsId() && S.form) return;
+            S.formWs = wsId();
+            var flags = d ? d.latest.flaggedAreas.slice() : ['Getting work started', 'Getting work approved', 'Keeping work moving'];
+            var hasStarter = items().some(function (i) { return i.channel === 'Brand Operations'; });
+            S.form = {
+                org: String(wsId()), newName: '', industry: (d && d.latest.industry) || (dash() && dash().workspace && dash().workspace.industry) || 'Consumer & Retail',
+                role: (d && d.latest.respondent) || roleDefault(), flags: flags, starter: !hasStarter
+            };
+        }
+        function previewHtml() {
+            var f = S.form, lines = [];
+            if (f.org === '__new') lines.push('Create the organisation <b>' + esc(f.newName || 'new organisation') + '</b>');
+            lines.push('Save your answers and show them as the Diagnostic Baseline on the Workflow Board');
+            AREAS.forEach(function (a) { if (f.flags.indexOf(a.v) >= 0) lines.push(esc(a.sets)); });
+            var hasStarter = f.org !== '__new' && items().some(function (i) { return i.channel === 'Brand Operations'; });
+            if (f.starter && !hasStarter) lines.push('Add one starter request' + (f.flags.indexOf('Getting work approved') >= 0 ? ' in Brand Approval' : ' in Getting Started'));
+            if (!f.flags.length) lines.push('No areas flagged: your workspace is marked as high operational readiness');
+            return '<h4>What happens when you save</h4><ul>' + lines.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul>';
+        }
+        function orgField() {
+            if (!isAdmin()) {
+                return '<div class="field"><label>Organisation</label><input type="text" value="' + esc(wsName()) + '" disabled></div>';
+            }
+            var d = dash(), list = (d && d.workspaces) || [], status = {};
+            D.all.forEach(function (x) { status[x.workspaceId] = x; });
+            var opts = list.map(function (w) {
+                return '<option value="' + w.id + '"' + (String(w.id) === S.form.org ? ' selected' : '') + '>' + esc(w.companyName) + (status[w.id] ? ' (done)' : '') + '</option>';
+            }).join('') + '<option value="__new"' + (S.form.org === '__new' ? ' selected' : '') + '>+ New organisation…</option>';
+            return '<div class="field"><label for="fvdOrg">Organisation</label><select id="fvdOrg">' + opts + '</select></div>' +
+                (S.form.org === '__new' ? '<div class="field"><label for="fvdNew">New organisation name</label><input type="text" id="fvdNew" placeholder="e.g. Table Bay Roasters" value="' + esc(S.form.newName) + '"></div>' : '');
+        }
+        function resultHtml() {
+            var r = S.result; if (!r) return '';
+            var next = AREAS.filter(function (a) { return r.diagnostic.flaggedAreas.indexOf(a.v) >= 0; }).map(function (a) { return '<li>' + esc(a.next) + '</li>'; }).join('');
+            return '<div class="fvd-card fvd-done" role="status"><h3>&#10003; ' + esc(r.workspace.companyName) + ' is set up</h3><ul>' +
+                r.actions.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul>' +
+                (next ? '<div class="fvd-next"><h4>Suggested next steps</h4><ol>' + next + '</ol></div>' : '') +
+                '<div class="fvd-row"><button type="button" class="btn-primary" data-fvd="go" data-v="board">Open the Workflow Board</button>' +
+                '<button type="button" class="btn-ghost" data-fvd="go" data-v="process">See flagged stages on the Process Map</button>' +
+                '<button type="button" class="btn-ghost" data-fvd="clear">Dismiss</button></div></div>';
+        }
+        function compareHtml() {
+            var d = diag(); if (!d) return '';
+            var b = d.baseline.metrics, n = nowMetrics(), bp = pct(b), np = pct(n);
+            function row(label, bv, nv, goodUp, suffix) {
+                var diff = (bv == null || nv == null) ? null : nv - bv, cls = 'fvd-same', txt = '—';
+                if (diff !== null) { if (diff !== 0) { cls = ((diff > 0) === goodUp) ? 'fvd-up' : 'fvd-down'; } txt = (diff > 0 ? '+' : '') + diff + (suffix || ''); if (diff === 0) txt = 'no change'; }
+                return '<tr><td class="m">' + label + '</td><td>' + (bv == null ? '—' : bv + (suffix || '')) + '</td><td>' + (nv == null ? '—' : nv + (suffix || '')) + '</td><td class="' + cls + '">' + txt + '</td></tr>';
+            }
+            function r2(l, bv, nv, up, suf) { return row(l, bv, nv, up, suf); }
+            return '<div class="fvd-card"><h3>Before and after</h3><p class="fvd-sub">Your first diagnostic on ' + esc(fmtDate(d.baseline.completedAt)) + ' compared with today.</p>' +
+                '<table class="fvd-table"><thead><tr><th>Measure</th><th>At the diagnostic</th><th>Today</th><th>Change</th></tr></thead><tbody>' +
+                r2('Active deliverables', b.active, n.active, true) + r2('On track', bp, np, true, '%') + r2('Overdue', b.overdue, n.overdue, false) +
+                r2('Awaiting sign-off', b.awaiting, n.awaiting, false) + r2('Delivered', b.delivered, n.delivered, true) + '</tbody></table></div>';
+        }
+        function render() {
+            var v = el('view-assessment'); if (!v || !ready()) return;
+            if (!S.wired) { wire(v); S.wired = true; }
+            initForm();
+            var d = diag(), f = S.form, locked = !!S.busy;
+            var unavailable = D.unavailable ? '<div class="fvd-note">Saving the diagnostic needs the latest server update. Until it is deployed, the older version of this page is used.</div>' : '';
+            var last = d ? '<p class="fvd-meta">Last completed by <b>' + esc(d.latest.completedBy) + '</b> (' + esc(d.latest.completedByRole) + ') on ' + esc(fmtDate(d.latest.completedAt)) + (d.runs > 1 ? ' · run ' + d.runs + ' times' : '') + '. Your answers are filled in below, so you can update them.</p>' : '';
+            var hasStarter = f.org !== '__new' && items().some(function (i) { return i.channel === 'Brand Operations'; });
+            var areas = AREAS.map(function (a, i) {
+                var on = f.flags.indexOf(a.v) >= 0;
+                return '<label class="fvd-area' + (on ? ' on' : '') + '"><input type="checkbox" data-fvd-area="' + esc(a.v) + '"' + (on ? ' checked' : '') + '><span><b>' + (i + 1) + '. ' + esc(a.title) + '</b>' +
+                    '<span class="pain">' + esc(a.pain) + '</span><span class="sets">' + esc(a.sets) + '</span></span></label>';
+            }).join('');
+            v.innerHTML = '<div class="fvd-wrap"><div class="eyebrow">Assess → Set up the workspace</div><h2 style="margin:0 0 6px;">Brand &amp; Marketing Workflow Diagnostic</h2>' +
+                '<p class="fvd-lead">Tick the areas where work gets stuck. Flowverge saves your answers, switches on what it can, and shows you what to do next.</p>' +
+                unavailable + resultHtml() + last +
+                '<div class="fvd-card"><h3>' + (d ? 'Update the diagnostic' : 'Your answers') + '</h3><p class="fvd-sub">Takes about a minute. You can run it again whenever things change.</p>' +
+                '<div class="fvd-grid">' + orgField() +
+                '<div class="field"><label for="fvdInd">Industry</label><input type="text" id="fvdInd" value="' + esc(f.industry) + '"></div>' +
+                '<div class="field"><label for="fvdRole">Your role</label><select id="fvdRole">' + ROLES.map(function (r) { return '<option value="' + esc(r[0]) + '"' + (r[0] === f.role ? ' selected' : '') + '>' + esc(r[1]) + '</option>'; }).join('') + '</select></div></div>' +
+                '<div class="fvd-areas">' + areas + '</div>' +
+                '<label class="fvd-opt' + (hasStarter ? ' off' : '') + '"><input type="checkbox" id="fvdStarter"' + (f.starter && !hasStarter ? ' checked' : '') + (hasStarter ? ' disabled' : '') + '> ' +
+                (hasStarter ? 'A starter request already exists for this organisation' : 'Create a starter request so there is something on the board straight away') + '</label>' +
+                '<div class="fvd-preview" id="fvdPreview">' + previewHtml() + '</div>' +
+                '<div class="fvd-actions"><span class="fvd-err" id="fvdErr" role="alert">' + esc(S.error) + '</span>' +
+                '<button type="button" class="btn-primary" id="fvdSave"' + (locked ? ' disabled' : '') + '>' + (locked ? 'Saving…' : (d ? 'Update diagnostic' : 'Save and set up workspace')) + ' →</button></div></div>' +
+                compareHtml() + '</div>';
+        }
+        function refreshPreview() { var p = el('fvdPreview'); if (p) p.innerHTML = previewHtml(); }
+        function wire(v) {
+            v.addEventListener('change', async function (e) {
+                var t = e.target;
+                if (t.id === 'fvdOrg') {
+                    if (t.value === '__new') { S.form.org = '__new'; render(); return; }
+                    S.form = null; S.formWs = null; S.result = null;
+                    if (typeof switchWorkspace === 'function') await switchWorkspace(t.value); else render();
+                    return;
+                }
+                if (t.id === 'fvdRole') { S.form.role = t.value; return; }
+                if (t.id === 'fvdStarter') { S.form.starter = t.checked; refreshPreview(); return; }
+                var a = t.getAttribute && t.getAttribute('data-fvd-area');
+                if (a) {
+                    var i = S.form.flags.indexOf(a);
+                    if (t.checked && i < 0) S.form.flags.push(a); else if (!t.checked && i >= 0) S.form.flags.splice(i, 1);
+                    var lab = t.closest('.fvd-area'); if (lab) lab.classList.toggle('on', t.checked);
+                    refreshPreview();
+                }
+            });
+            v.addEventListener('input', function (e) {
+                if (e.target.id === 'fvdInd') S.form.industry = e.target.value;
+                else if (e.target.id === 'fvdNew') { S.form.newName = e.target.value; refreshPreview(); }
+            });
+            v.addEventListener('click', function (e) {
+                var b = e.target.closest ? e.target.closest('[data-fvd]') : null;
+                if (e.target.id === 'fvdSave') { submit(); return; }
+                if (!b) return;
+                var act = b.getAttribute('data-fvd');
+                if (act === 'go' && typeof switchView === 'function') switchView(b.getAttribute('data-v'));
+                else if (act === 'clear') { S.result = null; render(); }
+            });
+        }
+        var origSubmit = (typeof submitAssessment === 'function') ? submitAssessment : null;
+        async function submit() {
+            if (S.busy) return;
+            var f = S.form, isNew = f.org === '__new';
+            S.error = '';
+            if (isNew && !f.newName.trim()) { S.error = "Enter the organisation's name."; render(); return; }
+            S.busy = true; render();
+            try {
+                var r = await api('POST', '', {
+                    workspaceId: isNew ? null : Number(f.org) || wsId(), newCompanyName: isNew ? f.newName.trim() : null,
+                    industry: f.industry.trim(), role: f.role, flaggedAreas: f.flags, createStarterCard: !!f.starter
+                });
+                S.result = r; S.form = null; S.formWs = null;
+                var id = r.workspace.id;
+                D.byWs[id] = null;
+                if (id !== wsId() && typeof switchWorkspace === 'function') await switchWorkspace(id);
+                else if (typeof loadDashboard === 'function') await loadDashboard();
+                await loadDiag(id); await loadAll();
+            } catch (e) {
+                if ((e.status === 404 || e.status === 405) && origSubmit) { S.busy = false; D.unavailable = true; return origSubmit(); }
+                S.error = e.message || 'Could not save the diagnostic.';
+            } finally { S.busy = false; }
+            decorateAll(); render();
+        }
+
+        // ---------- Process Map: mark the stages flagged in the diagnostic ----------
+        function decorateMap() {
+            var track = el('flowDiagramTrack'); if (!track) return;
+            var flags = flaggedNow();
+            var old = document.querySelector('.fvd-legend'); if (old) old.remove();
+            var any = false;
+            track.querySelectorAll('.flow-node').forEach(function (n) {
+                n.classList.remove('fvd-flagged');
+                n.querySelectorAll('.fvd-flag').forEach(function (x) { x.remove(); });
+                var m = /inspectFlowStage\('([A-Za-z]+)'/.exec(n.getAttribute('onclick') || ''); if (!m) return;
+                var hits = AREAS.filter(function (a) { return a.stage === m[1] && flags.indexOf(a.v) >= 0; });
+                if (!hits.length) return;
+                any = true; n.classList.add('fvd-flagged');
+                var tag = document.createElement('div'); tag.className = 'fvd-flag'; tag.textContent = 'Flagged in diagnostic';
+                tag.title = hits.map(function (a) { return a.title + ': ' + a.pain; }).join('\n');
+                n.appendChild(tag);
+            });
+            if (any && track.parentNode) {
+                var l = document.createElement('div'); l.className = 'fvd-legend'; l.textContent = 'Orange outline: flagged in ' + wsName() + "'s diagnostic. Hover a flag to see why.";
+                var bar = el('stageInspectorBar'); if (bar && bar.parentNode) bar.parentNode.insertBefore(l, bar); else track.parentNode.appendChild(l);
+            }
+        }
+
+        // ---------- setup checklist (Executive Overview and Approvals) ----------
+        function hiddenKey() { return 'fv_setup_hidden_' + wsId(); }
+        function isHidden() { try { return localStorage.getItem(hiddenKey()) === '1'; } catch (e) { return false; } }
+        function setHidden(v) { try { if (v) localStorage.setItem(hiddenKey(), '1'); else localStorage.removeItem(hiddenKey()); } catch (e) { /* ignore */ } }
+        function steps() {
+            var d = dash(), all = items(), flags = flaggedNow(), out = [];
+            var snap = (d && d.workspace && d.workspace.frictionSnapshot) || '';
+            var diagDone = !!diag() || (snap && !/provisioned by site admin/i.test(snap));
+            var real = all.filter(function (i) { return i.channel !== 'Brand Operations'; });
+            function rec(areas) { return areas.some(function (a) { return flags.indexOf(a) >= 0; }); }
+            out.push({ id: 'diag', t: 'Complete the diagnostic', s: 'Tell Flowverge where work gets stuck.', done: diagDone, view: 'assessment', rec: !diagDone });
+            var assets = ((d && d.assets) || []).filter(function (a) { return !/pre-approval brand checklist|master brand guidelines|core brand kit/i.test(a.name); });
+            out.push({ id: 'brand', t: 'Publish your brand standards', s: 'Logos, colours and fonts in Brand Guardrails.', done: assets.length >= 1, view: 'brand', rec: rec(['Keeping brand materials consistent']) });
+            var cs = window.__fvCampaigns && window.__fvCampaigns.state;
+            if (cs && cs.ready) out.push({ id: 'camp', t: 'Create your first campaign', s: 'Group deliverables and track the launch.', done: cs.campaigns.length > 0, view: 'campaigns', rec: rec(['Getting work started', 'Keeping work moving']) });
+            out.push({ id: 'req', t: 'Send a request for approval', s: 'Create a request and move it to Brand Approval.', done: real.some(function (i) { return i.stage !== 'Intake'; }), view: 'board', rec: rec(['Getting work started', 'Getting work approved', 'Keeping work moving']) });
+            out.push({ id: 'sup', t: 'Hand work to a supplier', s: 'Use a real supplier name on a request.', done: real.some(function (i) { return i.supplierName && !/internal/i.test(i.supplierName) && (i.stage === 'SupplierDelivery' || i.stage === 'Completed'); }), view: 'board', rec: rec(['Managing suppliers']) });
+            var pf = window.__fvProof && window.__fvProof.state;
+            if (pf && pf.ready) out.push({ id: 'proof', t: 'Review a proof together', s: 'Upload artwork and leave a pinned comment.', done: Object.keys(pf.summary || {}).length > 0, view: 'board', rec: rec(['Getting work approved', 'Keeping brand materials consistent']) });
+            out.sort(function (a, b) { return (a.done - b.done) || ((b.rec ? 1 : 0) - (a.rec ? 1 : 0)); });
+            return out;
+        }
+        function checklistHtml() {
+            if (!ready() || ['SiteAdmin', 'Executive', 'BrandLead'].indexOf(role()) < 0 || isHidden()) return '';
+            var s = steps(), done = s.filter(function (x) { return x.done; }).length;
+            if (done === s.length) return '';
+            return '<div class="panel fvd-setup"><div class="panel-head"><h3>Set up ' + esc(wsName()) + '</h3><div style="display:flex;align-items:center;gap:10px;"><span class="count-pill">' + done + ' of ' + s.length + ' done</span>' +
+                '<button type="button" class="fvd-link" data-fvd-hide="1">Hide</button></div></div>' +
+                '<div class="fvd-bar"><i style="width:' + Math.round(100 * done / s.length) + '%"></i></div><div class="fvd-steps">' +
+                s.map(function (x) {
+                    return '<button type="button" class="fvd-step' + (x.done ? ' done' : '') + '"' + (x.done ? ' tabindex="-1"' : ' data-fvd-go="' + x.view + '"') + '><span class="tick">&#10003;</span><span><b>' + esc(x.t) +
+                        (x.rec && !x.done ? '<span class="fvd-rec">Recommended</span>' : '') + '</b><small>' + esc(x.s) + '</small></span></button>';
+                }).join('') + '</div></div>';
+        }
+        function addChecklist() {
+            var html = checklistHtml();
+            ['execBody', 'approvalsBody'].forEach(function (id) {
+                var host = el(id); if (!host) return;
+                var old = host.querySelector('.fvd-setup'); if (old) old.remove();
+                if (!html) return;
+                if (id === 'execBody') { var st = host.querySelector('.exec-stats'); if (st) st.insertAdjacentHTML('afterend', html); else host.insertAdjacentHTML('afterbegin', html); }
+                else host.insertAdjacentHTML('afterbegin', html);
+            });
+        }
+        document.addEventListener('click', function (e) {
+            var g = e.target.closest ? e.target.closest('[data-fvd-go]') : null;
+            if (g && typeof switchView === 'function') { switchView(g.getAttribute('data-fvd-go')); return; }
+            if (e.target.closest && e.target.closest('[data-fvd-hide]')) { setHidden(true); addChecklist(); }
+            var run = e.target.closest ? e.target.closest('[data-fvd-run]') : null;
+            if (run) openFor(Number(run.getAttribute('data-fvd-run')));
+        });
+
+        // ---------- Site Admin: a diagnostic button on every organisation ----------
+        async function openFor(id) {
+            S.form = null; S.formWs = null; S.result = null;
+            if (id !== wsId() && typeof switchWorkspace === 'function') await switchWorkspace(id);
+            if (typeof switchView === 'function') switchView('assessment');
+        }
+        function decorateAdmin() {
+            var list = el('adminOrgList'); if (!list || !isAdmin()) return;
+            var st = {}; D.all.forEach(function (x) { st[x.workspaceId] = x; });
+            list.querySelectorAll('.work-card').forEach(function (c) {
+                if (c.querySelector('.fvd-admin')) return;
+                var tag = c.querySelector('.ref-tag'), m = tag && /#(\d+)/.exec(tag.textContent); if (!m) return;
+                var id = Number(m[1]), s = st[id];
+                var row = document.createElement('div'); row.className = 'fvd-admin';
+                row.innerHTML = '<span class="fvd-chip ' + (s ? 'ok' : 'no') + '">' + (s ? 'Diagnostic done · ' + esc(fmtDate(s.lastCompletedAt)) : 'Diagnostic not done') + '</span>' +
+                    '<button type="button" class="btn-ghost" data-fvd-run="' + id + '">' + (s ? 'Open diagnostic' : 'Run diagnostic') + ' →</button>';
+                c.appendChild(row);
+            });
+        }
+        function showBanner(ws) {
+            var v = el('view-admin'); if (!v) return;
+            var old = v.querySelector('.fvd-banner'); if (old) old.remove();
+            var b = document.createElement('div'); b.className = 'fvd-banner'; b.setAttribute('role', 'status');
+            b.innerHTML = '<span>' + esc(ws.companyName) + ' has been created. Run its diagnostic to set up the workspace.</span><button type="button" class="btn-primary" data-fvd-run="' + ws.id + '">Run diagnostic →</button>';
+            v.insertBefore(b, v.firstChild);
+        }
+
+        function decorateAll() { try { decorateMap(); } catch (e) { /* ignore */ } try { addChecklist(); } catch (e2) { /* ignore */ } try { decorateAdmin(); } catch (e3) { /* ignore */ } }
+
+        // ---------- hooks ----------
+        function visible() { var v = el('view-assessment'); return !!v && v.style.display !== 'none'; }
+        async function ensure() {
+            var id = wsId();
+            if (!D.byWs[id]) await loadDiag(id);
+            if (isAdmin() && !D.all.length) await loadAll();
+        }
+        if (typeof switchView === 'function') {
+            var origSwitch = switchView;
+            switchView = function (name) {
+                var r = origSwitch.apply(this, arguments);
+                try {
+                    if (name === 'assessment') { render(); ensure().then(function () { if (visible()) render(); decorateAll(); }); }
+                    else decorateAll();
+                } catch (e) { console.warn('Diagnostic view skipped', e); }
+                return r;
+            };
+            window.switchView = switchView;
+        }
+        if (typeof loadDashboard === 'function') {
+            var origLoad = loadDashboard;
+            loadDashboard = async function () {
+                var r = await origLoad.apply(this, arguments);
+                try {
+                    S.form = null; S.formWs = null;
+                    D.byWs[wsId()] = null;
+                    await ensure();
+                    if (isAdmin()) await loadAll();
+                    if (typeof renderExecutive === 'function') renderExecutive();
+                    if (typeof renderApprovals === 'function') renderApprovals();
+                    decorateAll();
+                    if (visible()) render();
+                } catch (e) { console.warn('Diagnostic refresh skipped', e); }
+                return r;
+            };
+            window.loadDashboard = loadDashboard;
+        }
+        ['renderExecutive', 'renderApprovals', 'renderProcessFlowDiagram', 'applyRolePermissions'].forEach(function (name) {
+            if (typeof window[name] !== 'function') return;
+            var orig = window[name];
+            window[name] = function () {
+                var r = orig.apply(this, arguments);
+                try { decorateAll(); } catch (e) { /* ignore */ }
+                return r;
+            };
+            try { window[name] = window[name]; } catch (e) { /* ignore */ }
+        });
+        if (typeof provisionNewTenant === 'function') {
+            var origProvision = provisionNewTenant;
+            provisionNewTenant = async function () {
+                var before = {}; ((dash() && dash().workspaces) || []).forEach(function (w) { before[w.id] = 1; });
+                var r = await origProvision.apply(this, arguments);
+                try {
+                    var added = ((dash() && dash().workspaces) || []).filter(function (w) { return !before[w.id]; })[0];
+                    if (added) { await loadAll(); decorateAdmin(); showBanner(added); }
+                } catch (e) { /* ignore */ }
+                return r;
+            };
+            window.provisionNewTenant = provisionNewTenant;
+        }
+
+        var tries = 0;
+        (function boot() {
+            if (ready()) { ensure().then(function () { decorateAll(); if (visible()) render(); }); }
+            else if (tries++ < 40) setTimeout(boot, 500);
+        })();
+        window.__fvDiag = { render: render, state: S, data: D, steps: steps, decorate: decorateAll };
+    } catch (err) {
+        console.warn('Diagnostic add-on could not start', err);
+    }
+})();
+</script>
+
+
 </body>
 </html>
