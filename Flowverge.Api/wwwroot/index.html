@@ -8092,6 +8092,68 @@
 })();
 </script>
 
+<!-- ============================================================
+     FLOWVERGE · PROCESS MAP FIX
+     The strip under the Process Map (e.g. "Suppliers & Delivery (2): FV-105 ...") used to keep
+     showing the previous organisation's items after you switched organisation.
+     Paste this block just BEFORE the closing </body> tag, below the Diagnostic block.
+     ============================================================ -->
+<script>
+(function () {
+    'use strict';
+    try {
+        function wsNow() { return (typeof currentWorkspaceId !== 'undefined') ? currentWorkspaceId : null; }
+        var lastWs = wsNow();   // the organisation showing right now
+
+        // Forget the selected stage and close the strip under the map
+        function resetStageStrip() {
+            try { selectedFlowStage = null; } catch (e) { /* variable not present in this version */ }
+            var view = document.getElementById('view-process');
+            if (!view) return;
+            var btns = view.querySelectorAll('button');
+            for (var i = 0; i < btns.length; i++) {
+                if (/clear filter/i.test(btns[i].textContent || '')) {
+                    try { btns[i].click(); } catch (e) { /* ignore */ }
+                    break;
+                }
+            }
+        }
+
+        // Switching organisation from the sidebar (or the Diagnostic / Site Admin buttons)
+        if (typeof switchWorkspace === 'function') {
+            var origSwitch = switchWorkspace;
+            switchWorkspace = async function () {
+                try { selectedFlowStage = null; } catch (e) { /* ignore */ }
+                var r = await origSwitch.apply(this, arguments);
+                try { lastWs = wsNow(); resetStageStrip(); } catch (e) { /* ignore */ }
+                return r;
+            };
+            window.switchWorkspace = switchWorkspace;
+        }
+
+        // Any other change of organisation (signing in as someone else, an organisation created in Site Admin)
+        if (typeof loadDashboard === 'function') {
+            var origLoad = loadDashboard;
+            loadDashboard = async function () {
+                var before = wsNow();
+                if (before !== lastWs) { try { selectedFlowStage = null; } catch (e) { /* ignore */ } }
+                var r = await origLoad.apply(this, arguments);
+                try {
+                    var after = wsNow();
+                    if (after !== lastWs) resetStageStrip();
+                    lastWs = after;
+                } catch (e) { /* ignore */ }
+                return r;
+            };
+            window.loadDashboard = loadDashboard;
+        }
+    } catch (err) {
+        console.warn('Process Map fix could not start', err);
+    }
+})();
+</script>
+
+
 
 </body>
 </html>
