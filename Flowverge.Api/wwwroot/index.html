@@ -6856,5 +6856,440 @@
 })();
 </script>
 
+<!-- ===== Calendar & Timeline view ===== -->
+<style>
+    #view-calendar { display: none; }
+    .fvc-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .fvc-head h2 { margin: 4px 0 2px; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+    .fvc-eyebrow { font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #0F8FB3; }
+    .fvc-sub { margin: 0; font-size: 13.5px; color: #566B7C; }
+    .fvc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .fvc-seg { display: inline-flex; gap: 4px; padding: 4px; background: #E6EEF5; border-radius: 12px; }
+    .fvc-seg button { font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; border: none; background: none; color: #566B7C; padding: 6px 14px; border-radius: 9px; }
+    .fvc-seg button.on { background: #FFFFFF; color: #0B2230; box-shadow: 0 1px 3px rgba(11,34,48,.15); }
+    .fvc-nav { display: inline-flex; align-items: center; gap: 6px; }
+    .fvc-btn { font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; padding: 7px 12px; border-radius: 10px; border: 1px solid #CFDCE6; background: #FFFFFF; color: #0B2230; }
+    .fvc-btn:hover { border-color: #26B4D7; background: #F3FAFD; }
+    .fvc-btn:focus-visible, .fvc-seg button:focus-visible, .fvc-ev:focus-visible, .fvc-bar-item:focus-visible { outline: 2px solid #26B4D7; outline-offset: 2px; }
+    .fvc-title { font-size: 16px; font-weight: 800; min-width: 150px; text-align: center; }
+    .fvc-bar select { font-family: inherit; font-size: 13px; padding: 7px 10px; border-radius: 10px; border: 1px solid #CFDCE6; background: #fff; color: #0B2230; max-width: 220px; }
+    .fvc-bar label.chk { font-size: 13px; color: #566B7C; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    .fvc-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: #566B7C; margin-bottom: 12px; }
+    .fvc-legend span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+    .fvc-card { background: #FFFFFF; border: 1px solid #E1E8EF; border-radius: 14px; box-shadow: 0 1px 2px rgba(11,34,48,.05), 0 8px 24px rgba(11,34,48,.06); overflow: hidden; }
+
+    /* Month grid */
+    .fvc-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .fvc-dow { padding: 8px 10px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #7A8FA0; background: #F6F9FC; border-bottom: 1px solid #E1E8EF; }
+    .fvc-day { min-height: 112px; padding: 6px; border-right: 1px solid #EDF2F6; border-bottom: 1px solid #EDF2F6; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .fvc-day:nth-child(7n) { border-right: none; }
+    .fvc-day.out { background: #FAFCFD; }
+    .fvc-day.out .fvc-num { color: #B4C2CE; }
+    .fvc-day.wknd { background: #FBFCFE; }
+    .fvc-num { font-size: 12px; font-weight: 700; color: #566B7C; align-self: flex-start; padding: 2px 6px; border-radius: 999px; }
+    .fvc-day.today .fvc-num { background: #26B4D7; color: #04202D; }
+    .fvc-ev { display: block; width: 100%; text-align: left; font-family: inherit; font-size: 11.5px; font-weight: 600; line-height: 1.3; padding: 3px 6px; border-radius: 6px; border: none; border-left: 3px solid var(--c); background: var(--bg); color: #0B2230; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .fvc-ev.launch { border-left: none; background: #0B2230; color: #FFFFFF; font-weight: 700; }
+    .fvc-ev.start { border-left: none; background: #E6EEF5; color: #0B2230; }
+    .fvc-ev.done { text-decoration: line-through; color: #566B7C; }
+    .fvc-more { font-family: inherit; font-size: 11.5px; font-weight: 700; color: #0F8FB3; background: none; border: none; cursor: pointer; text-align: left; padding: 2px 6px; }
+
+    /* Agenda (phones) */
+    .fvc-agenda { display: none; }
+    .fvc-ag-day { padding: 10px 14px; border-bottom: 1px solid #EDF2F6; }
+    .fvc-ag-day h4 { margin: 0 0 6px; font-size: 13px; font-weight: 800; }
+    .fvc-ag-day.today h4 { color: #0F8FB3; }
+    .fvc-ag-day .fvc-ev { white-space: normal; font-size: 13px; padding: 7px 9px; margin-bottom: 5px; }
+
+    /* Timeline */
+    .fvc-tl { overflow-x: auto; }
+    .fvc-tl-inner { min-width: 760px; position: relative; }
+    .fvc-tl-row { display: grid; grid-template-columns: 200px 1fr; border-bottom: 1px solid #EDF2F6; min-height: 52px; }
+    .fvc-tl-row:last-child { border-bottom: none; }
+    .fvc-tl-name { padding: 10px 12px; font-size: 13px; font-weight: 700; border-right: 1px solid #E1E8EF; background: #FAFCFD; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; }
+    .fvc-tl-name small { font-weight: 600; color: #7A8FA0; font-size: 11.5px; }
+    .fvc-tl-name .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fvc-tl-track { position: relative; }
+    .fvc-tl-scale { display: grid; grid-template-columns: 200px 1fr; border-bottom: 1px solid #E1E8EF; background: #F6F9FC; }
+    .fvc-tl-weeks { position: relative; height: 34px; }
+    .fvc-tl-week { position: absolute; top: 0; bottom: 0; border-left: 1px solid #E1E8EF; font-size: 11px; font-weight: 700; color: #7A8FA0; padding: 9px 6px; white-space: nowrap; }
+    .fvc-tl-grid { position: absolute; top: 0; bottom: 0; border-left: 1px dashed #EDF2F6; }
+    .fvc-bar-item { position: absolute; top: 12px; height: 26px; border-radius: 8px; background: var(--c); opacity: .9; color: #fff; font-family: inherit; font-size: 11.5px; font-weight: 700; padding: 0 8px; border: none; cursor: pointer; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .fvc-dot { position: absolute; top: 18px; width: 14px; height: 14px; margin-left: -7px; border-radius: 4px; transform: rotate(45deg); background: var(--c); border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(11,34,48,.25); cursor: pointer; padding: 0; }
+    .fvc-flag { position: absolute; top: 6px; margin-left: -1px; width: 2px; height: 38px; background: #0B2230; }
+    .fvc-today-line { position: absolute; top: 0; bottom: 0; width: 2px; background: #F25438; z-index: 2; pointer-events: none; }
+    .fvc-today-line.lbl::before { content: 'Today'; position: absolute; top: -1px; left: 4px; font-size: 10px; font-weight: 800; color: #F25438; }
+    .fvc-empty { padding: 28px; text-align: center; color: #566B7C; font-size: 14px; }
+
+    /* Detail pop-up */
+    #fvcPop { position: fixed; inset: 0; background: rgba(11,34,48,.45); display: none; place-items: center; z-index: 9000; padding: 16px; }
+    #fvcPop .box { background: #fff; border-radius: 16px; padding: 20px; width: min(420px, 100%); box-shadow: 0 20px 60px rgba(11,34,48,.3); }
+    #fvcPop h3 { margin: 4px 0 10px; font-size: 18px; font-weight: 800; }
+    #fvcPop dl { display: grid; grid-template-columns: 110px 1fr; gap: 6px 10px; margin: 0 0 16px; font-size: 13px; }
+    #fvcPop dt { color: #7A8FA0; font-weight: 700; }
+    #fvcPop dd { margin: 0; color: #0B2230; }
+    #fvcPop .acts { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+
+    @media (max-width: 700px) {
+        .fvc-grid { display: none; }
+        .fvc-agenda { display: block; }
+        .fvc-title { min-width: 0; }
+        .fvc-tl-row, .fvc-tl-scale { grid-template-columns: 130px 1fr; }
+        .fvc-tl-inner { min-width: 640px; }
+    }
+    @media (prefers-color-scheme: dark) { /* app is light-themed; keep calendar consistent */ }
+    @media print { #view-calendar .fvc-bar, #fvcPop { display: none !important; } }
+</style>
+<div id="fvcPop" role="dialog" aria-modal="true" aria-labelledby="fvcPopTitle"><div class="box">
+    <div class="fvc-eyebrow" id="fvcPopKind"></div>
+    <h3 id="fvcPopTitle"></h3>
+    <dl id="fvcPopBody"></dl>
+    <div class="acts"><button type="button" class="fvc-btn" id="fvcPopClose">Close</button><button type="button" class="fvc-btn" id="fvcPopGo" style="background:#26B4D7;border-color:#26B4D7;color:#04202D;"></button></div>
+</div></div>
+<script>
+(function () {
+    'use strict';
+    try {
+        var ALLOWED = ['SiteAdmin', 'Executive', 'BrandLead', 'MarketingOps'];
+        var DAY = 86400000;
+        var STAGE = { Intake: 'Getting Started', Approval: 'Brand Approval', Production: 'In Production', SupplierDelivery: 'Supplier & Delivery', Completed: 'Delivered' };
+        var COL = {
+            late: { c: '#F25438', bg: '#FEE2E2', t: 'Overdue or at risk' },
+            wait: { c: '#F59E0B', bg: '#FEF3C7', t: 'Waiting for sign-off' },
+            prog: { c: '#26B4D7', bg: '#E0F5FB', t: 'In progress' },
+            done: { c: '#16A34A', bg: '#DCFCE7', t: 'Delivered' }
+        };
+        var PALETTE = ['#0F8FB3', '#7C3AED', '#16A34A', '#D97706', '#DB2777', '#2563EB', '#0D9488'];
+        var ICON = '<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+        var S = { mode: 'month', cursor: null, tlStart: null, camp: '', showDone: true, campaigns: [], links: {}, loaded: false, busy: false, popItem: null };
+
+        function el(id) { return document.getElementById(id); }
+        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+        function role() { return (typeof currentRole !== 'undefined') ? currentRole : ''; }
+        function allowed() { return ALLOWED.indexOf(role()) >= 0; }
+        function items() { return (typeof dashboardState !== 'undefined' && dashboardState && dashboardState.items) || []; }
+        function wsId() { return (typeof currentWorkspaceId !== 'undefined') ? currentWorkspaceId : 1; }
+        function dayOf(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+        function today() { return dayOf(new Date()); }
+        function key(d) { return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+        // Due dates are stored as a date/time; campaign dates as a calendar day
+        function itemDay(v) {
+            if (!v) return null;
+            var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v));
+            if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+            var d = new Date(v); return isNaN(d) ? null : dayOf(d);
+        }
+        function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+        function mondayOf(d) { var x = dayOf(d); var w = (x.getDay() + 6) % 7; return addDays(x, -w); }
+        function fmt(d, opt) { return d.toLocaleDateString('en-ZA', opt || { day: 'numeric', month: 'short' }); }
+        function campColor(c) { return PALETTE[Math.abs(Number(c.id) || 0) % PALETTE.length]; }
+        function campById(id) { for (var i = 0; i < S.campaigns.length; i++) if (S.campaigns[i].id === id) return S.campaigns[i]; return null; }
+        function itemById(id) { var a = items(); for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }
+
+        function status(i) {
+            if (i.stage === 'Completed') return 'done';
+            var d = itemDay(i.dueDate);
+            if ((d && d < today()) || i.healthStatus === 'AtRisk') return 'late';
+            if (i.stage === 'Approval') return 'wait';
+            return 'prog';
+        }
+        function visibleItems() {
+            return items().filter(function (i) {
+                if (!S.showDone && i.stage === 'Completed') return false;
+                if (S.camp === '') return true;
+                var link = S.links[i.id];
+                if (S.camp === '__none') return link == null;
+                return link === Number(S.camp);
+            });
+        }
+        function visibleCampaigns() {
+            if (S.camp === '__none') return [];
+            return S.campaigns.filter(function (c) { return S.camp === '' || c.id === Number(S.camp); });
+        }
+
+        // ---------- data ----------
+        async function loadCampaigns() {
+            if (S.busy) return; S.busy = true;
+            try {
+                var res = await fetch('/api/v1/campaigns?workspaceId=' + encodeURIComponent(wsId()), { cache: 'no-store' });
+                if (!res.ok) throw new Error(res.status);
+                var d = await res.json();
+                S.campaigns = (d && d.campaigns) || [];
+                S.links = {}; ((d && d.links) || []).forEach(function (l) { S.links[l.workItemId] = l.campaignId; });
+            } catch (e) { S.campaigns = []; S.links = {}; }
+            finally { S.loaded = true; S.busy = false; }
+        }
+
+        // ---------- view shell ----------
+        function ensureView() {
+            var v = el('view-calendar'); if (v) return v;
+            var board = el('view-board'); if (!board || !board.parentNode) return null;
+            v = document.createElement('section'); v.id = 'view-calendar';
+            board.parentNode.insertBefore(v, board);
+            v.addEventListener('click', onClick);
+            v.addEventListener('change', onChange);
+            return v;
+        }
+        function evButton(kind, id, label, st, extraCls, title) {
+            var c = COL[st] || COL.prog;
+            return '<button type="button" class="fvc-ev ' + (extraCls || '') + '" data-k="' + kind + '" data-id="' + id + '" style="--c:' + c.c + ';--bg:' + c.bg + '" title="' + esc(title || label) + '">' + esc(label) + '</button>';
+        }
+        function eventsByDay() {
+            var map = {};
+            function put(d, html, order) { if (!d) return; var k = key(d); (map[k] = map[k] || []).push({ h: html, o: order }); }
+            visibleCampaigns().forEach(function (c) {
+                var l = itemDay(c.launchDate), s = itemDay(c.startDate);
+                if (l) put(l, '<button type="button" class="fvc-ev launch" data-k="c" data-id="' + c.id + '" title="Launch: ' + esc(c.name) + '">Launch · ' + esc(c.name) + '</button>', 0);
+                if (s) put(s, '<button type="button" class="fvc-ev start" data-k="c" data-id="' + c.id + '" title="Starts: ' + esc(c.name) + '">▶ ' + esc(c.name) + '</button>', 1);
+            });
+            visibleItems().forEach(function (i) {
+                var st = status(i);
+                put(itemDay(i.dueDate), evButton('i', i.id, (i.referenceCode ? i.referenceCode + ' · ' : '') + (i.title || ''), st, st === 'done' ? 'done' : '', i.title + ' (' + COL[st].t + ')'), st === 'late' ? 2 : 3);
+            });
+            Object.keys(map).forEach(function (k) { map[k].sort(function (a, b) { return a.o - b.o; }); });
+            return map;
+        }
+        function campOptions() {
+            var o = '<option value="">All work</option>';
+            S.campaigns.forEach(function (c) { o += '<option value="' + c.id + '"' + (S.camp === String(c.id) ? ' selected' : '') + '>' + esc(c.name) + '</option>'; });
+            o += '<option value="__none"' + (S.camp === '__none' ? ' selected' : '') + '>Not in a campaign</option>';
+            return o;
+        }
+        function render() {
+            var v = ensureView(); if (!v) return;
+            if (!S.cursor) S.cursor = new Date(today().getFullYear(), today().getMonth(), 1);
+            if (!S.tlStart) S.tlStart = addDays(mondayOf(today()), -14);
+            var title = S.mode === 'month'
+                ? S.cursor.toLocaleDateString('en-ZA', { month: 'long', year: 'numeric' })
+                : fmt(S.tlStart) + ' – ' + fmt(addDays(S.tlStart, 83), { day: 'numeric', month: 'short', year: 'numeric' });
+            var legend = ['late', 'wait', 'prog', 'done'].map(function (k) { return '<span style="--c:' + COL[k].c + '">' + COL[k].t + '</span>'; }).join('') +
+                (S.campaigns.length ? '<span style="--c:#0B2230">Campaign launch</span>' : '');
+            v.innerHTML =
+                '<div class="fvc-head"><div><div class="fvc-eyebrow">Plan ahead</div><h2>Calendar</h2>' +
+                '<p class="fvc-sub">Due dates and campaign launches in one place. Click anything for details.</p></div></div>' +
+                '<div class="fvc-bar">' +
+                '<div class="fvc-seg" role="group" aria-label="Calendar layout"><button type="button" data-a="mode" data-v="month" class="' + (S.mode === 'month' ? 'on' : '') + '" aria-pressed="' + (S.mode === 'month') + '">Month</button>' +
+                '<button type="button" data-a="mode" data-v="timeline" class="' + (S.mode === 'timeline' ? 'on' : '') + '" aria-pressed="' + (S.mode === 'timeline') + '">Timeline</button></div>' +
+                '<div class="fvc-nav"><button type="button" class="fvc-btn" data-a="prev" aria-label="Previous">‹</button><button type="button" class="fvc-btn" data-a="today">Today</button><button type="button" class="fvc-btn" data-a="next" aria-label="Next">›</button></div>' +
+                '<div class="fvc-title" aria-live="polite">' + esc(title) + '</div>' +
+                '<select id="fvcCamp" aria-label="Filter by campaign">' + campOptions() + '</select>' +
+                '<label class="chk"><input type="checkbox" id="fvcDone"' + (S.showDone ? ' checked' : '') + '> Show delivered</label>' +
+                '</div>' +
+                '<div class="fvc-legend">' + legend + '</div>' +
+                '<div class="fvc-card">' + (S.mode === 'month' ? monthHtml() : timelineHtml()) + '</div>';
+        }
+        function monthHtml() {
+            var first = S.cursor, start = mondayOf(first), map = eventsByDay(), t = key(today());
+            var last = new Date(first.getFullYear(), first.getMonth() + 1, 0);
+            var end = addDays(mondayOf(last), 6);
+            var h = '<div class="fvc-grid">';
+            ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].forEach(function (d) { h += '<div class="fvc-dow">' + d + '</div>'; });
+            var ag = '', anyAg = false;
+            for (var d = start; d <= end; d = addDays(d, 1)) {
+                var k = key(d), evs = map[k] || [], out = d.getMonth() !== first.getMonth(), wk = d.getDay() === 0 || d.getDay() === 6;
+                var shown = evs.slice(0, 3).map(function (e) { return e.h; }).join('');
+                var more = evs.length > 3 ? '<button type="button" class="fvc-more" data-a="day" data-v="' + k + '">+' + (evs.length - 3) + ' more</button>' : '';
+                h += '<div class="fvc-day' + (out ? ' out' : '') + (wk ? ' wknd' : '') + (k === t ? ' today' : '') + '" data-day="' + k + '"><span class="fvc-num">' + d.getDate() + '</span>' + shown + more + '</div>';
+                if (!out && evs.length) {
+                    anyAg = true;
+                    ag += '<div class="fvc-ag-day' + (k === t ? ' today' : '') + '"><h4>' + esc(fmt(d, { weekday: 'short', day: 'numeric', month: 'short' })) + (k === t ? ' · Today' : '') + '</h4>' + evs.map(function (e) { return e.h; }).join('') + '</div>';
+                }
+            }
+            h += '</div>';
+            h += '<div class="fvc-agenda">' + (anyAg ? ag : '<div class="fvc-empty">Nothing due this month.</div>') + '</div>';
+            return h;
+        }
+        function timelineHtml() {
+            var start = S.tlStart, days = 84, end = addDays(start, days);
+            function pct(d) { return Math.max(0, Math.min(100, (d - start) / (end - start) * 100)); }
+            var scale = '<div class="fvc-tl-scale"><div class="fvc-tl-name" style="background:#F6F9FC"><small>Campaign</small></div><div class="fvc-tl-weeks">';
+            var grid = '';
+            for (var w = 0; w < 12; w++) {
+                var wd = addDays(start, w * 7);
+                scale += '<div class="fvc-tl-week" style="left:' + pct(wd) + '%">' + esc(fmt(wd)) + '</div>';
+                grid += '<div class="fvc-tl-grid" style="left:' + pct(wd) + '%"></div>';
+            }
+            scale += '</div></div>';
+            var tNow = today(), todayLine = (tNow >= start && tNow < end) ? '<div class="fvc-today-line" style="left:' + pct(tNow) + '%"></div>' : '';
+            var its = visibleItems(), rows = '', count = 0;
+            function dots(list) {
+                return list.map(function (i) {
+                    var d = itemDay(i.dueDate); if (!d || d < start || d >= end) return '';
+                    var st = status(i);
+                    return '<button type="button" class="fvc-dot" data-k="i" data-id="' + i.id + '" style="left:' + pct(addDays(d, 0.5)) + '%;--c:' + COL[st].c + '" title="' + esc((i.referenceCode || '') + ' ' + i.title + ' · due ' + fmt(d) + ' · ' + COL[st].t) + '" aria-label="' + esc(i.title + ', due ' + fmt(d) + ', ' + COL[st].t) + '"></button>';
+                }).join('');
+            }
+            visibleCampaigns().forEach(function (c) {
+                var s = itemDay(c.startDate), l = itemDay(c.launchDate), mine = its.filter(function (i) { return S.links[i.id] === c.id; });
+                var bar = '';
+                if (s || l) {
+                    var bs = s || l, be = addDays(l || s, 1);
+                    if (be > start && bs < end) {
+                        var left = pct(bs), width = Math.max(1.2, pct(be) - left);
+                        bar = '<button type="button" class="fvc-bar-item" data-k="c" data-id="' + c.id + '" style="left:' + left + '%;width:' + width + '%;--c:' + campColor(c) + '" title="' + esc(c.name) + '">' + esc(c.name) + '</button>';
+                    }
+                    if (l && l >= start && l < end) bar += '<div class="fvc-flag" style="left:' + pct(addDays(l, 1)) + '%" title="Launch ' + esc(fmt(l)) + '"></div>';
+                }
+                count++;
+                var tl = count === 1 ? todayLine.replace('fvc-today-line', 'fvc-today-line lbl') : todayLine;
+                rows += '<div class="fvc-tl-row"><div class="fvc-tl-name"><span class="n" title="' + esc(c.name) + '">' + esc(c.name) + '</span><small>' +
+                    (l ? 'Launch ' + esc(fmt(l, { day: 'numeric', month: 'short', year: 'numeric' })) : 'No launch date') + ' · ' + mine.length + ' item' + (mine.length === 1 ? '' : 's') + '</small></div>' +
+                    '<div class="fvc-tl-track">' + grid + tl + bar + dots(mine) + '</div></div>';
+            });
+            var loose = its.filter(function (i) { return S.links[i.id] == null; });
+            if (S.camp === '' || S.camp === '__none') {
+                if (loose.length) {
+                    count++;
+                    rows += '<div class="fvc-tl-row"><div class="fvc-tl-name"><span class="n">Not in a campaign</span><small>' + loose.length + ' item' + (loose.length === 1 ? '' : 's') + '</small></div>' +
+                        '<div class="fvc-tl-track">' + grid + (count === 1 ? todayLine.replace('fvc-today-line', 'fvc-today-line lbl') : todayLine) + dots(loose) + '</div></div>';
+                }
+            }
+            if (!count) return '<div class="fvc-empty">Nothing to show for this filter.</div>';
+            return '<div class="fvc-tl"><div class="fvc-tl-inner">' + scale + rows + '</div></div>';
+        }
+
+        // ---------- interaction ----------
+        function onChange(e) {
+            if (e.target.id === 'fvcCamp') { S.camp = e.target.value; render(); }
+            else if (e.target.id === 'fvcDone') { S.showDone = e.target.checked; render(); }
+        }
+        function onClick(e) {
+            var b = e.target.closest('button'); if (!b) return;
+            var a = b.getAttribute('data-a');
+            if (a === 'mode') { S.mode = b.getAttribute('data-v'); render(); return; }
+            if (a === 'prev' || a === 'next') {
+                var n = a === 'prev' ? -1 : 1;
+                if (S.mode === 'month') S.cursor = new Date(S.cursor.getFullYear(), S.cursor.getMonth() + n, 1);
+                else S.tlStart = addDays(S.tlStart, n * 28);
+                render(); return;
+            }
+            if (a === 'today') { S.cursor = new Date(today().getFullYear(), today().getMonth(), 1); S.tlStart = addDays(mondayOf(today()), -14); render(); return; }
+            if (a === 'day') { showDay(b.getAttribute('data-v')); return; }
+            var k = b.getAttribute('data-k'), id = Number(b.getAttribute('data-id'));
+            if (k === 'i') showItem(id); else if (k === 'c') showCamp(id);
+        }
+        function openPop(kind, title, rows, goLabel, goFn) {
+            el('fvcPopKind').textContent = kind;
+            el('fvcPopTitle').textContent = title;
+            el('fvcPopBody').innerHTML = rows.map(function (r) { return '<dt>' + esc(r[0]) + '</dt><dd>' + (r[2] ? r[1] : esc(r[1])) + '</dd>'; }).join('');
+            var go = el('fvcPopGo');
+            go.style.display = goLabel ? '' : 'none'; go.textContent = goLabel || ''; go.onclick = function () { closePop(); goFn(); };
+            el('fvcPop').style.display = 'grid'; el('fvcPopClose').focus();
+        }
+        function closePop() { el('fvcPop').style.display = 'none'; }
+        function go(view) { if (typeof switchView === 'function') switchView(view); }
+        function showItem(id) {
+            var i = itemById(id); if (!i) return;
+            var st = status(i), d = itemDay(i.dueDate), c = campById(S.links[i.id]);
+            var dueTxt = d ? fmt(d, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : 'Not set';
+            if (d && st === 'late' && d < today()) dueTxt += ' (' + Math.round((today() - d) / DAY) + ' days late)';
+            openPop(i.referenceCode || 'Work item', i.title || '', [
+                ['Status', '<span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:' + COL[st].c + ';margin-right:6px"></span>' + esc(COL[st].t), true],
+                ['Stage', STAGE[i.stage] || i.stage || ''],
+                ['Due', dueTxt],
+                ['Owner', i.ownerName || '—'],
+                ['Supplier', i.supplierName || 'Internal'],
+                ['Campaign', c ? c.name : 'Not in a campaign']
+            ], 'Open Workflow Board', function () { go('board'); });
+        }
+        function showCamp(id) {
+            var c = campById(id); if (!c) return;
+            var its = items().filter(function (i) { return S.links[i.id] === id; });
+            var done = its.filter(function (i) { return i.stage === 'Completed'; }).length;
+            var late = its.filter(function (i) { return status(i) === 'late'; }).length;
+            var s = itemDay(c.startDate), l = itemDay(c.launchDate);
+            var lateForLaunch = l ? its.filter(function (i) { var d = itemDay(i.dueDate); return i.stage !== 'Completed' && d && d > l; }).length : 0;
+            var rows = [
+                ['Status', c.status || '—'],
+                ['Starts', s ? fmt(s, { day: 'numeric', month: 'short', year: 'numeric' }) : 'Not set'],
+                ['Launch', l ? fmt(l, { day: 'numeric', month: 'short', year: 'numeric' }) : 'Not set'],
+                ['Work', its.length + ' items · ' + done + ' delivered'],
+                ['Needs attention', late ? late + ' overdue or at risk' : 'None']
+            ];
+            if (lateForLaunch) rows.push(['Launch risk', '<strong style="color:#B91C1C">' + lateForLaunch + ' item' + (lateForLaunch === 1 ? ' is' : 's are') + ' due after launch</strong>', true]);
+            var canOpen = el('tab-campaigns') && el('tab-campaigns').style.display !== 'none';
+            openPop('Campaign', c.name || '', rows, canOpen ? 'Open Campaigns' : '', function () { go('campaigns'); });
+        }
+        function showDay(k) {
+            var p = k.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
+            var evs = eventsByDay()[k] || [];
+            openPop(fmt(d, { weekday: 'long' }), fmt(d, { day: 'numeric', month: 'long', year: 'numeric' }), [], '', null);
+            el('fvcPopBody').innerHTML = '<div style="grid-column:1/-1;display:flex;flex-direction:column;gap:5px">' + evs.map(function (e) { return e.h; }).join('') + '</div>';
+        }
+        el('fvcPopClose').addEventListener('click', closePop);
+        el('fvcPop').addEventListener('click', function (e) {
+            if (e.target === el('fvcPop')) { closePop(); return; }
+            var b = e.target.closest('button[data-k]'); if (!b) return;
+            var id = Number(b.getAttribute('data-id'));
+            if (b.getAttribute('data-k') === 'i') showItem(id); else showCamp(id);
+        });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && el('fvcPop').style.display === 'grid') closePop(); });
+
+        // ---------- tab, roles, hooks ----------
+        function addTab() {
+            var nav = el('mainNavTabs'); if (!nav) return;
+            var tab = el('tab-calendar');
+            if (!tab) {
+                tab = document.createElement('button');
+                tab.type = 'button'; tab.id = 'tab-calendar'; tab.className = 'nav-tab'; tab.setAttribute('data-view', 'calendar');
+                tab.setAttribute('onclick', "switchView('calendar', this)");
+                tab.innerHTML = ICON + '<span class="tab-label">Calendar</span>';
+                var after = el('tab-campaigns') || nav.querySelector('[data-view="board"]');
+                if (after && after.nextSibling) nav.insertBefore(tab, after.nextSibling); else nav.appendChild(tab);
+            }
+            try {
+                if (typeof ROLE_CONFIG !== 'undefined') ALLOWED.forEach(function (k) { var cfg = ROLE_CONFIG[k]; if (cfg && cfg.views && cfg.views.indexOf('calendar') < 0) cfg.views.push('calendar'); });
+            } catch (e) { /* ignore */ }
+            syncTab();
+        }
+        function syncTab() {
+            var tab = el('tab-calendar'); if (tab) tab.style.display = allowed() ? '' : 'none';
+            var v = el('view-calendar'); if (v && !allowed()) v.style.display = 'none';
+        }
+        function visible() { var v = el('view-calendar'); return v && v.style.display !== 'none'; }
+
+        if (typeof switchView === 'function') {
+            var origSwitch = switchView;
+            switchView = function (viewName, btn) {
+                var r = origSwitch.apply(this, arguments);
+                try {
+                    var v = ensureView();
+                    if (v) {
+                        var show = viewName === 'calendar' && allowed();
+                        v.style.display = show ? 'block' : 'none';
+                        if (show) {
+                            if (!btn) { var t = el('tab-calendar'); if (t) { document.querySelectorAll('.nav-tab').forEach(function (x) { x.classList.remove('active'); }); t.classList.add('active'); } }
+                            render();
+                            loadCampaigns().then(function () { if (visible()) render(); });
+                        }
+                    }
+                } catch (e) { console.warn('Calendar view skipped', e); }
+                return r;
+            };
+            window.switchView = switchView;
+        }
+        if (typeof applyRolePermissions === 'function') {
+            var origPerm = applyRolePermissions;
+            applyRolePermissions = function () {
+                var r = origPerm.apply(this, arguments);
+                try { addTab(); } catch (e) { /* ignore */ }
+                return r;
+            };
+            window.applyRolePermissions = applyRolePermissions;
+        }
+        if (typeof loadDashboard === 'function') {
+            var origLoad = loadDashboard;
+            loadDashboard = async function () {
+                var r = await origLoad.apply(this, arguments);
+                try { if (allowed() && visible()) { await loadCampaigns(); render(); } } catch (e) { /* ignore */ }
+                return r;
+            };
+            window.loadDashboard = loadDashboard;
+        }
+        addTab();
+    } catch (e) { console.warn('Calendar module skipped', e); }
+})();
+</script>
+
 </body>
 </html>
