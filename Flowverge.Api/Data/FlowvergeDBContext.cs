@@ -25,6 +25,12 @@ namespace Flowverge.Api.Data
         public DbSet<ApprovalPlan> ApprovalPlans => Set<ApprovalPlan>();
         public DbSet<ApprovalDecision> ApprovalDecisions => Set<ApprovalDecision>();
 
+        public DbSet<PushDevice> PushDevices => Set<PushDevice>();
+        public DbSet<NotificationPref> NotificationPrefs => Set<NotificationPref>();
+        public DbSet<NotificationOutbox> NotificationOutboxes => Set<NotificationOutbox>();
+        public DbSet<NotifySetting> NotifySettings => Set<NotifySetting>();
+        public DbSet<PasswordResetToken> PasswordResets => Set<PasswordResetToken>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             var seedNow = new DateTime(2026, 12, 15, 10, 0, 0, DateTimeKind.Utc);

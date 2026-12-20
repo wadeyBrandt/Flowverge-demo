@@ -9016,6 +9016,437 @@
 })();
 </script>
 
+<!-- ============================================================
+     FLOWVERGE · EMAIL + PUSH NOTIFICATIONS, AND "FORGOT PASSWORD"
+     Paste this whole block just BEFORE the closing </body> tag, as the LAST block.
+     Adds: Notification settings (profile menu), "Turn on for this device", test buttons,
+     a delivery-status panel for Site Admin, "Forgot password?" on the sign-in page,
+     and the "choose a new password" screen opened from the email link.
+     Needs the new server files and the new sw.js.
+     ============================================================ -->
+<style>
+    /* ---------- shared look for the two pop-ups ---------- */
+    #fvnsModal .fvns-card, #fvfModal .fvns-card { max-width: 520px; width: calc(100% - 28px); max-height: 92vh; overflow-y: auto; }
+    #fvfModal { z-index: 9500; }
+    .fvns-lead { margin: -6px 0 14px; font-size: 13.5px; color: #566B7C; }
+    .fvns-sec { border: 1px solid #E1E8EF; border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; background: #FBFDFE; }
+    .fvns-h { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #7A8FA0; margin-bottom: 8px; }
+    .fvns-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .fvns-row + .fvns-row { margin-top: 10px; padding-top: 10px; border-top: 1px solid #EDF2F6; }
+    .fvns-row b { display: block; font-size: 14px; color: #0B2230; }
+    .fvns-sub { font-size: 12.5px; color: #566B7C; margin-top: 2px; line-height: 1.4; }
+    .fvns-sub.warn { color: #92400E; }
+    .fvns-sub.good { color: #166534; }
+    .fvns-note { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #FEF3C7; border: 1px solid #FCD34D; color: #92400E; font-size: 12.5px; }
+    .fvns-note[hidden] { display: none; }
+    .fvns-switch { position: relative; display: inline-block; width: 44px; height: 26px; flex-shrink: 0; }
+    .fvns-switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 2; }
+    .fvns-switch span { position: absolute; inset: 0; border-radius: 999px; background: #CFDCE6; transition: background .15s; }
+    .fvns-switch span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(11,34,48,.3); transition: transform .15s; }
+    .fvns-switch input:checked + span { background: #26B4D7; }
+    .fvns-switch input:checked + span::after { transform: translateX(18px); }
+    .fvns-switch input:focus-visible + span { outline: 2px solid #0F8FB3; outline-offset: 2px; }
+    .fvns-switch input:disabled { cursor: not-allowed; }
+    .fvns-switch input:disabled + span { opacity: .45; }
+    .fvns-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .fvns-out { margin-top: 10px; font-size: 12.5px; display: grid; gap: 4px; }
+    .fvns-out .ok { color: #166534; } .fvns-out .bad { color: #B91C1C; } .fvns-out .mid { color: #92400E; }
+    .fvns-saved { font-size: 12px; color: #166534; font-weight: 700; min-height: 16px; }
+    .fvns-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; }
+    #fvnsAdmin summary { cursor: pointer; font-weight: 700; font-size: 13px; color: #0F8FB3; }
+    #fvnsAdmin .fvns-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: 12.5px; margin: 10px 0; }
+    #fvnsAdmin .fvns-grid div { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px dashed #E1E8EF; padding-bottom: 3px; }
+    #fvnsAdmin .fvns-grid b { color: #0B2230; }
+    .fvns-tbl { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+    .fvns-tbl th { text-align: left; font-size: 10.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #7A8FA0; padding: 4px 6px; border-bottom: 1px solid #E1E8EF; }
+    .fvns-tbl td { padding: 5px 6px; border-bottom: 1px solid #EEF3F8; vertical-align: top; color: #1F3547; }
+    .fvns-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid; }
+    .fvns-chip.Sent { background: #DCFCE7; color: #166534; border-color: #86EFAC; }
+    .fvns-chip.Pending { background: #FEF3C7; color: #92400E; border-color: #FCD34D; }
+    .fvns-chip.Failed { background: #FEE2E2; color: #B91C1C; border-color: #FCA5A5; }
+    .fvns-chip.Skipped { background: #F0F4F8; color: #566B7C; border-color: #D5DFE8; }
+    .fvns-scroll { overflow-x: auto; }
+    @media (max-width: 600px) { #fvnsAdmin .fvns-grid { grid-template-columns: 1fr; } }
+
+    /* ---------- forgot password ---------- */
+    .fvf-forgot { margin: 2px 0 10px; text-align: right; }
+    .fvf-forgot button, .fvns-linkbtn { font-family: inherit; font-size: 13px; font-weight: 700; color: #0F8FB3; background: none; border: none; cursor: pointer; padding: 4px 0; }
+    .fvf-forgot button:hover, .fvns-linkbtn:hover { text-decoration: underline; }
+    .fvf-forgot button:focus-visible { outline: 2px solid #26B4D7; outline-offset: 2px; }
+    #fvfMsg { font-size: 13px; margin: 0 0 12px; min-height: 0; }
+    #fvfMsg:empty { display: none; }
+    #fvfMsg.bad { color: #DC2626; } #fvfMsg.ok { color: #15803D; font-weight: 700; }
+    #fvfModal .field label { display: block; }
+    .fvf-show { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #566B7C; margin: -2px 0 12px; cursor: pointer; }
+    .fvf-hint { font-size: 12px; color: #7A8FA0; margin: -4px 0 12px; }
+    @media print { #fvnsModal, #fvfModal { display: none !important; } }
+</style>
+
+<script>
+(function () {
+    'use strict';
+    try {
+        var S = { cfg: null, prefs: null, sub: null, busy: false, syncedFor: null, resetToken: null, savedTimer: null };
+        var NOTIFY = '/api/v1/notify';
+
+        // ---------- helpers ----------
+        function el(id) { return document.getElementById(id); }
+        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+        function me() { return (typeof loggedInUser !== 'undefined' && loggedInUser) ? loggedInUser : null; }
+        function when(v) { if (!v) return ''; var s = String(v); if (/T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(s)) s += 'Z'; var d = new Date(s); return isNaN(d) ? '' : d.toLocaleString('en-ZA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+        async function call(method, url, body) {
+            var opt = { method: method, headers: {} };
+            if (method === 'GET') opt.cache = 'no-store';
+            if (body !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+            var res = await fetch(url, opt), data = null;
+            try { data = await res.json(); } catch (e) { data = null; }
+            if (!res.ok) { var err = new Error((data && data.message) || ('Something went wrong (' + res.status + ').')); err.status = res.status; throw err; }
+            return data;
+        }
+        function notify(method, path, body) { return call(method, NOTIFY + path, body); }
+
+        // ---------- what this browser can do ----------
+        function pushSupported() { return ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window); }
+        function isIos() { var ua = navigator.userAgent || ''; return /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1); }
+        function standalone() { return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; }
+        function b64ToBytes(b64) {
+            var pad = '='.repeat((4 - b64.length % 4) % 4), s = (b64 + pad).replace(/-/g, '+').replace(/_/g, '/'), raw = atob(s), out = new Uint8Array(raw.length);
+            for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+            return out;
+        }
+        function sameKey(sub, bytes) {
+            try {
+                var have = sub && sub.options && sub.options.applicationServerKey; if (!have) return true;
+                var a = new Uint8Array(have), b = bytes; if (a.length !== b.length) return false;
+                for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+                return true;
+            } catch (e) { return true; }
+        }
+        function withTimeout(p, ms, message) {
+            return new Promise(function (resolve, reject) {
+                var t = setTimeout(function () { reject(new Error(message)); }, ms);
+                p.then(function (v) { clearTimeout(t); resolve(v); }, function (e) { clearTimeout(t); reject(e); });
+            });
+        }
+        async function registration() {
+            var reg = await navigator.serviceWorker.getRegistration();
+            if (!reg) reg = await navigator.serviceWorker.register('/sw.js');
+            return withTimeout(navigator.serviceWorker.ready, 8000, 'The app is still starting. Refresh the page and try again.');
+        }
+        async function currentSub() {
+            try { var reg = await navigator.serviceWorker.getRegistration(); return reg ? await reg.pushManager.getSubscription() : null; }
+            catch (e) { return null; }
+        }
+
+        async function turnOnPush() {
+            if (!pushSupported()) throw new Error('This browser cannot receive push alerts.');
+            if (!S.cfg || !S.cfg.pushKey) throw new Error('Push alerts are not ready on the server yet.');
+            var perm = Notification.permission;
+            if (perm === 'default') perm = await Notification.requestPermission();
+            if (perm !== 'granted') throw new Error(perm === 'denied' ? 'Notifications are blocked for this site. Allow them in your browser settings, then try again.' : 'Permission was not given.');
+            var reg = await registration(), key = b64ToBytes(S.cfg.pushKey), sub = await reg.pushManager.getSubscription();
+            if (sub && !sameKey(sub, key)) { try { await sub.unsubscribe(); } catch (e) { /* ignore */ } sub = null; }
+            if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+            var j = sub.toJSON();
+            if (!j || !j.endpoint || !j.keys) throw new Error('This browser did not return a usable push address.');
+            var r = await notify('POST', '/subscribe', { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, userAgent: (navigator.userAgent || '').slice(0, 200) });
+            S.sub = sub; if (S.cfg) S.cfg.devices = r.devices; if (S.prefs) S.prefs.pushOn = true;
+        }
+        async function turnOffPush() {
+            var sub = await currentSub();
+            if (sub) {
+                var endpoint = sub.endpoint;
+                try { await notify('POST', '/unsubscribe', { endpoint: endpoint }); } catch (e) { /* the device may already be gone */ }
+                try { await sub.unsubscribe(); } catch (e2) { /* ignore */ }
+            }
+            S.sub = null;
+        }
+
+        // ---------- the Notification settings window ----------
+        function ensureModal() {
+            if (el('fvnsModal')) return el('fvnsModal');
+            var m = document.createElement('div');
+            m.id = 'fvnsModal'; m.className = 'modal-backdrop'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'fvnsTitle');
+            m.innerHTML =
+                '<div class="modal-card fvns-card">' +
+                '<div class="eyebrow">Your account</div><h2 id="fvnsTitle" style="margin:0 0 10px;">Notification settings</h2>' +
+                '<p class="fvns-lead">Choose how Flowverge reaches you when you are not looking at the screen.</p>' +
+                '<div class="fvns-sec"><div class="fvns-row"><div><b>Email</b><div class="fvns-sub" id="fvnsEmailInfo"></div></div>' +
+                '<label class="fvns-switch"><input type="checkbox" id="fvnsEmail" aria-label="Send me email"><span></span></label></div></div>' +
+                '<div class="fvns-sec"><div class="fvns-row"><div><b>Push alerts on this device</b><div class="fvns-sub" id="fvnsPushInfo"></div></div>' +
+                '<button type="button" class="btn-ghost" id="fvnsPushBtn">Turn on</button></div>' +
+                '<div class="fvns-note" id="fvnsIosNote" hidden>On an iPhone, first add Flowverge to your Home Screen (Share, then Add to Home Screen), then open it from there to turn this on.</div></div>' +
+                '<div class="fvns-sec"><div class="fvns-h">Tell me about</div>' +
+                '<div class="fvns-row"><div><b>Work waiting on me</b><div class="fvns-sub">Approvals for you, and work handed to your company.</div></div><label class="fvns-switch"><input type="checkbox" id="fvnsWaiting" aria-label="Work waiting on me"><span></span></label></div>' +
+                '<div class="fvns-row"><div><b>Updates on my requests</b><div class="fvns-sub">When one of your requests is approved or sent back.</div></div><label class="fvns-switch"><input type="checkbox" id="fvnsDecisions" aria-label="Updates on my requests"><span></span></label></div>' +
+                '<div class="fvns-row"><div><b>Morning summary</b><div class="fvns-sub" id="fvnsDigestInfo">About 07:30 each day, only when there is something to report.</div></div><label class="fvns-switch"><input type="checkbox" id="fvnsDigest" aria-label="Morning summary"><span></span></label></div></div>' +
+                '<div class="fvns-sec"><div class="fvns-h">Try it</div><div class="fvns-btns"><button type="button" class="btn-ghost" id="fvnsTest">Send me a test</button><button type="button" class="btn-ghost" id="fvnsDigestNow">Send my summary now</button></div><div class="fvns-out" id="fvnsOut" aria-live="polite"></div></div>' +
+                '<details class="fvns-sec" id="fvnsAdmin" hidden><summary>Delivery status (administrators)</summary><div id="fvnsAdminBody"></div></details>' +
+                '<div class="fvns-actions"><span class="fvns-saved" id="fvnsSaved" role="status"></span><button type="button" class="btn-primary" id="fvnsDone">Done</button></div></div>';
+            document.body.appendChild(m);
+            m.addEventListener('click', function (e) { if (e.target === m) closeModal(); });
+            el('fvnsDone').addEventListener('click', closeModal);
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && m.style.display === 'grid') closeModal(); });
+            [['fvnsEmail', 'emailOn'], ['fvnsWaiting', 'waiting'], ['fvnsDecisions', 'decisions'], ['fvnsDigest', 'digest']].forEach(function (p) {
+                el(p[0]).addEventListener('change', function () { savePref(p[1], el(p[0]).checked); });
+            });
+            el('fvnsPushBtn').addEventListener('click', onPushButton);
+            el('fvnsTest').addEventListener('click', onTest);
+            el('fvnsDigestNow').addEventListener('click', onDigest);
+            return m;
+        }
+        function closeModal() { var m = el('fvnsModal'); if (m) m.style.display = 'none'; }
+        function flashSaved(text) {
+            var s = el('fvnsSaved'); if (!s) return; s.textContent = text;
+            clearTimeout(S.savedTimer); S.savedTimer = setTimeout(function () { s.textContent = ''; }, 2200);
+        }
+        function paint() {
+            var c = S.cfg, p = S.prefs; if (!c || !p) return;
+            var emailBox = el('fvnsEmail'), info = el('fvnsEmailInfo');
+            if (!c.emailConfigured) { emailBox.disabled = true; emailBox.checked = false; info.className = 'fvns-sub warn'; info.textContent = 'Email is not switched on for this site yet. Your administrator can set it up.'; }
+            else if (!c.emailAllowed) { emailBox.disabled = true; emailBox.checked = false; info.className = 'fvns-sub warn'; info.textContent = 'Email to ' + c.email + ' is not switched on yet. Ask your administrator.'; }
+            else { emailBox.disabled = false; emailBox.checked = !!p.emailOn; info.className = 'fvns-sub'; info.textContent = 'Sent to ' + c.email + '.'; }
+            el('fvnsWaiting').checked = !!p.waiting; el('fvnsDecisions').checked = !!p.decisions; el('fvnsDigest').checked = !!p.digest;
+
+            var btn = el('fvnsPushBtn'), pinfo = el('fvnsPushInfo'), note = el('fvnsIosNote');
+            note.hidden = true; btn.disabled = false;
+            if (!pushSupported()) {
+                btn.disabled = true; btn.textContent = 'Not available'; pinfo.className = 'fvns-sub warn';
+                if (isIos() && !standalone()) { pinfo.textContent = 'This needs the installed app on iPhone.'; note.hidden = false; }
+                else pinfo.textContent = 'This browser cannot receive push alerts.';
+            } else if (Notification.permission === 'denied') {
+                btn.textContent = 'Turn on'; pinfo.className = 'fvns-sub warn'; pinfo.textContent = 'Blocked in this browser. Allow notifications for this site in the browser settings, then press Turn on.';
+            } else if (S.sub) {
+                btn.textContent = 'Turn off'; pinfo.className = 'fvns-sub good'; pinfo.textContent = 'On for this device.' + (c.devices > 1 ? ' You have ' + c.devices + ' devices.' : '');
+            } else {
+                btn.textContent = 'Turn on'; pinfo.className = 'fvns-sub'; pinfo.textContent = 'Off on this device.' + (c.devices > 0 ? ' You have push on ' + c.devices + (c.devices === 1 ? ' other device.' : ' other devices.') : '');
+            }
+            el('fvnsAdmin').hidden = !c.isAdmin;
+        }
+        async function loadAll() {
+            S.cfg = await notify('GET', '/config');
+            S.prefs = S.cfg.prefs;
+            S.sub = pushSupported() ? await currentSub() : null;
+            paint();
+        }
+        async function openModal() {
+            try { if (typeof closeProfileMenu === 'function') closeProfileMenu(); } catch (e) { /* ignore */ }
+            var m = ensureModal(); el('fvnsOut').innerHTML = ''; el('fvnsSaved').textContent = '';
+            m.style.display = 'grid'; el('fvnsDone').focus();
+            try { await loadAll(); if (S.cfg && S.cfg.isAdmin) loadStatus(); }
+            catch (e) { el('fvnsEmailInfo').className = 'fvns-sub warn'; el('fvnsEmailInfo').textContent = (e.status === 404 ? 'Notifications need the latest server update.' : e.message); }
+        }
+        async function savePref(key, value) {
+            var body = {}; body[key] = value;
+            try { S.prefs = await notify('PUT', '/prefs', body); flashSaved('Saved'); }
+            catch (e) { flashSaved(''); alert(e.message); try { await loadAll(); } catch (e2) { /* ignore */ } }
+        }
+        async function onPushButton() {
+            if (S.busy) return; S.busy = true;
+            var btn = el('fvnsPushBtn'), out = el('fvnsOut'); btn.disabled = true; out.innerHTML = '';
+            try {
+                if (S.sub) { await turnOffPush(); flashSaved('Push turned off on this device'); }
+                else { await turnOnPush(); flashSaved('Push turned on'); }
+                S.cfg = await notify('GET', '/config'); S.prefs = S.cfg.prefs;
+            } catch (e) { out.innerHTML = '<div class="bad">' + esc(e.message) + '</div>'; }
+            finally { S.busy = false; paint(); }
+        }
+        function line(label, r) {
+            var cls = r.status === 'Sent' ? 'ok' : (r.status === 'Waiting' ? 'mid' : 'bad');
+            return '<div class="' + cls + '"><b>' + esc(label) + ':</b> ' + esc(r.message) + '</div>';
+        }
+        async function onTest() {
+            if (S.busy) return; S.busy = true;
+            var b = el('fvnsTest'), out = el('fvnsOut'); b.disabled = true; out.innerHTML = '<div class="mid">Sending&hellip;</div>';
+            try { var r = await notify('POST', '/test'); out.innerHTML = line('Email', r.email) + line('Push', r.push); }
+            catch (e) { out.innerHTML = '<div class="bad">' + esc(e.message) + '</div>'; }
+            finally { S.busy = false; b.disabled = false; if (S.cfg && S.cfg.isAdmin) loadStatus(); }
+        }
+        async function onDigest() {
+            if (S.busy) return; S.busy = true;
+            var b = el('fvnsDigestNow'), out = el('fvnsOut'); b.disabled = true; out.innerHTML = '<div class="mid">Working&hellip;</div>';
+            try { var r = await notify('POST', '/test-digest'); out.innerHTML = '<div class="' + (r.sent ? 'ok' : 'mid') + '">' + esc(r.message) + '</div>'; }
+            catch (e) { out.innerHTML = '<div class="bad">' + esc(e.message) + '</div>'; }
+            finally { S.busy = false; b.disabled = false; if (S.cfg && S.cfg.isAdmin) loadStatus(); }
+        }
+        async function loadStatus() {
+            var box = el('fvnsAdminBody'); if (!box) return;
+            try {
+                var s = await notify('GET', '/status');
+                var yes = function (v) { return v ? 'Yes' : 'No'; };
+                box.innerHTML =
+                    '<div class="fvns-grid">' +
+                    '<div><span>Email (Resend) set up</span><b>' + yes(s.emailConfigured) + '</b></div>' +
+                    '<div><span>Sending from</span><b>' + esc(s.sender) + '</b></div>' +
+                    '<div><span>Allowed to receive email</span><b>' + esc(s.emailAllow && s.emailAllow.length ? s.emailAllow.join(', ') : 'nobody yet') + '</b></div>' +
+                    '<div><span>Public address set</span><b>' + yes(!!s.baseUrl) + '</b></div>' +
+                    '<div><span>Scheduled address on</span><b>' + yes(s.cronConfigured) + '</b></div>' +
+                    '<div><span>Devices with push</span><b>' + s.devices + '</b></div>' +
+                    '<div><span>Waiting / failed</span><b>' + s.pending + ' / ' + s.failed + '</b></div>' +
+                    '<div><span>Sent today (limit ' + s.dailyCap + ' emails)</span><b>' + s.sentToday + '</b></div></div>' +
+                    '<div class="fvns-btns"><button type="button" class="btn-ghost" id="fvnsRunNow">Run now</button><button type="button" class="btn-ghost" id="fvnsRefresh">Refresh</button></div>' +
+                    '<div class="fvns-scroll"><table class="fvns-tbl"><thead><tr><th>When</th><th>Person</th><th>What</th><th>Status</th></tr></thead><tbody>' +
+                    ((s.recent || []).map(function (r) {
+                        return '<tr><td>' + esc(when(r.createdAt)) + '</td><td>' + esc(r.person) + '</td><td>' + esc(r.channel) + ' · ' + esc(r.kind) + '<br><span style="color:#566B7C">' + esc(r.title) + '</span></td>' +
+                            '<td><span class="fvns-chip ' + esc(r.status) + '">' + esc(r.status) + '</span>' + (r.error ? '<br><span style="color:#B91C1C">' + esc(r.error) + '</span>' : '') + '</td></tr>';
+                    }).join('') || '<tr><td colspan="4" style="color:#566B7C">Nothing has been sent yet.</td></tr>') + '</tbody></table></div>';
+                el('fvnsRefresh').addEventListener('click', loadStatus);
+                el('fvnsRunNow').addEventListener('click', async function () {
+                    this.disabled = true;
+                    try { var r = await notify('POST', '/run-now'); flashSaved(r.busy ? 'Already running' : 'Done: ' + r.queued + ' queued, ' + r.sent + ' sent'); } catch (e) { flashSaved(e.message); }
+                    loadStatus();
+                });
+            } catch (e) { box.innerHTML = '<div class="fvns-sub warn">' + esc(e.message) + '</div>'; }
+        }
+
+        // ---------- entry points: profile menu, bell panel ----------
+        function addMenuItem() {
+            var menu = el('profileDropdown'); if (!menu || el('fvnsItem')) return;
+            var b = document.createElement('button');
+            b.type = 'button'; b.id = 'fvnsItem'; b.className = 'profile-item'; b.setAttribute('role', 'menuitem');
+            b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>Notification settings';
+            b.addEventListener('click', openModal);
+            var before = el('fvPwItem');
+            if (!before) { var items = menu.querySelectorAll('.profile-item'); for (var i = 0; i < items.length; i++) { if (/switch account/i.test(items[i].textContent)) { before = items[i]; break; } } }
+            if (before && before.parentNode === menu) menu.insertBefore(b, before); else menu.appendChild(b);
+        }
+        function addPanelLink() {
+            var foot = document.querySelector('#fvNp .fvn-foot'); if (!foot || el('fvnsPanelLink')) return;
+            var b = document.createElement('button');
+            b.type = 'button'; b.id = 'fvnsPanelLink'; b.className = 'fvns-linkbtn'; b.textContent = 'Notification settings';
+            b.style.display = 'block'; b.style.marginTop = '4px';
+            b.addEventListener('click', function () { var x = el('fvnClose'); if (x) x.click(); openModal(); });
+            foot.appendChild(b);
+        }
+
+        // ---------- keep this device tied to whoever is signed in ----------
+        async function syncDevice() {
+            var u = me(); if (!u) { S.syncedFor = null; return; }
+            var who = String(u.email || u.id || u.name); if (S.syncedFor === who) return;
+            S.syncedFor = who;
+            try {
+                if (!pushSupported() || Notification.permission !== 'granted') return;
+                var sub = await currentSub(); if (!sub) return;
+                var j = sub.toJSON(); if (!j || !j.endpoint || !j.keys) return;
+                await notify('POST', '/subscribe', { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, userAgent: (navigator.userAgent || '').slice(0, 200) });
+            } catch (e) { /* not important: the person can turn it on again */ }
+        }
+        // Signing out: stop this device receiving that person's alerts (the browser keeps its permission)
+        if (typeof returnToLoginScreen === 'function') {
+            var origOut = returnToLoginScreen;
+            returnToLoginScreen = function () {
+                try {
+                    var token = localStorage.getItem('fv_token');
+                    if (token && pushSupported()) {
+                        currentSub().then(function (sub) {
+                            if (!sub) return;
+                            fetch(NOTIFY + '/unsubscribe', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(function () { /* ignore */ });
+                        }).catch(function () { /* ignore */ });
+                    }
+                } catch (e) { /* ignore */ }
+                S.syncedFor = null;
+                return origOut.apply(this, arguments);
+            };
+            window.returnToLoginScreen = returnToLoginScreen;
+        }
+
+        // ---------- "Forgot password?" and the reset screen ----------
+        function ensureResetModal() {
+            if (el('fvfModal')) return el('fvfModal');
+            var m = document.createElement('div');
+            m.id = 'fvfModal'; m.className = 'modal-backdrop'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'fvfTitle');
+            m.innerHTML = '<div class="modal-card fvns-card"><div class="eyebrow" id="fvfEyebrow"></div><h2 id="fvfTitle" style="margin:0 0 10px;"></h2><div id="fvfBody"></div></div>';
+            document.body.appendChild(m);
+            m.addEventListener('click', function (e) { if (e.target === m && !S.resetToken) m.style.display = 'none'; });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && m.style.display === 'grid' && !S.resetToken) m.style.display = 'none'; });
+            return m;
+        }
+        function setMsg(text, kind) { var m = el('fvfMsg'); if (!m) return; m.textContent = text || ''; m.className = kind || ''; }
+        function openForgot() {
+            var m = ensureResetModal(); S.resetToken = null;
+            el('fvfEyebrow').textContent = 'Sign in help'; el('fvfTitle').textContent = 'Forgot your password?';
+            el('fvfBody').innerHTML =
+                '<p class="fvns-lead">Enter your work email. If it is registered, we will email you a link to choose a new password.</p>' +
+                '<div class="field"><label for="fvfEmail">Email</label><input id="fvfEmail" type="email" autocomplete="email" maxlength="200"></div>' +
+                '<div id="fvfMsg" role="alert"></div>' +
+                '<div style="display:flex;justify-content:flex-end;gap:10px;"><button type="button" class="btn-ghost" id="fvfBack">Back to sign in</button><button type="button" class="btn-primary" id="fvfSend">Send reset link</button></div>';
+            var g = el('gateEmail'); if (g && g.value) el('fvfEmail').value = g.value.trim();
+            el('fvfBack').addEventListener('click', function () { m.style.display = 'none'; });
+            el('fvfSend').addEventListener('click', sendForgot);
+            el('fvfEmail').addEventListener('keydown', function (e) { if (e.key === 'Enter') sendForgot(); });
+            m.style.display = 'grid'; el('fvfEmail').focus();
+        }
+        async function sendForgot() {
+            var email = (el('fvfEmail').value || '').trim(), btn = el('fvfSend');
+            if (!email || email.indexOf('@') < 1) { setMsg('Enter your email address.', 'bad'); return; }
+            btn.disabled = true; setMsg('');
+            try {
+                var r = await call('POST', '/api/v1/auth/forgot-password', { email: email });
+                setMsg(r.message || 'If that email address is registered, a reset link is on its way.', 'ok');
+                btn.textContent = 'Send again';
+                setTimeout(function () { btn.disabled = false; }, 8000);
+            } catch (e) { setMsg(e.message, 'bad'); btn.disabled = false; }
+        }
+        function openReset() {
+            var m = ensureResetModal();
+            el('fvfEyebrow').textContent = 'Reset password'; el('fvfTitle').textContent = 'Choose a new password';
+            el('fvfBody').innerHTML =
+                '<div class="field"><label for="fvfNew">New password</label><input id="fvfNew" type="password" autocomplete="new-password" maxlength="200"></div>' +
+                '<div class="fvf-hint">At least 10 characters. A short phrase is easiest to remember.</div>' +
+                '<div class="field"><label for="fvfConfirm">Confirm new password</label><input id="fvfConfirm" type="password" autocomplete="new-password" maxlength="200"></div>' +
+                '<label class="fvf-show"><input type="checkbox" id="fvfShow"> Show passwords</label>' +
+                '<div id="fvfMsg" role="alert"></div>' +
+                '<div style="display:flex;justify-content:flex-end;gap:10px;"><button type="button" class="btn-primary" id="fvfSave">Change password</button></div>';
+            el('fvfShow').addEventListener('change', function () { var t = this.checked ? 'text' : 'password'; el('fvfNew').type = t; el('fvfConfirm').type = t; });
+            el('fvfSave').addEventListener('click', saveReset);
+            el('fvfConfirm').addEventListener('keydown', function (e) { if (e.key === 'Enter') saveReset(); });
+            m.style.display = 'grid'; el('fvfNew').focus();
+        }
+        async function saveReset() {
+            var next = el('fvfNew').value, conf = el('fvfConfirm').value, btn = el('fvfSave');
+            if (next.length < 10) { setMsg('Use at least 10 characters for your new password.', 'bad'); return; }
+            if (next !== conf) { setMsg('The two passwords do not match.', 'bad'); return; }
+            btn.disabled = true; setMsg('');
+            try {
+                var r = await call('POST', '/api/v1/auth/reset-password', { token: S.resetToken, newPassword: next });
+                S.resetToken = null;
+                el('fvfBody').innerHTML = '<div id="fvfMsg" class="ok" role="status">' + esc(r.message || 'Your password has been changed.') + '</div>' +
+                    '<div style="display:flex;justify-content:flex-end;"><button type="button" class="btn-primary" id="fvfDone">Go to sign in</button></div>';
+                el('fvfDone').addEventListener('click', function () { el('fvfModal').style.display = 'none'; var g = el('gateEmail'); if (g) g.focus(); });
+            } catch (e) { setMsg(e.message, 'bad'); btn.disabled = false; }
+        }
+        function addForgotLink() {
+            if (el('fvfForgot')) return;
+            var pw = el('gatePassword'); if (!pw) return;
+            var host = pw.closest ? pw.closest('.field') : null;
+            var row = document.createElement('div'); row.className = 'fvf-forgot';
+            row.innerHTML = '<button type="button" id="fvfForgot">Forgot your password?</button>';
+            if (host && host.parentNode) host.parentNode.insertBefore(row, host.nextSibling); else if (pw.parentNode) pw.parentNode.appendChild(row);
+            el('fvfForgot').addEventListener('click', openForgot);
+        }
+        // Opened from the link in the email: /?reset=SECRET. The secret is removed from the address bar straight away.
+        try {
+            var q = new URLSearchParams(window.location.search), token = q.get('reset');
+            if (token) {
+                S.resetToken = token;
+                if (window.history && history.replaceState) history.replaceState(null, '', window.location.pathname + window.location.hash);
+                openReset();
+            }
+        } catch (e) { /* ignore */ }
+
+        // ---------- keep everything in place ----------
+        function tick() {
+            try { addMenuItem(); addPanelLink(); addForgotLink(); syncDevice(); } catch (e) { /* ignore */ }
+        }
+        tick(); setInterval(tick, 1500);
+        window.__fvNotify = { open: openModal, state: S, forgot: openForgot };
+    } catch (err) {
+        console.warn('Notifications add-on could not start', err);
+    }
+})();
+</script>
+
+
 
 </body>
 </html>
