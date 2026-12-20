@@ -8153,6 +8153,301 @@
 })();
 </script>
 
+<!-- ============================================================
+     FLOWVERGE · BRAND CHECKLIST AT APPROVAL
+     Paste this whole block just BEFORE the closing </body> tag, below the Diagnostic block.
+     When an approver clicks Approve or Request Changes, the organisation's brand checklist
+     (the Brand Guardrails item with "checklist" in its name) opens first. Every point must be
+     ticked, or marked N/A, before the work can be approved. The result is saved with the
+     approval, and shown on the work card.
+     No server change is needed. If the organisation has no checklist, approving works as before.
+     ============================================================ -->
+<style>
+    #fvChk { position: fixed; inset: 0; z-index: 600; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(11, 34, 48, 0.55); }
+    #fvChk.open { display: flex; }
+    #fvChk .box {
+        width: min(560px, 100%); max-height: calc(100vh - 32px); display: flex; flex-direction: column; background: #FFFFFF; color: #0B2230;
+        border-radius: 18px; box-shadow: 0 30px 80px rgba(7, 30, 43, 0.4); overflow: hidden; font-family: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+    }
+    #fvChk .hd { padding: 18px 20px 10px; }
+    #fvChk .eb { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #0F8FB3; }
+    #fvChk.changes .eb { color: #B4381F; }
+    #fvChk h3 { margin: 4px 0 4px; font-size: 18px; font-weight: 800; letter-spacing: -0.01em; font-family: 'Montserrat', 'DM Sans', sans-serif; }
+    #fvChk .meta { font-size: 12.5px; color: #566B7C; }
+    #fvChk .bd { padding: 4px 20px 6px; overflow-y: auto; flex: 1; }
+    #fvChk .prog { display: flex; align-items: center; gap: 10px; margin: 8px 0 10px; font-size: 12.5px; font-weight: 700; color: #566B7C; }
+    #fvChk .prog .bar { flex: 1; height: 7px; border-radius: 999px; background: #E3EBF2; overflow: hidden; }
+    #fvChk .prog .bar i { display: block; height: 100%; background: linear-gradient(90deg, #26B4D7, #16A34A); border-radius: 999px; width: 0; transition: width .25s ease; }
+    #fvChk.changes .prog .bar i { background: linear-gradient(90deg, #F59E0B, #F25438); }
+    #fvChk .row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #E1E8EF; border-radius: 12px; margin-bottom: 8px; background: #FBFDFE; }
+    #fvChk .row label { flex: 1; display: flex; align-items: center; gap: 12px; cursor: pointer; font-size: 14.5px; font-weight: 600; min-width: 0; }
+    #fvChk .row input[type=checkbox] { width: 20px; height: 20px; flex-shrink: 0; accent-color: #0F8FB3; }
+    #fvChk .row.ok { border-color: #86EFAC; background: #F0FDF4; }
+    #fvChk .row.na { background: #F4F7FA; color: #7A8FA0; }
+    #fvChk .row.na label span { text-decoration: line-through; }
+    #fvChk .row.bad { border-color: #FCA5A5; background: #FEF2F2; }
+    #fvChk .row .na-btn { font-family: inherit; font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 8px; border: 1px solid #CFDCE6; background: #FFFFFF; color: #566B7C; cursor: pointer; flex-shrink: 0; }
+    #fvChk .row .na-btn[aria-pressed=true] { background: #0B2230; color: #FFFFFF; border-color: #0B2230; }
+    #fvChk .row:focus-within { outline: 2px solid #26B4D7; outline-offset: 1px; }
+    #fvChk .na-btn:focus-visible { outline: 2px solid #26B4D7; outline-offset: 2px; }
+    #fvChk .hint { font-size: 12.5px; color: #7A8FA0; margin: 2px 0 10px; min-height: 18px; }
+    #fvChk details { margin: 4px 0 12px; border: 1px solid #E1E8EF; border-radius: 12px; background: #F6F9FC; }
+    #fvChk summary { cursor: pointer; padding: 10px 12px; font-size: 13px; font-weight: 700; color: #0F8FB3; }
+    #fvChk details ul { margin: 0; padding: 0 14px 12px 30px; font-size: 12.5px; color: #3C5368; display: grid; gap: 6px; }
+    #fvChk details li b { color: #0B2230; }
+    #fvChk textarea { width: 100%; box-sizing: border-box; font-family: inherit; font-size: 13.5px; padding: 9px 11px; border: 1px solid #CFDCE6; border-radius: 10px; resize: vertical; min-height: 64px; }
+    #fvChk textarea:focus { outline: none; border-color: #26B4D7; box-shadow: 0 0 0 3px rgba(38, 180, 215, .2); }
+    #fvChk .lbl { display: block; font-size: 12.5px; font-weight: 700; margin: 6px 0 5px; }
+    #fvChk .ft { display: flex; justify-content: flex-end; gap: 10px; padding: 12px 20px 16px; border-top: 1px solid #EDF2F6; flex-wrap: wrap; }
+    #fvChk .btn { font-family: inherit; font-size: 14px; font-weight: 700; padding: 10px 18px; border-radius: 10px; cursor: pointer; border: 1px solid #CFDCE6; background: #FFFFFF; color: #0B2230; }
+    #fvChk .btn:hover:not(:disabled) { border-color: #26B4D7; background: #F3FAFD; }
+    #fvChk .btn.go { background: #16A34A; border-color: #16A34A; color: #FFFFFF; }
+    #fvChk .btn.go:hover:not(:disabled) { background: #15803D; border-color: #15803D; }
+    #fvChk.changes .btn.go { background: #F25438; border-color: #F25438; }
+    #fvChk.changes .btn.go:hover:not(:disabled) { background: #D9432B; border-color: #D9432B; }
+    #fvChk .btn:disabled { opacity: .45; cursor: not-allowed; }
+    #fvChk .btn:focus-visible { outline: 2px solid #26B4D7; outline-offset: 2px; }
+    @media (max-width: 600px) { #fvChk { align-items: flex-end; padding: 0; } #fvChk .box { border-radius: 18px 18px 0 0; max-height: 92vh; } #fvChk .btn { flex: 1; } }
+    @media print { #fvChk { display: none !important; } }
+
+    /* checklist result on work cards, and the "used at approval" badge */
+    .fvchk-note { margin-top: 4px; font-size: 12px; color: #166534; }
+    .fvchk-note.bad { color: #B91C1C; }
+    .fvchk-badge { display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; background: #E0F5FB; color: #0B6E8A; border: 1px solid #8FD4E8; vertical-align: 2px; }
+</style>
+
+<div id="fvChk" role="dialog" aria-modal="true" aria-labelledby="fvChkTitle">
+    <div class="box">
+        <div class="hd"><div class="eb" id="fvChkEb"></div><h3 id="fvChkTitle"></h3><div class="meta" id="fvChkMeta"></div></div>
+        <div class="bd">
+            <div class="prog"><span id="fvChkCount"></span><div class="bar"><i id="fvChkBar"></i></div></div>
+            <div id="fvChkRows"></div>
+            <div id="fvChkNoteWrap" hidden><label class="lbl" for="fvChkNote">What needs to change?</label><textarea id="fvChkNote" maxlength="300" placeholder="Optional if you flagged a point above"></textarea></div>
+            <div class="hint" id="fvChkHint" aria-live="polite"></div>
+            <details id="fvChkStd"><summary>View your brand standards</summary><ul id="fvChkStdList"></ul></details>
+        </div>
+        <div class="ft"><button type="button" class="btn" id="fvChkCancel">Cancel</button><button type="button" class="btn go" id="fvChkGo"></button></div>
+    </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+    try {
+        var MAX_ITEMS = 12;
+        var PENDING = {};
+        var open = false, ctx = null, state = [], busy = false, lastFocus = null;
+
+        function el(id) { return document.getElementById(id); }
+        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+        function dash() { return (typeof dashboardState !== 'undefined' && dashboardState) ? dashboardState : null; }
+        function items() { var d = dash(); return (d && d.items) || []; }
+        function assets() { var d = dash(); return (d && d.assets) || []; }
+        function itemById(id) { var a = items(); for (var i = 0; i < a.length; i++) { if (Number(a[i].id) === Number(id)) return a[i]; } return null; }
+        function clip(s, n) { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+
+        // ---------- the organisation's checklist (newest Brand Guardrails item with "checklist" in its name) ----------
+        function parsePoints(spec) {
+            var t = String(spec || '').replace(/\r/g, '');
+            var parts = /[·•|;\n]/.test(t) ? t.split(/\s*[·•|;\n]\s*/) : t.split(/\s*,\s*/);
+            var out = [];
+            parts.forEach(function (p) { p = p.replace(/^\s*(?:\d+[.)]|[-*])\s*/, '').trim(); if (p && out.indexOf(p) < 0) out.push(clip(p, 90)); });
+            return out.slice(0, MAX_ITEMS);
+        }
+        function checklist() {
+            var best = null;
+            assets().forEach(function (a) { if (/checklist/i.test(a.name || '') && (!best || Number(a.id) > Number(best.id))) best = a; });
+            if (!best) return null;
+            var points = parsePoints(best.hexOrSpec || best.spec);
+            return points.length ? { asset: best, points: points } : null;
+        }
+        function standards(cl) {
+            return assets().filter(function (a) { return !cl || a.id !== cl.asset.id; }).slice(0, 8);
+        }
+
+        // ---------- the dialog ----------
+        function answered() { return state.filter(function (s) { return s !== null; }).length; }
+        function paint() {
+            var changes = ctx.mode === 'changes', total = ctx.points.length;
+            var rows = ctx.points.map(function (p, i) {
+                var s = state[i];
+                if (changes) {
+                    return '<div class="row' + (s === 'fail' ? ' bad' : '') + '"><label><input type="checkbox" data-i="' + i + '" data-k="fail"' + (s === 'fail' ? ' checked' : '') + '><span>' + esc(p) + '</span></label></div>';
+                }
+                return '<div class="row' + (s === 'pass' ? ' ok' : '') + (s === 'na' ? ' na' : '') + '"><label><input type="checkbox" data-i="' + i + '" data-k="pass"' + (s === 'pass' ? ' checked' : '') + (s === 'na' ? ' disabled' : '') + '><span>' + esc(p) + '</span></label>' +
+                    '<button type="button" class="na-btn" data-i="' + i + '" data-k="na" aria-pressed="' + (s === 'na') + '" title="This point does not apply to this work">N/A</button></div>';
+            }).join('');
+            el('fvChkRows').innerHTML = rows;
+            var go = el('fvChkGo');
+            if (changes) {
+                var flagged = state.filter(function (s) { return s === 'fail'; }).length, hasNote = el('fvChkNote').value.trim().length > 0;
+                el('fvChkCount').textContent = flagged ? flagged + ' flagged' : 'Tick what needs fixing';
+                el('fvChkBar').style.width = (100 * flagged / total) + '%';
+                go.disabled = busy || !(flagged || hasNote);
+                el('fvChkHint').textContent = (flagged || hasNote) ? '' : 'Flag at least one point, or write what needs to change.';
+            } else {
+                var done = answered();
+                el('fvChkCount').textContent = done + ' of ' + total + ' checked';
+                el('fvChkBar').style.width = (100 * done / total) + '%';
+                go.disabled = busy || done < total;
+                el('fvChkHint').textContent = done < total ? 'Tick every point, or mark it N/A if it does not apply, to approve.' : 'All points checked. You can approve.';
+            }
+        }
+        function show(item, mode, cl) {
+            return new Promise(function (resolve) {
+                ctx = { item: item, mode: mode, points: cl.points, resolve: resolve, cl: cl };
+                state = cl.points.map(function () { return null; });
+                var changes = mode === 'changes';
+                el('fvChk').classList.toggle('changes', changes);
+                el('fvChkEb').textContent = changes ? 'Request changes' : 'Brand checklist';
+                el('fvChkTitle').textContent = changes ? 'What needs fixing?' : 'Check against your brand standards';
+                var ref = item.referenceCode ? item.referenceCode + ' · ' : '';
+                el('fvChkMeta').textContent = ref + (item.title || '') + (item.ownerName ? ' · Owner: ' + item.ownerName : '') + (item.supplierName && !/internal/i.test(item.supplierName) ? ' · ' + item.supplierName : '');
+                el('fvChkNoteWrap').hidden = !changes; el('fvChkNote').value = '';
+                el('fvChkGo').textContent = changes ? 'Request changes' : 'Approve ✓';
+                var std = standards(cl), list = el('fvChkStdList');
+                list.innerHTML = std.map(function (a) { return '<li><b>' + esc(a.name) + '</b>' + (a.version ? ' ' + esc(a.version) : '') + '<br>' + esc(clip(a.hexOrSpec, 160)) + '</li>'; }).join('');
+                el('fvChkStd').style.display = std.length ? '' : 'none'; el('fvChkStd').open = false;
+                busy = false; paint();
+                lastFocus = document.activeElement;
+                el('fvChk').classList.add('open'); open = true;
+                var first = el('fvChkRows').querySelector('input'); if (first) first.focus();
+            });
+        }
+        function close(result) {
+            if (!open) return;
+            open = false; el('fvChk').classList.remove('open');
+            var r = ctx && ctx.resolve; ctx = null;
+            try { if (lastFocus && lastFocus.focus && document.body.contains(lastFocus)) lastFocus.focus(); } catch (e) { /* ignore */ }
+            if (r) r(result || null);
+        }
+        function summary() {
+            var pts = ctx.points;
+            if (ctx.mode === 'changes') {
+                var bad = pts.filter(function (p, i) { return state[i] === 'fail'; }), note = el('fvChkNote').value.trim();
+                var t = 'Brand checklist: needs fixing' + (bad.length ? ' — ' + bad.join('; ') : '') + (note ? '. Note: ' + note : '');
+                return { notes: clip(t, 500), passed: false };
+            }
+            var na = pts.filter(function (p, i) { return state[i] === 'na'; }), passN = pts.length - na.length;
+            var text = na.length ? 'Brand checklist: ' + passN + ' checked, ' + na.length + ' N/A (' + na.join('; ') + ').' : 'Brand checklist: all ' + pts.length + ' points checked.';
+            return { notes: clip(text, 500), passed: true };
+        }
+        function confirm() {
+            if (!ctx || busy || el('fvChkGo').disabled) return;
+            busy = true; el('fvChkGo').disabled = true;
+            close(summary());
+        }
+        el('fvChkRows').addEventListener('change', function (e) {
+            var t = e.target; if (!t || t.getAttribute('data-i') == null) return;
+            var i = Number(t.getAttribute('data-i')), k = t.getAttribute('data-k');
+            state[i] = t.checked ? k : null; paint();
+            var again = el('fvChkRows').querySelector('input[data-i="' + i + '"]'); if (again) again.focus();
+        });
+        el('fvChkRows').addEventListener('click', function (e) {
+            var b = e.target.closest ? e.target.closest('.na-btn') : null; if (!b) return;
+            var i = Number(b.getAttribute('data-i'));
+            state[i] = state[i] === 'na' ? null : 'na'; paint();
+            var again = el('fvChkRows').querySelector('.na-btn[data-i="' + i + '"]'); if (again) again.focus();
+        });
+        el('fvChkNote').addEventListener('input', function () { if (ctx && ctx.mode === 'changes') paint(); });
+        el('fvChkCancel').addEventListener('click', function () { close(null); });
+        el('fvChkGo').addEventListener('click', confirm);
+        el('fvChk').addEventListener('mousedown', function (e) { if (e.target === el('fvChk')) el('fvChk').setAttribute('data-bd', '1'); else el('fvChk').removeAttribute('data-bd'); });
+        el('fvChk').addEventListener('click', function (e) { if (e.target === el('fvChk') && el('fvChk').getAttribute('data-bd') === '1') close(null); });
+        document.addEventListener('keydown', function (e) {
+            if (!open) return;
+            if (e.key === 'Escape') { e.preventDefault(); close(null); return; }
+            if (e.key === 'Tab') {   // keep focus inside the dialog
+                var f = [].slice.call(el('fvChk').querySelectorAll('input:not([disabled]), button:not([disabled]), textarea, summary')).filter(function (n) { return n.offsetParent !== null; });
+                if (!f.length) return;
+                var first = f[0], last = f[f.length - 1];
+                if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+                else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+            }
+        });
+
+        // ---------- put the checklist in front of Approve / Request Changes ----------
+        if (typeof reviewItem === 'function') {
+            var origReview = reviewItem, inFlight = false;
+            reviewItem = async function (id, approved) {
+                var args = arguments, cl = null, item = null;
+                try { cl = checklist(); item = itemById(id); } catch (e) { cl = null; }
+                if (!cl || !item || inFlight) return origReview.apply(this, args);
+                inFlight = true;
+                try {
+                    var res = await show(item, approved ? 'approve' : 'changes', cl);
+                    if (!res) return;                       // cancelled
+                    PENDING[String(id)] = res;
+                    try { return await origReview.apply(this, args); }
+                    finally { delete PENDING[String(id)]; }
+                } finally { inFlight = false; }
+            };
+            window.reviewItem = reviewItem;
+        }
+        // The page's own request carries the checklist result as the approval note
+        var realFetch = window.fetch;
+        window.fetch = function (input, init) {
+            try {
+                var url = typeof input === 'string' ? input : ((input && input.url) || '');
+                var m = /\/api\/v1\/workflow\/items\/(\d+)\/review\/?(?:\?|$)/.exec(String(url));
+                if (m && PENDING[m[1]] && init && typeof init.body === 'string') {
+                    var body = JSON.parse(init.body), r = PENDING[m[1]];
+                    body.notes = r.notes; body.brandChecklistPassed = r.passed;
+                    var next = {}; for (var k in init) { if (Object.prototype.hasOwnProperty.call(init, k)) next[k] = init[k]; }
+                    next.body = JSON.stringify(body); init = next;
+                }
+            } catch (e) { /* send the request unchanged */ }
+            return realFetch.call(this, input, init);
+        };
+
+        // ---------- show the result on cards, and mark the checklist in Brand Guardrails ----------
+        function cardFor(root, code) {
+            var re = new RegExp('(^|[^A-Za-z0-9-])' + String(code).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-z0-9-])');
+            var cards = root.querySelectorAll('.work-card');
+            for (var i = 0; i < cards.length; i++) { if (re.test(cards[i].textContent || '')) return cards[i]; }
+            return null;
+        }
+        function decorate() {
+            document.querySelectorAll('.fvchk-note').forEach(function (n) { n.remove(); });
+            document.querySelectorAll('.fvchk-badge').forEach(function (n) { n.remove(); });
+            var board = el('view-board');
+            if (board) {
+                items().forEach(function (it) {
+                    var note = String(it.approvalNotes || '');
+                    if (!/^Brand checklist:/i.test(note) || !it.referenceCode) return;
+                    var card = cardFor(board, it.referenceCode); if (!card) return;
+                    var rows = card.querySelectorAll('.meta-row > div'), host = null;
+                    for (var i = 0; i < rows.length; i++) { if (/Brand Check/i.test(rows[i].textContent || '')) { host = rows[i]; break; } }
+                    if (!host) return;
+                    var d = document.createElement('div'); d.className = 'fvchk-note' + (/needs fixing/i.test(note) ? ' bad' : '');
+                    d.textContent = note.replace(/^Brand checklist:\s*/i, ''); d.title = note; host.appendChild(d);
+                });
+            }
+            var cl = checklist(), brand = el('view-brand');
+            if (cl && brand) {
+                brand.querySelectorAll('h4').forEach(function (h) {
+                    if ((h.textContent || '').trim() === String(cl.asset.name).trim()) {
+                        var b = document.createElement('span'); b.className = 'fvchk-badge'; b.textContent = 'Used at approval (' + cl.points.length + ' points)'; h.appendChild(b);
+                    }
+                });
+            }
+        }
+        ['renderBoard', 'renderBrandAssets', 'renderApprovals', 'renderRoleViews'].forEach(function (name) {
+            if (typeof window[name] !== 'function') return;
+            var orig = window[name];
+            window[name] = function () { var r = orig.apply(this, arguments); try { decorate(); } catch (e) { /* ignore */ } return r; };
+        });
+        if (typeof loadDashboard === 'function') {
+            var origLoad = loadDashboard;
+            loadDashboard = async function () { var r = await origLoad.apply(this, arguments); try { decorate(); } catch (e) { /* ignore */ } return r; };
+            window.loadDashboard = loadDashboard;
+        }
+        window.__fvChecklist = { checklist: checklist, decorate: decorate };
+    } catch (err) {
+        console.warn('Brand checklist add-on could not start', err);
+    }
+})();
+</script>
 
 
 </body>
