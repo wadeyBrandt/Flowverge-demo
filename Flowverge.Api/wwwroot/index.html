@@ -2056,7 +2056,7 @@
 
             <div style="border-top: 1px solid var(--border-subtle); padding-top: 12px;">
                 <div style="font-size: 11.5px; font-weight: 700; color: var(--ink-secondary); margin-bottom: 8px;">
-                    QUICK-FILL DEMO ACCOUNTS (PASSWORD: Flowverge123!)
+                    QUICK-FILL DEMO ACCOUNTS
                 </div>
                 <div id="demoAccountPills" style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;"></div>
                 <button type="button" class="btn-ghost" style="width: 100%;" onclick="logoutToSandbox()">Exit to Demo Sandbox (Unlocked)</button>
@@ -6738,6 +6738,119 @@
         window.__fvInstall = { refresh: refresh, install: install };
     } catch (err) {
         console.warn('Install add-on could not start', err);
+    }
+})();
+</script>
+
+<!-- ============================================================
+     FLOWVERGE · CHANGE MY PASSWORD
+     Adds "Change password" to the profile menu. Optional for everyone;
+     nobody is forced to change their password.
+     ============================================================ -->
+<style>
+    #fvPwModal .fvpw-hint { font-size: 12px; color: var(--ink-secondary, #566B7C); margin: -4px 0 12px; }
+    #fvPwModal .fvpw-msg { font-size: 12.5px; margin-bottom: 10px; }
+    #fvPwModal .fvpw-msg.bad { color: #DC2626; }
+    #fvPwModal .fvpw-msg.ok { color: #15803D; font-weight: 700; }
+    #fvPwModal .fvpw-msg:empty { display: none; }
+    #fvPwModal .fvpw-show { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-secondary, #566B7C); margin: -2px 0 12px; cursor: pointer; }
+</style>
+<div id="fvPwModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="fvPwTitle">
+    <div class="modal-card" style="max-width: 420px;">
+        <div class="eyebrow">Your account</div>
+        <h2 id="fvPwTitle" style="margin: 0 0 14px;">Change password</h2>
+        <div class="field">
+            <label for="fvPwCurrent">Current password</label>
+            <input type="password" id="fvPwCurrent" autocomplete="current-password">
+        </div>
+        <div class="field">
+            <label for="fvPwNew">New password</label>
+            <input type="password" id="fvPwNew" autocomplete="new-password">
+        </div>
+        <div class="fvpw-hint">At least 10 characters. A short phrase is easiest to remember.</div>
+        <div class="field">
+            <label for="fvPwConfirm">Confirm new password</label>
+            <input type="password" id="fvPwConfirm" autocomplete="new-password">
+        </div>
+        <label class="fvpw-show"><input type="checkbox" id="fvPwShow"> Show passwords</label>
+        <div class="fvpw-msg" id="fvPwMsg" role="alert"></div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+            <button type="button" class="btn-ghost" id="fvPwCancel">Cancel</button>
+            <button type="button" class="btn-primary" id="fvPwSave">Change password</button>
+        </div>
+    </div>
+</div>
+<script>
+(function () {
+    'use strict';
+    try {
+        function $(id) { return document.getElementById(id); }
+        var modal = $('fvPwModal'), busy = false;
+        function msg(text, ok) { var m = $('fvPwMsg'); m.textContent = text || ''; m.className = 'fvpw-msg ' + (ok ? 'ok' : 'bad'); }
+        function open() {
+            try { if (typeof closeProfileMenu === 'function') closeProfileMenu(); } catch (e) { /* ignore */ }
+            ['fvPwCurrent', 'fvPwNew', 'fvPwConfirm'].forEach(function (id) { $(id).value = ''; $(id).type = 'password'; });
+            $('fvPwShow').checked = false; msg(''); $('fvPwSave').disabled = false;
+            modal.style.display = 'grid'; $('fvPwCurrent').focus();
+        }
+        function close() { modal.style.display = 'none'; }
+        async function save() {
+            if (busy) return;
+            var cur = $('fvPwCurrent').value, next = $('fvPwNew').value, conf = $('fvPwConfirm').value;
+            if (!cur || !next) { msg('Enter your current password and a new one.'); return; }
+            if (next.length < 10) { msg('Use at least 10 characters for your new password.'); return; }
+            if (next !== conf) { msg('The new passwords do not match.'); return; }
+            if (next === cur) { msg('Your new password must be different from the current one.'); return; }
+            busy = true; $('fvPwSave').disabled = true; msg('');
+            try {
+                var res = await fetch('/api/v1/auth/change-password', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ currentPassword: cur, newPassword: next })
+                });
+                var data = null; try { data = await res.json(); } catch (e) { data = null; }
+                if (res.status === 401) return;   // the page's session handler signs the person out
+                if (!res.ok) { msg((data && data.message) || 'Your password could not be changed.'); $('fvPwSave').disabled = false; return; }
+                msg((data && data.message) || 'Your password has been changed.', true);
+                ['fvPwCurrent', 'fvPwNew', 'fvPwConfirm'].forEach(function (id) { $(id).value = ''; });
+                setTimeout(close, 1600);
+            } catch (e) {
+                msg('Could not reach the server. Please try again.'); $('fvPwSave').disabled = false;
+            } finally { busy = false; }
+        }
+        $('fvPwSave').addEventListener('click', save);
+        $('fvPwCancel').addEventListener('click', close);
+        $('fvPwConfirm').addEventListener('keydown', function (e) { if (e.key === 'Enter') save(); });
+        $('fvPwShow').addEventListener('change', function () {
+            var t = this.checked ? 'text' : 'password';
+            ['fvPwCurrent', 'fvPwNew', 'fvPwConfirm'].forEach(function (id) { $(id).type = t; });
+        });
+        modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && modal.style.display === 'grid') close(); });
+
+        // Menu item, placed just above "Switch account"
+        var menu = $('profileDropdown');
+        if (menu && !$('fvPwItem')) {
+            var b = document.createElement('button');
+            b.type = 'button'; b.id = 'fvPwItem'; b.className = 'profile-item'; b.setAttribute('role', 'menuitem');
+            b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>Change password';
+            b.addEventListener('click', open);
+            var items = menu.querySelectorAll('.profile-item');
+            var before = null;
+            for (var i = 0; i < items.length; i++) { if (/switch account/i.test(items[i].textContent)) { before = items[i]; break; } }
+            if (before) menu.insertBefore(b, before); else menu.appendChild(b);
+        }
+
+        // Hide the demo quick-fill section when the server returns no demo accounts (DEMO_ACCOUNTS=off)
+        var pills = $('demoAccountPills');
+        if (pills && window.MutationObserver) {
+            var head = pills.previousElementSibling;
+            var sync = function () { if (head) head.style.display = pills.children.length ? '' : 'none'; pills.style.display = pills.children.length ? 'flex' : 'none'; };
+            new MutationObserver(sync).observe(pills, { childList: true });
+            sync();
+        }
+        window.__fvPassword = { open: open };
+    } catch (err) {
+        console.warn('Change password add-on could not start', err);
     }
 })();
 </script>

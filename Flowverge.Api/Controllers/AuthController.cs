@@ -1,7 +1,5 @@
 using System;
 using System.Linq;
-using System.Security.Cryptography;
-using System.Text;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -28,6 +26,14 @@ namespace Flowverge.Api.Controllers
         {
             var flag = Environment.GetEnvironmentVariable("DEMO_ACCOUNTS");
             return !string.Equals(flag, "off", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private string? ClientAddress()
+        {
+            // Render sits behind a proxy: the first address in X-Forwarded-For is the visitor
+            var forwarded = Request.Headers["X-Forwarded-For"].ToString();
+            if (!string.IsNullOrWhiteSpace(forwarded)) return forwarded.Split(',')[0].Trim();
+            return HttpContext.Connection.RemoteIpAddress?.ToString();
         }
 
         [HttpGet("demo-accounts")]
@@ -59,22 +65,49 @@ namespace Flowverge.Api.Controllers
         {
             if (string.IsNullOrWhiteSpace(dto.Email) || string.IsNullOrWhiteSpace(dto.Password))
                 return BadRequest(new { message = "Email and password are required." });
+            if (dto.Email.Length > 200 || dto.Password.Length > 200)
+                return BadRequest(new { message = "Email or password is too long." });
 
             var cleanEmail = dto.Email.Trim().ToLower();
-            var user = await _db.Users
-                .AsNoTracking()
-                .FirstOrDefaultAsync(u => u.Email.ToLower() == cleanEmail);
+            var ip = ClientAddress();
+
+            var wait = FvLoginGuard.Blocked(cleanEmail, ip);
+            if (wait.HasValue)
+                return StatusCode(429, new { message = FvLoginGuard.WaitMessage(wait.Value) });
+
+            var user = await _db.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == cleanEmail);
 
             if (user == null)
+            {
+                FvPasswords.DummyVerify(dto.Password);
+                FvLoginGuard.Failed(cleanEmail, ip);
                 return Unauthorized(new { message = "Invalid email or password." });
+            }
 
-            var computedHash = HashPassword(dto.Password);
-            var isSeedDemoPassword = dto.Password == "Flowverge123!" &&
-                (user.PasswordHash == "2c7b1e7b8d4a0f6c9a5e3b1d7f2c4a8e6b0d9f1a3c5e7b9d1f3a5c7e9b1d3f5a" ||
-                 user.PasswordHash == "9f7d5a8b4e3c2a1f6d8e0b7c5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e0d9c8b7a6f");
+            if (!FvPasswords.Verify(dto.Password, user.PasswordHash, out var needsUpgrade))
+            {
+                FvLoginGuard.Failed(cleanEmail, ip);
+                var after = FvLoginGuard.Blocked(cleanEmail, ip);
+                return after.HasValue
+                    ? StatusCode(429, new { message = FvLoginGuard.WaitMessage(after.Value) })
+                    : Unauthorized(new { message = "Invalid email or password." });
+            }
 
-            if (!isSeedDemoPassword && user.PasswordHash != computedHash)
-                return Unauthorized(new { message = "Invalid email or password." });
+            FvLoginGuard.Succeeded(cleanEmail);
+
+            // Same password, stronger storage. If saving fails, sign-in still succeeds and it is tried again next time.
+            if (needsUpgrade)
+            {
+                try
+                {
+                    user.PasswordHash = FvPasswords.Hash(dto.Password);
+                    await _db.SaveChangesAsync();
+                }
+                catch
+                {
+                    // ignore: the old hash still works
+                }
+            }
 
             // Signed token: it cannot be edited or invented by the browser.
             var token = FvAuth.IssueToken(user);
@@ -106,6 +139,54 @@ namespace Flowverge.Api.Controllers
             });
         }
 
+        // ------------------------------------------------------------------
+        // Change my password (optional; nobody is ever forced to)
+        // ------------------------------------------------------------------
+        public record ChangePasswordDto(string? CurrentPassword, string? NewPassword);
+
+        [HttpPost("change-password")]
+        [FvAuthorize]
+        public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDto dto)
+        {
+            var me = FvAuth.Current(HttpContext)!;
+            var current = dto.CurrentPassword ?? string.Empty;
+            var next = dto.NewPassword ?? string.Empty;
+            var ip = ClientAddress();
+            var key = (me.Email ?? string.Empty).Trim().ToLower();
+
+            var wait = FvLoginGuard.Blocked(key, ip);
+            if (wait.HasValue)
+                return StatusCode(429, new { message = FvLoginGuard.WaitMessage(wait.Value) });
+
+            if (current.Length == 0 || next.Length == 0)
+                return BadRequest(new { message = "Enter your current password and a new one." });
+            if (next.Length < 10)
+                return BadRequest(new { message = "Use at least 10 characters for your new password." });
+            if (next.Length > 200)
+                return BadRequest(new { message = "That password is too long." });
+            if (next == current)
+                return BadRequest(new { message = "Your new password must be different from the current one." });
+            if (FvPasswords.IsDemoPassword(next))
+                return BadRequest(new { message = "Please choose a password other than the shared demo password." });
+            if (next.Distinct().Count() < 4)
+                return BadRequest(new { message = "Choose a less predictable password." });
+
+            var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == me.Id);
+            if (user == null) return Unauthorized(new { message = "Please sign in again." });
+
+            if (!FvPasswords.Verify(current, user.PasswordHash, out _))
+            {
+                FvLoginGuard.Failed(key, ip);
+                return BadRequest(new { message = "Your current password is not correct." });
+            }
+
+            user.PasswordHash = FvPasswords.Hash(next);
+            await _db.SaveChangesAsync();
+            FvLoginGuard.Succeeded(key);
+
+            return Ok(new { message = "Your password has been changed." });
+        }
+
         [HttpPost("logout")]
         public IActionResult Logout()
         {
@@ -119,11 +200,10 @@ namespace Flowverge.Api.Controllers
             return Ok(new { message = "Signed out." });
         }
 
+        // Used by the Site Admin screens when creating users. Now returns the stronger format.
         public static string HashPassword(string password)
         {
-            using var sha = SHA256.Create();
-            var bytes = sha.ComputeHash(Encoding.UTF8.GetBytes($"fv_salt_2026:{password}"));
-            return Convert.ToHexString(bytes).ToLowerInvariant();
+            return FvPasswords.Hash(password);
         }
     }
 }
