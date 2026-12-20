@@ -148,6 +148,12 @@
 
 <!--<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2036%2036'%20fill='none'%3E%3Crect%20width='36'%20height='36'%20rx='9'%20fill='%2308212F'/%3E%3Cpath%20d='M7%2011.5C7%209.567%208.567%208%2010.5%208h15c1.933%200%203.5%201.567%203.5%203.5V20c0%204.97-4.03%209-9%209h-4c-4.97%200-9-4.03-9-9z'%20stroke='%2326B4D7'%20stroke-width='2.2'/%3E%3Cpath%20d='M12.2%2015.5l5%207%207.6-10'%20stroke='%2326B4D7'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E"> -->
 <meta name="theme-color" content="#08212F">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Flowverge">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
     /* Shown when the server is slow to answer (a free Render instance waking up after a quiet period) */
     #fvWake {
@@ -6607,6 +6613,134 @@
 
 
 
+
+<!-- ============================================================
+     FLOWVERGE · INSTALL AS AN APP (phones and desktop)
+     Registers the service worker, adds "Install app" to the profile menu,
+     and shows a one-time tip on phones. Needs manifest.json, sw.js,
+     offline.html and the icons folder in wwwroot.
+     ============================================================ -->
+<style>
+    #fvInstallTip[hidden], #fvIosSheet[hidden] { display: none !important; }
+    #fvInstallTip {
+        position: fixed; left: 12px; right: 12px; z-index: 380; bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+        display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; border-radius: 14px;
+        background: #0B2B3E; color: #FFFFFF; border: 1px solid rgba(38, 180, 215, 0.35);
+        box-shadow: 0 16px 40px rgba(4, 20, 30, 0.45); font-family: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+        max-width: 520px; margin: 0 auto;
+    }
+    html.fv-tabbar-on #fvInstallTip { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+    #fvInstallTip img { width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; }
+    #fvInstallTip .t { flex: 1; min-width: 0; font-size: 13px; line-height: 1.35; color: #CFE3EE; }
+    #fvInstallTip .t strong { display: block; color: #FFFFFF; font-size: 14px; }
+    .fvi-btn { font: 700 13px 'DM Sans', 'Segoe UI', system-ui, sans-serif; border-radius: 10px; padding: 9px 14px; cursor: pointer; border: 0; background: #26B4D7; color: #04202D; white-space: nowrap; }
+    .fvi-x { background: transparent; color: #A9C4D3; border: 0; font-size: 20px; line-height: 1; padding: 4px 6px; cursor: pointer; }
+    .fvi-btn:focus-visible, .fvi-x:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
+    #fvIosSheet { position: fixed; inset: 0; z-index: 420; background: rgba(4, 20, 30, 0.55); display: flex; align-items: flex-end; justify-content: center; }
+    #fvIosSheet .card {
+        width: 100%; max-width: 460px; background: #FFFFFF; color: #0B2230; border-radius: 20px 20px 0 0;
+        padding: 20px 20px calc(22px + env(safe-area-inset-bottom, 0px)); font-family: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+    }
+    #fvIosSheet h3 { margin: 0 0 12px; font-size: 18px; font-family: 'Montserrat', 'DM Sans', sans-serif; }
+    #fvIosSheet ol { margin: 0 0 18px; padding-left: 20px; font-size: 14.5px; line-height: 1.7; }
+    #fvIosSheet .share { display: inline-block; vertical-align: -3px; width: 18px; height: 18px; color: #0F8FB3; }
+    @media (display-mode: standalone) { #fvInstallTip, .fv-install-item { display: none !important; } }
+</style>
+
+<div id="fvInstallTip" role="dialog" aria-label="Install Flowverge" hidden>
+    <img src="/icons/icon-192.png" alt="">
+    <div class="t"><strong>Add Flowverge to your phone</strong>Open it from your home screen like an app.</div>
+    <button type="button" class="fvi-btn" id="fviGo">Install</button>
+    <button type="button" class="fvi-x" id="fviNo" aria-label="Not now">&times;</button>
+</div>
+
+<div id="fvIosSheet" role="dialog" aria-modal="true" aria-labelledby="fvIosTitle" hidden>
+    <div class="card">
+        <h3 id="fvIosTitle">Add Flowverge to your Home Screen</h3>
+        <ol>
+            <li>Tap the <strong>Share</strong> button <svg class="share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg> in Safari's toolbar.</li>
+            <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+            <li>Tap <strong>Add</strong>. Flowverge now opens from your home screen.</li>
+        </ol>
+        <button type="button" class="fvi-btn" id="fvIosOk" style="width:100%;padding:12px;">Got it</button>
+    </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+    try {
+        var KEY = 'fv_install_tip_dismissed';
+        var deferred = null;
+        function $(id) { return document.getElementById(id); }
+        function standalone() {
+            return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+        }
+        function isIos() {
+            var ua = navigator.userAgent || '';
+            return /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+        }
+        function isPhone() { return window.matchMedia && window.matchMedia('(max-width: 768px)').matches; }
+        function signedIn() { return typeof loggedInUser !== 'undefined' && !!loggedInUser; }
+        function dismissed() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
+        function canInstall() { return !standalone() && (!!deferred || isIos()); }
+
+        // 1. Service worker (needed for the install option and the offline page)
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('/sw.js').catch(function (e) { console.info('Service worker not registered', e && e.message); });
+            });
+        }
+
+        // 2. Android / desktop Chrome and Edge: keep the install prompt for our own button
+        window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; refresh(); });
+        window.addEventListener('appinstalled', function () { deferred = null; hideTip(); refresh(); });
+
+        function install() {
+            hideTip();
+            if (deferred) {
+                deferred.prompt();
+                deferred.userChoice.then(function () { deferred = null; refresh(); }).catch(function () { /* ignore */ });
+            } else if (isIos()) {
+                $('fvIosSheet').hidden = false; $('fvIosOk').focus();
+            }
+        }
+
+        // 3. "Install app" in the profile menu
+        function addMenuItem() {
+            var menu = $('profileDropdown');
+            if (!menu || $('fvInstallItem')) return;
+            var b = document.createElement('button');
+            b.type = 'button'; b.id = 'fvInstallItem'; b.className = 'profile-item fv-install-item'; b.setAttribute('role', 'menuitem'); b.hidden = true;
+            b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/></svg>Install app';
+            b.addEventListener('click', function () { try { if (typeof closeProfileMenu === 'function') closeProfileMenu(); } catch (e) { /* ignore */ } install(); });
+            var after = $('viewAsBlock');
+            if (after && after.parentNode === menu) menu.insertBefore(b, after.nextSibling); else menu.appendChild(b);
+        }
+
+        // 4. One-time tip on phones, after sign-in
+        function hideTip() { var t = $('fvInstallTip'); if (t) t.hidden = true; }
+        function refresh() {
+            addMenuItem();
+            var item = $('fvInstallItem');
+            if (item) item.hidden = !canInstall();
+            var tip = $('fvInstallTip');
+            if (tip) tip.hidden = !(canInstall() && isPhone() && signedIn() && !dismissed());
+        }
+        $('fviGo').addEventListener('click', install);
+        $('fviNo').addEventListener('click', function () { try { localStorage.setItem(KEY, '1'); } catch (e) { /* ignore */ } hideTip(); });
+        $('fvIosOk').addEventListener('click', function () { $('fvIosSheet').hidden = true; try { localStorage.setItem(KEY, '1'); } catch (e) { /* ignore */ } });
+        $('fvIosSheet').addEventListener('click', function (e) { if (e.target === $('fvIosSheet')) $('fvIosSheet').hidden = true; });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') $('fvIosSheet').hidden = true; });
+
+        refresh();
+        setInterval(refresh, 2000);   // picks up sign-in / sign-out
+        window.__fvInstall = { refresh: refresh, install: install };
+    } catch (err) {
+        console.warn('Install add-on could not start', err);
+    }
+})();
+</script>
 
 </body>
 </html>

@@ -1,0 +1,19 @@
+{
+  "name": "Flowverge",
+  "short_name": "Flowverge",
+  "description": "Where brand and marketing is governed: requests, approvals, proofing, suppliers and campaigns in one place.",
+  "id": "/",
+  "start_url": "/?source=app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#08212F",
+  "theme_color": "#08212F",
+  "lang": "en-ZA",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
