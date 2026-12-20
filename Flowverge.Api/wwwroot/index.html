@@ -7291,5 +7291,327 @@
 })();
 </script>
 
+<!-- ===== Notifications bell + mobile header that hides on scroll ===== -->
+<style>
+    #fvBell { position: absolute; z-index: 5; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; cursor: pointer;
+        background: rgba(255,255,255,.06); border: 1px solid rgba(136,184,208,.25); color: #E6F4FA; padding: 0; }
+    #fvBell:hover { background: rgba(255,255,255,.12); }
+    #fvBell:focus-visible { outline: 2px solid #26B4D7; outline-offset: 2px; }
+    #fvBell svg { width: 19px; height: 19px; }
+    #fvBell .cnt { position: absolute; top: -6px; right: -6px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px; background: #F25438; color: #fff;
+        font-size: 11px; font-weight: 800; display: none; align-items: center; justify-content: center; border: 2px solid #08212F; line-height: 1; }
+    #fvBell.has .cnt { display: inline-flex; }
+    @media (min-width: 769px) { #fvBell { top: 20px; right: 14px; } }
+    @media (max-width: 768px) { #fvBell { top: 12px; right: 16px; } }
+
+    #fvNp { position: fixed; z-index: 450; display: none; flex-direction: column; background: #fff; border: 1px solid #E1E8EF; border-radius: 16px;
+        box-shadow: 0 24px 60px rgba(11,34,48,.28); overflow: hidden; color: #0B2230; }
+    #fvNp.open { display: flex; }
+    @media (min-width: 769px) { #fvNp { left: 262px; top: 16px; width: 400px; max-height: min(640px, calc(100vh - 32px)); } }
+    @media (max-width: 768px) { #fvNp { left: 8px; right: 8px; top: 8px; max-height: calc(100vh - 100px); } }
+    #fvNpBack { position: fixed; inset: 0; z-index: 440; display: none; background: rgba(11,34,48,.25); }
+    #fvNpBack.open { display: block; }
+    .fvn-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px 10px; border-bottom: 1px solid #EDF2F6; }
+    .fvn-head h3 { margin: 0; font-size: 16px; font-weight: 800; }
+    .fvn-head .acts { display: flex; gap: 4px; align-items: center; }
+    .fvn-link { font-family: inherit; font-size: 12.5px; font-weight: 700; color: #0F8FB3; background: none; border: none; cursor: pointer; padding: 6px 8px; border-radius: 8px; }
+    .fvn-link:hover { background: #F3FAFD; }
+    .fvn-x { font-size: 20px; line-height: 1; color: #566B7C; padding: 4px 9px; }
+    .fvn-tabs { display: flex; gap: 4px; padding: 8px 12px; border-bottom: 1px solid #EDF2F6; }
+    .fvn-tabs button { font-family: inherit; font-size: 12.5px; font-weight: 700; border: none; background: none; color: #566B7C; padding: 6px 12px; border-radius: 9px; cursor: pointer; }
+    .fvn-tabs button.on { background: #E6EEF5; color: #0B2230; }
+    .fvn-list { overflow-y: auto; flex: 1; }
+    .fvn-group { padding: 10px 16px 4px; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #7A8FA0; }
+    .fvn-item { display: grid; grid-template-columns: 10px 1fr auto; gap: 10px; align-items: start; width: 100%; text-align: left; font-family: inherit;
+        padding: 10px 16px; border: none; background: none; cursor: pointer; color: inherit; border-bottom: 1px solid #F3F6F9; }
+    .fvn-item:hover { background: #F6F9FC; }
+    .fvn-item:focus-visible { outline: 2px solid #26B4D7; outline-offset: -2px; }
+    .fvn-item .dot { width: 10px; height: 10px; border-radius: 3px; margin-top: 4px; background: var(--c); }
+    .fvn-item .t { font-size: 13.5px; font-weight: 700; line-height: 1.3; }
+    .fvn-item .s { font-size: 12.5px; color: #566B7C; margin-top: 2px; line-height: 1.35; }
+    .fvn-item .w { font-size: 11.5px; color: #7A8FA0; white-space: nowrap; margin-top: 2px; }
+    .fvn-item.unread { background: #F3FAFD; }
+    .fvn-item.unread .t::after { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #26B4D7; margin-left: 7px; vertical-align: 2px; }
+    .fvn-empty { padding: 34px 20px; text-align: center; color: #566B7C; font-size: 14px; }
+    .fvn-empty strong { display: block; color: #0B2230; font-size: 15px; margin-bottom: 4px; }
+    .fvn-foot { padding: 10px 16px; border-top: 1px solid #EDF2F6; font-size: 12px; color: #7A8FA0; }
+
+    /* Phones: the header slides away while scrolling down and returns on scroll up */
+    @media (max-width: 768px) {
+        #appShell > .topbar { transition: transform .22s ease, box-shadow .22s ease; will-change: transform; }
+        html.fv-hdr-up #appShell > .topbar { transform: translateY(-100%); box-shadow: none; }
+        html.fv-hdr-shadow #appShell > .topbar { box-shadow: 0 6px 18px rgba(7,30,43,.25); }
+        /* leave room for the bell next to the logo */
+        .topbar .brand-lockup { padding-right: 50px; }
+    }
+    @media (max-width: 768px) and (prefers-reduced-motion: reduce) { #appShell > .topbar { transition: none; } }
+    @media print { #fvBell, #fvNp, #fvNpBack { display: none !important; } }
+</style>
+<script>
+(function () {
+    'use strict';
+    try {
+        var DAY = 86400000;
+        var C = { red: '#F25438', amber: '#F59E0B', blue: '#26B4D7', green: '#16A34A', navy: '#0B2230' };
+        var S = { list: [], tab: 'all', campaigns: [], links: {}, campFor: null, open: false };
+        function el(id) { return document.getElementById(id); }
+        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+        function role() { return (typeof currentRole !== 'undefined') ? currentRole : ''; }
+        function me() { return (typeof loggedInUser !== 'undefined' && loggedInUser) ? loggedInUser : null; }
+        function cfg() { try { return (typeof ROLE_CONFIG !== 'undefined' && ROLE_CONFIG[role()]) || {}; } catch (e) { return {}; } }
+        function dash() { return (typeof dashboardState !== 'undefined' && dashboardState) ? dashboardState : null; }
+        function wsId() { return (typeof currentWorkspaceId !== 'undefined') ? currentWorkspaceId : 1; }
+        function dayOf(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+        function today() { return dayOf(new Date()); }
+        function itemDay(v) {
+            if (!v) return null;
+            var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v));
+            if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+            var d = new Date(v); return isNaN(d) ? null : dayOf(d);
+        }
+        function parseTs(v) { if (!v) return NaN; var s = String(v); if (/T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(s)) s += 'Z'; return new Date(s).getTime(); }
+        function fmt(d) { return d.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' }); }
+        function ago(ms) {
+            var m = Math.round((Date.now() - ms) / 60000);
+            if (m < 1) return 'just now'; if (m < 60) return m + ' min ago';
+            var h = Math.round(m / 60); if (h < 24) return h + ' h ago';
+            var d = Math.round(h / 24); return d === 1 ? 'yesterday' : d + ' days ago';
+        }
+        function plural(n, a, b) { return n + ' ' + (n === 1 ? a : b); }
+        function storeKey() { var u = me(); return 'fv_notif_read_' + ((u && (u.email || u.id)) || 'anon') + '_' + wsId(); }
+        function readSet() { try { return JSON.parse(localStorage.getItem(storeKey()) || '{}') || {}; } catch (e) { return {}; } }
+        function saveRead(set) {
+            // keep the list small: drop entries older than 30 days
+            var cut = Date.now() - 30 * DAY;
+            Object.keys(set).forEach(function (k) { if (set[k] < cut) delete set[k]; });
+            try { localStorage.setItem(storeKey(), JSON.stringify(set)); } catch (e) { /* ignore */ }
+        }
+
+        // ---------- build the list from live data ----------
+        function myItems() {
+            var items = ((dash() && dash().items) || []).slice();
+            if (role() === 'Supplier') {
+                var name = (typeof supplierLabel === 'function') ? supplierLabel() : '';
+                items = items.filter(function (i) { return i.supplierName && i.supplierName === name; });
+            }
+            return items;
+        }
+        function build() {
+            var out = [], t = today(), u = me(), myName = u && u.name ? String(u.name).trim().toLowerCase() : '';
+            var items = myItems(), canApprove = !!cfg().approve, isSupplier = role() === 'Supplier';
+            var byId = {}; items.forEach(function (i) { byId[i.id] = i; });
+            items.forEach(function (i) {
+                if (i.stage === 'Completed') return;
+                var d = itemDay(i.dueDate), ref = (i.referenceCode ? i.referenceCode + ' · ' : '');
+                var mine = myName && String(i.ownerName || '').trim().toLowerCase() === myName;
+                if (d && d < t) {
+                    var late = Math.round((t - d) / DAY);
+                    out.push({ id: 'late-' + i.id + '-' + key(d), kind: 'late', c: C.red, pri: 1, when: d.getTime(), item: i.id,
+                        t: ref + i.title, s: (mine ? 'Your request · ' + plural(late, 'day', 'days') + ' overdue' : 'Overdue by ' + plural(late, 'day', 'days') + ' · ' + (i.ownerName || '')) });
+                } else if (d && d - t <= 2 * DAY) {
+                    var n = Math.round((d - t) / DAY);
+                    out.push({ id: 'soon-' + i.id + '-' + key(d), kind: 'soon', c: C.amber, pri: 3, when: d.getTime(), item: i.id,
+                        t: ref + i.title, s: 'Due ' + (n === 0 ? 'today' : n === 1 ? 'tomorrow' : 'in 2 days') + ' · ' + (i.ownerName || '') });
+                }
+                if (i.healthStatus === 'AtRisk' && !(d && d < t)) {
+                    out.push({ id: 'risk-' + i.id, kind: 'risk', c: C.red, pri: 2, when: Date.now(), item: i.id, t: ref + i.title, s: 'Flagged at risk · ' + (i.supplierName || 'Internal') });
+                }
+                if (!isSupplier && canApprove && i.stage === 'Approval' && !mine) {
+                    out.push({ id: 'sign-' + i.id, kind: 'sign', c: C.amber, pri: 2, when: parseTs(i.createdAt) || Date.now(), item: i.id, view: 'approvals',
+                        t: ref + i.title, s: 'Waiting for your sign-off · requested by ' + (i.ownerName || 'the team') });
+                }
+            });
+            // Activity on my own requests by someone else (last 3 days)
+            if (!isSupplier && myName) {
+                ((dash() && dash().logs) || []).forEach(function (l, idx) {
+                    var ts = parseTs(l.timestamp); if (isNaN(ts) || Date.now() - ts > 3 * DAY) return;
+                    if (String(l.actorName || '').trim().toLowerCase() === myName) return;
+                    var it = null; for (var k in byId) { if (byId[k].referenceCode === l.referenceCode) { it = byId[k]; break; } }
+                    if (!it || String(it.ownerName || '').trim().toLowerCase() !== myName) return;
+                    var map = { Approved: ['Approved', C.green], ChangesRequested: ['Changes requested', C.red], SupplierUpdate: ['Supplier update', C.blue], ProofUpdate: ['Proofing update', C.blue], StageMoved: ['Moved stage', C.blue] };
+                    var m = map[l.actionType]; if (!m) return;
+                    out.push({ id: 'log-' + (l.id != null ? l.id : (l.referenceCode + '-' + ts + '-' + idx)), kind: 'log', c: m[1], pri: 4, when: ts, item: it.id, ago: true,
+                        t: m[0] + ' · ' + (l.referenceCode || '') + ' ' + (it.title || ''), s: 'by ' + (l.actorName || 'someone') + (l.description ? ' — ' + plainText(l.description) : '') });
+                });
+            }
+            // Campaign launches in the next 7 days with unfinished work
+            if (!isSupplier) {
+                S.campaigns.forEach(function (c) {
+                    var l = itemDay(c.launchDate); if (!l || l < t || l - t > 7 * DAY) return;
+                    var its = items.filter(function (i) { return S.links[i.id] === c.id; });
+                    var open = its.filter(function (i) { return i.stage !== 'Completed'; }).length;
+                    var after = its.filter(function (i) { var d = itemDay(i.dueDate); return i.stage !== 'Completed' && d && d > l; }).length;
+                    if (!open) return;
+                    var n = Math.round((l - t) / DAY);
+                    out.push({ id: 'launch-' + c.id + '-' + key(l) + '-' + open + '-' + after, kind: 'launch', c: after ? C.red : C.navy, pri: after ? 1 : 3, when: l.getTime(), camp: c.id,
+                        t: c.name + ' launches ' + (n === 0 ? 'today' : n === 1 ? 'tomorrow' : 'in ' + n + ' days'),
+                        s: plural(open, 'item', 'items') + ' still open' + (after ? ' · ' + after + ' due after launch' : '') });
+                });
+            }
+            var read = readSet();
+            out.forEach(function (n) { n.unread = !read[n.id]; });
+            out.sort(function (a, b) { return (b.unread - a.unread) || (a.pri - b.pri) || (b.when - a.when); });
+            S.list = out;
+            paintBell();
+            if (S.open) paint();
+        }
+        function key(d) { return d.getFullYear() + '' + (d.getMonth() + 1) + '' + d.getDate(); }
+        function plainText(s) { var t = (typeof plainStages === 'function') ? plainStages(s) : s; t = String(t || ''); return t.length > 90 ? t.slice(0, 88) + '…' : t; }
+
+        async function loadCampaigns() {
+            var ok = ['SiteAdmin', 'Executive', 'BrandLead', 'MarketingOps'].indexOf(role()) >= 0;
+            var tag = role() + '|' + wsId();
+            if (!ok) { S.campaigns = []; S.links = {}; S.campFor = tag; return; }
+            try {
+                var res = await fetch('/api/v1/campaigns?workspaceId=' + encodeURIComponent(wsId()), { cache: 'no-store' });
+                if (!res.ok) throw 0;
+                var d = await res.json();
+                S.campaigns = (d && d.campaigns) || [];
+                S.links = {}; ((d && d.links) || []).forEach(function (x) { S.links[x.workItemId] = x.campaignId; });
+            } catch (e) { S.campaigns = []; S.links = {}; }
+            S.campFor = tag;
+        }
+
+        // ---------- UI ----------
+        var BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>';
+        function ensureUi() {
+            var bar = document.querySelector('#appShell > .topbar'); if (!bar) return false;
+            if (!el('fvBell')) {
+                var b = document.createElement('button');
+                b.type = 'button'; b.id = 'fvBell'; b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-expanded', 'false');
+                b.setAttribute('aria-label', 'Notifications');
+                b.innerHTML = BELL + '<span class="cnt" aria-hidden="true"></span>';
+                b.addEventListener('click', function (e) { e.stopPropagation(); S.open ? close() : open(); });
+                bar.insertBefore(b, bar.firstChild); // keep the header's last child unchanged (the layout CSS relies on it)
+            }
+            if (!el('fvNp')) {
+                var back = document.createElement('div'); back.id = 'fvNpBack'; back.addEventListener('click', close); document.body.appendChild(back);
+                var p = document.createElement('div'); p.id = 'fvNp'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Notifications');
+                p.innerHTML = '<div class="fvn-head"><h3>Notifications</h3><div class="acts"><button type="button" class="fvn-link" id="fvnAll">Mark all as read</button><button type="button" class="fvn-link fvn-x" id="fvnClose" aria-label="Close">×</button></div></div>' +
+                    '<div class="fvn-tabs" role="group" aria-label="Show"><button type="button" data-t="all" class="on">All</button><button type="button" data-t="unread">Unread</button></div>' +
+                    '<div class="fvn-list" id="fvnList" aria-live="polite"></div>' +
+                    '<div class="fvn-foot">Built from live work: due dates, sign-offs, launches and updates on your requests.</div>';
+                document.body.appendChild(p);
+                el('fvnClose').addEventListener('click', close);
+                el('fvnAll').addEventListener('click', function () { var r = readSet(), now = Date.now(); S.list.forEach(function (n) { r[n.id] = now; n.unread = false; }); saveRead(r); paint(); paintBell(); });
+                p.querySelector('.fvn-tabs').addEventListener('click', function (e) {
+                    var b = e.target.closest('button[data-t]'); if (!b) return;
+                    S.tab = b.getAttribute('data-t');
+                    p.querySelectorAll('.fvn-tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
+                    paint();
+                });
+                el('fvnList').addEventListener('click', function (e) {
+                    var b = e.target.closest('.fvn-item'); if (!b) return;
+                    var n = S.list[Number(b.getAttribute('data-i'))]; if (!n) return;
+                    var r = readSet(); r[n.id] = Date.now(); saveRead(r); n.unread = false;
+                    close(); paintBell();
+                    go(n);
+                });
+                document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.open) close(); });
+            }
+            return true;
+        }
+        function go(n) {
+            if (typeof switchView !== 'function') return;
+            var views = cfg().views || [];
+            if (n.camp != null) { if (views.indexOf('campaigns') >= 0) switchView('campaigns'); else if (views.indexOf('calendar') >= 0) switchView('calendar'); return; }
+            if (n.view && views.indexOf(n.view) >= 0) { switchView(n.view); return; }
+            if (role() === 'Supplier') { switchView('suppliers'); return; }
+            if (views.indexOf('board') >= 0) switchView('board');
+        }
+        function paintBell() {
+            var b = el('fvBell'); if (!b) return;
+            var u = S.list.filter(function (n) { return n.unread; }).length;
+            b.classList.toggle('has', u > 0);
+            b.querySelector('.cnt').textContent = u > 99 ? '99+' : String(u);
+            b.setAttribute('aria-label', u ? 'Notifications, ' + u + ' unread' : 'Notifications');
+            b.style.display = me() ? '' : 'none';
+            try { if ('setAppBadge' in navigator) { if (u) navigator.setAppBadge(u); else navigator.clearAppBadge(); } } catch (e) { /* not supported */ }
+        }
+        function paint() {
+            var box = el('fvnList'); if (!box) return;
+            var list = S.list.map(function (n, i) { n._i = i; return n; }).filter(function (n) { return S.tab === 'all' || n.unread; });
+            if (!list.length) {
+                box.innerHTML = '<div class="fvn-empty"><strong>' + (S.tab === 'unread' ? 'You are all caught up' : 'Nothing needs you right now') + '</strong>Overdue work, sign-offs and upcoming launches will show here.</div>';
+                return;
+            }
+            var groups = [['Needs attention', function (n) { return n.pri <= 2; }], ['Coming up', function (n) { return n.pri === 3; }], ['Updates on your requests', function (n) { return n.pri >= 4; }]];
+            var h = '';
+            groups.forEach(function (g) {
+                var part = list.filter(g[1]); if (!part.length) return;
+                h += '<div class="fvn-group">' + g[0] + '</div>';
+                part.forEach(function (n) {
+                    var when = n.ago ? ago(n.when) : (n.kind === 'sign' || n.kind === 'risk' ? '' : fmt(new Date(n.when)));
+                    h += '<button type="button" class="fvn-item' + (n.unread ? ' unread' : '') + '" data-i="' + n._i + '"><span class="dot" style="--c:' + n.c + '"></span>' +
+                        '<span><div class="t">' + esc(n.t) + '</div><div class="s">' + esc(n.s) + '</div></span><span class="w">' + esc(when) + '</span></button>';
+                });
+            });
+            box.innerHTML = h;
+        }
+        function open() {
+            if (!ensureUi()) return;
+            S.open = true; el('fvNp').classList.add('open'); el('fvNpBack').classList.add('open'); el('fvBell').setAttribute('aria-expanded', 'true');
+            document.documentElement.classList.remove('fv-hdr-up');
+            paint();
+            var f = el('fvNp').querySelector('.fvn-item') || el('fvnClose'); if (f) f.focus();
+        }
+        function close() {
+            S.open = false;
+            if (el('fvNp')) el('fvNp').classList.remove('open');
+            if (el('fvNpBack')) el('fvNpBack').classList.remove('open');
+            if (el('fvBell')) { el('fvBell').setAttribute('aria-expanded', 'false'); }
+        }
+        async function refresh() {
+            if (!ensureUi()) return;
+            if (!me()) { close(); paintBell(); return; }
+            if (S.campFor !== role() + '|' + wsId()) await loadCampaigns();
+            build();
+        }
+
+        // ---------- hooks ----------
+        if (typeof loadDashboard === 'function') {
+            var origLoad = loadDashboard;
+            loadDashboard = async function () {
+                var r = await origLoad.apply(this, arguments);
+                try { S.campFor = null; await refresh(); } catch (e) { console.warn('Notifications skipped', e); }
+                return r;
+            };
+            window.loadDashboard = loadDashboard;
+        }
+        if (typeof applyRolePermissions === 'function') {
+            var origPerm = applyRolePermissions;
+            applyRolePermissions = function () {
+                var r = origPerm.apply(this, arguments);
+                try { refresh(); } catch (e) { /* ignore */ }
+                return r;
+            };
+            window.applyRolePermissions = applyRolePermissions;
+        }
+        // keep "due today / overdue" correct if the app stays open, and pick up changes made elsewhere
+        setInterval(function () { try { if (me() && document.visibilityState === 'visible') build(); } catch (e) { /* ignore */ } }, 5 * 60000);
+        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { try { if (me()) build(); } catch (e) { /* ignore */ } } });
+
+        // ---------- phones: header hides while scrolling down ----------
+        var lastY = window.scrollY || 0, ticking = false, mq = window.matchMedia('(max-width: 768px)');
+        function onScroll() {
+            ticking = false;
+            var y = window.scrollY || 0, root = document.documentElement;
+            if (!mq.matches || S.open || document.querySelector('#profileDropdown.open, .profile-menu.open')) { root.classList.remove('fv-hdr-up'); lastY = y; return; }
+            var bar = document.querySelector('#appShell > .topbar'), h = bar ? bar.offsetHeight : 120;
+            if (y > lastY + 6 && y > h) root.classList.add('fv-hdr-up');
+            else if (y < lastY - 6 || y <= h) root.classList.remove('fv-hdr-up');
+            root.classList.toggle('fv-hdr-shadow', y > 4);
+            if (Math.abs(y - lastY) > 6) lastY = y;
+        }
+        window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+        mq.addEventListener ? mq.addEventListener('change', onScroll) : mq.addListener(onScroll);
+
+        // first run (the dashboard may already be loaded)
+        var tries = 0;
+        (function boot() { try { if (dash() && me()) { refresh(); return; } } catch (e) { /* ignore */ } if (++tries < 40) setTimeout(boot, 500); })();
+    } catch (e) { console.warn('Notifications module skipped', e); }
+})();
+</script>
+
 </body>
 </html>
