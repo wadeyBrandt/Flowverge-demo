@@ -8449,6 +8449,573 @@
 })();
 </script>
 
+<!-- ============================================================
+     FLOWVERGE · APPROVAL RULES ENGINE
+     Paste this whole block just BEFORE the closing </body> tag, as the LAST block
+     (below the Brand Checklist block). Needs the new server files (ApprovalModels.cs, FvApproval.cs,
+     ApprovalController.cs, WorkflowController.cs, Program.cs) and three DbSet lines.
+     Adds: an optional Budget on the New Work Request form with a live "who will approve this?" line,
+     an Approval Rules page (Site Admin edits; others read), the approval route and budget on cards,
+     and the new Legal / Compliance approver role.
+     ============================================================ -->
+<style>
+    /* ---------- route chips (cards, form, rules page) ---------- */
+    .fvar-route, .fvar-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 11.5px; }
+    .fvar-route { margin: 8px 0 2px; }
+    .fvar-lbl { font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #7A8FA0; margin-right: 3px; }
+    .fvar-step { display: inline-block; font-size: 12px; line-height: 1.5; padding: 2px 9px; border-radius: 999px; border: 1px solid #D5DFE8; background: #F0F4F8; color: #3C5368; font-weight: 700; white-space: nowrap; }
+    .fvar-step.done { background: #DCFCE7; color: #166534; border-color: #86EFAC; }
+    .fvar-step.cur { background: #FEF3C7; color: #92400E; border-color: #FCD34D; }
+    .fvar-arrow { color: #9DB6C7; font-weight: 700; }
+    .fvar-rule { font-size: 11.5px; color: #566B7C; margin-left: 4px; }
+    .fvar-budget-chip { background: #E0F5FB !important; color: #0B6E8A !important; border-color: #8FD4E8 !important; }
+    .fvar-budget-row strong { color: var(--ink-primary, #0B2230); }
+
+    /* ---------- New Work Request form ---------- */
+    #fvarBudgetField .fvar-hint { font-size: 11.5px; color: #7A8FA0; margin-top: 4px; }
+    .fvar-preview { margin: 2px 0 14px; padding: 9px 12px; border-radius: 10px; background: #F6F9FC; border: 1px dashed #B9CBD9; min-height: 38px; }
+    .fvar-preview.hit { background: #F0FAFD; border: 1px solid #9ED6E6; }
+
+    /* ---------- Approval Rules page ---------- */
+    #view-rules { display: none; }
+    .fvar-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .fvar-head h2 { margin: 4px 0 2px; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+    .fvar-eyebrow { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #0F8FB3; }
+    .fvar-sub { margin: 0; font-size: 13.5px; color: #566B7C; }
+    .fvar-info { padding: 10px 14px; border-radius: 12px; background: #F0FAFD; border: 1px solid #BFE3EE; color: #0B4F63; font-size: 13px; margin-bottom: 16px; }
+    .fvar-note { padding: 10px 14px; border-radius: 12px; background: #FEF3C7; border: 1px solid #FCD34D; color: #92400E; font-size: 13px; margin-bottom: 16px; }
+    .fvar-btn { font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; padding: 8px 14px; border-radius: 10px; border: 1px solid #CFDCE6; background: #FFFFFF; color: #0B2230; }
+    .fvar-btn:hover:not(:disabled) { border-color: #26B4D7; background: #F3FAFD; }
+    .fvar-btn.primary { background: #26B4D7; border-color: #26B4D7; color: #04202D; }
+    .fvar-btn.primary:hover:not(:disabled) { background: #38C6E8; }
+    .fvar-btn.small { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+    .fvar-btn.bad { color: #B91C1C; border-color: #FCA5A5; }
+    .fvar-btn.bad:hover:not(:disabled) { background: #FEF2F2; border-color: #F87171; }
+    .fvar-btn:disabled { opacity: .4; cursor: not-allowed; }
+    .fvar-btn:focus-visible { outline: 2px solid #26B4D7; outline-offset: 2px; }
+    .fvar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .fvar-list { display: flex; flex-direction: column; gap: 12px; }
+    .fvar-card { background: #FFFFFF; border: 1px solid #E1E8EF; border-radius: 14px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(11,34,48,.05), 0 8px 24px rgba(11,34,48,.05); }
+    .fvar-card.off { opacity: .6; }
+    .fvar-card.default { background: #F6F9FC; border-style: dashed; box-shadow: none; }
+    .fvar-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-bottom: 10px; }
+    .fvar-num { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #0B2230; color: #fff; font-size: 12.5px; font-weight: 800; flex-shrink: 0; }
+    .fvar-title { flex: 1; min-width: 160px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .fvar-title h3 { margin: 0; font-size: 15.5px; font-weight: 800; }
+    .fvar-tag { font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #F0F4F8; color: #566B7C; border: 1px solid #D5DFE8; }
+    .fvar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+    .fvar-cond { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 8px; background: #F0F6FA; border: 1px solid #DCE7EF; color: #3C5368; }
+    .fvar-cond.all { background: #FEF3C7; border-color: #FCD34D; color: #92400E; }
+    .fvar-empty { padding: 24px; text-align: center; border: 1px dashed #B9CBD9; border-radius: 14px; background: #FBFDFE; color: #566B7C; font-size: 14px; }
+    .fvar-empty h3 { margin: 0 0 6px; color: #0B2230; font-size: 16px; }
+    #fvarToast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 9999; max-width: min(92vw, 520px); background: #0B2230; color: #fff; font: 600 13.5px/1.4 'DM Sans', 'Segoe UI', system-ui, sans-serif; padding: 11px 18px; border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.35); border-left: 4px solid #26B4D7; }
+    #fvarToast.bad { border-left-color: #F25438; }
+    #fvarToast[hidden] { display: none; }
+    html.fv-tabbar-on #fvarToast { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+
+    /* rule form */
+    #fvarModal .modal-card { max-width: 560px; width: calc(100% - 28px); max-height: 92vh; overflow-y: auto; }
+    #fvarModal .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    #fvarModal fieldset { border: 1px solid #E1E8EF; border-radius: 12px; padding: 10px 12px 12px; margin: 0 0 13px; }
+    #fvarModal legend { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #7A8FA0; padding: 0 6px; }
+    #fvarCats { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+    #fvarCats label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    #fvarModal .hint { font-size: 11.5px; color: #7A8FA0; margin-top: 4px; }
+    #fvarSum { padding: 9px 12px; border-radius: 10px; background: #F0FAFD; border: 1px solid #9ED6E6; margin-bottom: 12px; font-size: 12.5px; }
+    #fvarErr { color: #DC2626; font-size: 12.5px; margin-bottom: 8px; }
+    #fvarErr:empty { display: none; }
+    @media (max-width: 600px) { #fvarModal .two { grid-template-columns: 1fr; } }
+    @media print { #view-rules, #fvarToast { display: none !important; } }
+</style>
+
+<script>
+(function () {
+    'use strict';
+    try {
+        var API = '/api/v1/approvals';
+        var ROLE_NAME = { BrandLead: 'Brand Lead', Executive: 'CMO / Executive', Legal: 'Legal / Compliance' };
+        var ROLE_SHORT = { BrandLead: 'Brand Lead', Executive: 'CMO', Legal: 'Legal' };
+        var STEP_ROLES = ['BrandLead', 'Executive', 'Legal'];
+        var SUGGESTED = [
+            { name: 'Spend over R50 000 needs the CMO', minBudget: 50000, steps: ['BrandLead', 'Executive'] },
+            { name: 'Price and discount claims go to Legal', keywords: ['price', 'discount', '%'], steps: ['BrandLead', 'Legal'] },
+            { name: 'Packaging needs the CMO too', categories: ['Packaging'], steps: ['BrandLead', 'Executive'] }
+        ];
+        var ICON = '<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.4"/><circle cx="6" cy="18" r="2.4"/><circle cx="18" cy="9" r="2.4"/><path d="M6 8.4v7.2M18 11.4c0 3.6-6 2.6-11 5"/></svg>';
+        var S = { rules: [], loaded: false, rulesWs: null, canEdit: false, unavailable: false, busy: false, editId: null, pvTimer: null, pvSeq: 0, toastTimer: null, cache: null, cacheRef: null };
+
+        // ---------- helpers ----------
+        function el(id) { return document.getElementById(id); }
+        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+        function role() { return (typeof currentRole !== 'undefined') ? currentRole : ''; }
+        function realRole() { return (typeof loggedInUser !== 'undefined' && loggedInUser) ? loggedInUser.role : ''; }
+        function dash() { return (typeof dashboardState !== 'undefined' && dashboardState) ? dashboardState : null; }
+        function wsId() { return (typeof currentWorkspaceId !== 'undefined') ? currentWorkspaceId : 1; }
+        function items() { var d = dash(); return (d && d.items) || []; }
+        function itemById(id) { var a = items(); for (var i = 0; i < a.length; i++) { if (Number(a[i].id) === Number(id)) return a[i]; } return null; }
+        function isAdmin() { return role() === 'SiteAdmin'; }
+        function label(r) { return ROLE_NAME[r] || r; }
+        function short(r) { return ROLE_SHORT[r] || r; }
+        function plural(n, a, b) { return n + ' ' + (n === 1 ? a : b); }
+        function money(n) { return 'R' + Number(n).toLocaleString('en-ZA', { maximumFractionDigits: 2 }); }
+        function norm(s) { var t = String(s || '').trim(), cut = t.search(/[(\/·–—]/); if (cut > 0) t = t.substring(0, cut); return t.trim().toLowerCase(); }
+        function sameName(a, b) {
+            var x = norm(a), y = norm(b); if (!x || !y) return false; if (x === y) return true;
+            var xs = x.split(/\s+/), ys = y.split(/\s+/);
+            return (xs.length === 1 && xs[0] === ys[0]) || (ys.length === 1 && ys[0] === xs[0]);
+        }
+        function toast(msg, bad) {
+            var t = el('fvarToast');
+            if (!t) { t = document.createElement('div'); t.id = 'fvarToast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+            t.textContent = msg; t.className = bad ? 'bad' : ''; t.hidden = false;
+            clearTimeout(S.toastTimer); S.toastTimer = setTimeout(function () { t.hidden = true; }, 3400);
+        }
+        async function api(method, url, body) {
+            var opt = { method: method, headers: {} };
+            if (method === 'GET') opt.cache = 'no-store';
+            if (body !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+            var res = await fetch(API + url, opt), data = null;
+            try { data = await res.json(); } catch (e) { data = null; }
+            if (!res.ok) { var err = new Error((data && data.message) || ('Something went wrong (' + res.status + ').')); err.status = res.status; throw err; }
+            return data;
+        }
+        function routeChips(steps, current) {
+            return steps.map(function (r, i) {
+                var cls = 'fvar-step' + (current == null ? '' : (i < current ? ' done' : (i === current ? ' cur' : '')));
+                return '<span class="' + cls + '">' + (current != null && i < current ? '&#10003; ' : '') + esc(short(r)) + '</span>';
+            }).join('<span class="fvar-arrow" aria-hidden="true">&rarr;</span>');
+        }
+
+        // ---------- the approval routes that came with the dashboard ----------
+        function planMap() {
+            var d = dash(); if (!d || !Array.isArray(d.approvals)) return {};
+            if (S.cacheRef === d.approvals) return S.cache;
+            var m = {}; d.approvals.forEach(function (p) { m[p.workItemId] = p; });
+            S.cacheRef = d.approvals; S.cache = m; return m;
+        }
+        function planFor(id) { return planMap()[id] || null; }
+        function routed(p) { return !!p && Array.isArray(p.steps) && p.steps.length > 0 && p.currentStep < p.steps.length; }
+        // The brand checklist belongs to the Brand Lead step, or to step 1 when no Brand Lead is in the route
+        function brandStep(p) { var cur = p.steps[p.currentStep]; return cur === 'BrandLead' || (p.steps.indexOf('BrandLead') < 0 && p.currentStep === 0); }
+
+        // ---------- Legal / Compliance + the Approval Rules tab ----------
+        function injectConfig() {
+            try {
+                if (typeof ROLE_CONFIG === 'undefined') return;
+                if (!ROLE_CONFIG.Legal) {
+                    ROLE_CONFIG.Legal = {
+                        label: 'Legal / Compliance', accent: '#0D9488', landing: 'approvals',
+                        views: ['approvals', 'board', 'brand', 'activity'],
+                        create: false, approve: true, advance: false, brandEdit: false,
+                        blurb: 'You <strong>review the work your approval rules send to Legal</strong>. You cannot approve your own requests.'
+                    };
+                }
+                ['SiteAdmin', 'Executive', 'BrandLead', 'Legal'].forEach(function (k) {
+                    var c = ROLE_CONFIG[k]; if (c && c.views && c.views.indexOf('rules') < 0) c.views.push('rules');
+                });
+                if (typeof VIEW_AS_ORDER !== 'undefined' && VIEW_AS_ORDER.indexOf('Legal') < 0) {
+                    var i = VIEW_AS_ORDER.indexOf('MarketingOps');
+                    if (i < 0) VIEW_AS_ORDER.push('Legal'); else VIEW_AS_ORDER.splice(i, 0, 'Legal');
+                    if (typeof buildViewAsMenu === 'function' && typeof loggedInUser !== 'undefined' && loggedInUser) buildViewAsMenu(loggedInUser);
+                }
+            } catch (e) { /* ignore */ }
+        }
+        function fixAdminRoles() {
+            var s = el('admUserRole'); if (!s) return;
+            for (var i = 0; i < s.options.length; i++) { if (s.options[i].value === 'Legal') return; }
+            var o = document.createElement('option'); o.value = 'Legal'; o.textContent = 'Legal / Compliance (Approver)';
+            var sup = null; for (var j = 0; j < s.options.length; j++) { if (s.options[j].value === 'Supplier') sup = s.options[j]; }
+            if (sup) s.insertBefore(o, sup); else s.appendChild(o);
+        }
+        function rulesAllowed() { try { return ((ROLE_CONFIG[role()] || {}).views || []).indexOf('rules') >= 0; } catch (e) { return false; } }
+        function addTab() {
+            var nav = el('mainNavTabs'); if (!nav) return;
+            if (!el('tab-rules')) {
+                var tab = document.createElement('button');
+                tab.type = 'button'; tab.id = 'tab-rules'; tab.className = 'nav-tab'; tab.setAttribute('data-view', 'rules'); tab.style.display = 'none';
+                tab.setAttribute('onclick', "switchView('rules', this)");
+                tab.innerHTML = ICON + '<span class="tab-label">Approval Rules</span>';
+                var after = nav.querySelector('[data-view="brand"]');
+                if (after && after.nextSibling) nav.insertBefore(tab, after.nextSibling); else nav.appendChild(tab);
+            }
+            injectConfig(); fixAdminRoles();
+        }
+
+        // ---------- cards: approval route + budget ----------
+        function clearDeco() {
+            document.querySelectorAll('.fvar-route, .fvar-budget-row, .fvar-budget-chip').forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
+        }
+        function escRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+        function itemForText(text, sorted) {
+            for (var i = 0; i < sorted.length; i++) {
+                var code = sorted[i].referenceCode; if (!code) continue;
+                if (new RegExp('(^|[^A-Za-z0-9-])' + escRe(code) + '(?![A-Za-z0-9-])').test(text)) return sorted[i];
+            }
+            return null;
+        }
+        function routeHtml(p) {
+            return '<div class="fvar-route" title="Rule: ' + esc(p.ruleName) + '"><span class="fvar-lbl">Approval route</span>' + routeChips(p.steps, p.currentStep) + '</div>';
+        }
+        function decorate() {
+            clearDeco();
+            var d = dash(); if (!d || !d.items || !Array.isArray(d.approvals) || !d.approvals.length || role() === 'Supplier') return;
+            var sorted = d.items.slice().sort(function (a, b) { return String(b.referenceCode).length - String(a.referenceCode).length; });
+            function show(item, p) { return item.stage === 'Approval' && routed(p); }
+
+            document.querySelectorAll('#view-board .work-card').forEach(function (card) {
+                var it = itemForText(card.textContent || '', sorted), p = it && planFor(it.id); if (!it || !p) return;
+                var anchor = card.querySelector('.card-actions');
+                if (show(it, p)) { var wrap = document.createElement('div'); wrap.innerHTML = routeHtml(p); if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(wrap.firstChild, anchor); else card.appendChild(wrap.firstChild); }
+                var meta = card.querySelector('.meta-row');
+                if (p.budget != null && meta) { var row = document.createElement('div'); row.className = 'fvar-budget-row'; row.innerHTML = '<strong>Budget:</strong> ' + esc(money(p.budget)); meta.appendChild(row); }
+            });
+            document.querySelectorAll('#approvalsBody .appr-card').forEach(function (card) {
+                var it = itemForText(card.textContent || '', sorted), p = it && planFor(it.id); if (!it || !p) return;
+                var chips = card.querySelector('.appr-chips');
+                if (p.budget != null && chips) { var c = document.createElement('span'); c.className = 'chip fvar-budget-chip'; c.textContent = 'Budget: ' + money(p.budget); chips.appendChild(c); }
+                if (show(it, p)) { var anchor = card.querySelector('.q-actions'), wrap = document.createElement('div'); wrap.innerHTML = routeHtml(p); if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(wrap.firstChild, anchor); else card.appendChild(wrap.firstChild); }
+            });
+            document.querySelectorAll('#execBody .q-item').forEach(function (q) {
+                var panel = q.closest('.panel'), h = panel && panel.querySelector('h3');
+                if (!h || !/sign-off/i.test(h.textContent || '')) return;
+                var it = itemForText(q.textContent || '', sorted), p = it && planFor(it.id);
+                if (!it || !p || !show(it, p)) return;
+                var main = q.querySelector('.q-main'); if (!main) return;
+                var wrap = document.createElement('div'); wrap.innerHTML = routeHtml(p); main.appendChild(wrap.firstChild);
+            });
+        }
+
+        // The page decides what the Approve button looks like. A request on a route only shows it to the right person.
+        if (typeof approvalButtons === 'function') {
+            var origButtons = approvalButtons;
+            approvalButtons = function (item) {
+                var base = origButtons.apply(this, arguments);
+                try {
+                    if (!item || item.stage !== 'Approval') return base;
+                    var p = planFor(item.id), r = role();
+                    if (base.indexOf('q-note') >= 0) return base;     // the page already locked it (role, or self-approval)
+                    if (r === 'Legal' && !routed(p)) return '<span class="q-note">Only work routed to Legal needs your sign-off</span>';
+                    if (!routed(p)) return base;
+                    var need = p.steps[p.currentStep];
+                    if (r !== 'SiteAdmin' && r !== need) {
+                        return '<span class="q-note" title="Approval rule: ' + esc(p.ruleName) + '">Waiting for ' + esc(label(need)) + ' &middot; step ' + (p.currentStep + 1) + ' of ' + p.steps.length + '</span>';
+                    }
+                    var me = (typeof loggedInUser !== 'undefined') ? loggedInUser : null;
+                    if (me && realRole() !== 'SiteAdmin' && (p.decisions || []).some(function (x) { return sameName(x.decidedBy, me.name); })) {
+                        return '<span class="q-note lock">You approved an earlier step &middot; a different person must approve this one</span>';
+                    }
+                } catch (e) { /* show the page's own buttons */ }
+                return base;
+            };
+            window.approvalButtons = approvalButtons;
+        }
+
+        // The brand checklist (from the Brand Checklist block) only belongs to the Brand Lead step.
+        // For later steps it is hidden for the length of the call, so the CMO or Legal approve without it.
+        if (typeof reviewItem === 'function') {
+            var origReview = reviewItem;
+            reviewItem = async function (id, approved) {
+                var d = dash(), saved = null, swapped = false;
+                try {
+                    var p = planFor(id), it = itemById(id);
+                    if (approved && it && it.stage === 'Approval' && routed(p) && !brandStep(p) && d && Array.isArray(d.assets)) {
+                        saved = d.assets;
+                        d.assets = saved.filter(function (a) { return !/checklist/i.test(a.name || ''); });
+                        swapped = true;
+                    }
+                } catch (e) { /* ignore */ }
+                try { return await origReview.apply(this, arguments); }
+                finally { if (swapped && dash() === d) d.assets = saved; }
+            };
+            window.reviewItem = reviewItem;
+        }
+
+        // ---------- New Work Request form: Budget + live route ----------
+        function budgetVal() {
+            var f = el('inBudget'); if (!f) return null;
+            var raw = String(f.value || '').trim(); if (raw === '') return null;
+            var n = Number(raw); return (isFinite(n) && n >= 0) ? n : null;
+        }
+        function ensureBudgetField() {
+            if (el('fvarBudgetField')) return;
+            var sup = el('inSupplier'); if (!sup) return;
+            var fld = sup.closest ? sup.closest('.field') : null, grid = fld && fld.parentNode; if (!grid || !grid.parentNode) return;
+            var wrap = document.createElement('div');
+            wrap.innerHTML = '<div class="field" id="fvarBudgetField"><label for="inBudget">Budget (optional, rand)</label>' +
+                '<input id="inBudget" type="number" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 45000">' +
+                '<div class="fvar-hint">Used by approval rules, for example &ldquo;over R50 000 needs the CMO&rdquo;.</div></div>' +
+                '<div class="fvar-preview" id="fvarPreview" aria-live="polite" style="display:none;"></div>';
+            var parent = grid.parentNode, ref = grid.nextSibling;   // both new blocks go straight after the Owner / Supplier row
+            while (wrap.firstChild) parent.insertBefore(wrap.firstChild, ref);
+        }
+        function paintPreview(r) {
+            var box = el('fvarPreview'); if (!box) return;
+            if (!r) { box.style.display = 'none'; box.innerHTML = ''; return; }
+            box.style.display = 'flex';
+            if (r.matched) {
+                box.className = 'fvar-preview hit';
+                box.innerHTML = '<span class="fvar-lbl">Approval route</span>' + routeChips(r.steps, null) + '<span class="fvar-rule">Rule: ' + esc(r.ruleName) + '</span>';
+            } else {
+                box.className = 'fvar-preview';
+                box.innerHTML = '<span class="fvar-lbl">Approval route</span><span class="fvar-step">Brand Lead or CMO</span><span class="fvar-rule">No rule applies</span>';
+            }
+        }
+        function schedulePreview(delay) { clearTimeout(S.pvTimer); S.pvTimer = setTimeout(runPreview, delay == null ? 350 : delay); }
+        async function runPreview() {
+            var modal = el('intakeModal'); if (!modal || getComputedStyle(modal).display === 'none' || !el('fvarPreview')) return;
+            function v(id) { var n = el(id); return n ? n.value : ''; }
+            var seq = ++S.pvSeq;
+            try {
+                var r = await api('POST', '/preview', { workspaceId: wsId(), channel: v('inChannel'), budget: budgetVal(), supplierName: v('inSupplier'), title: v('inTitle'), brief: v('inBrief'), dueInDays: Number(v('inDueDays')) || 0 });
+                if (seq === S.pvSeq) paintPreview(r);
+            } catch (e) { if (seq === S.pvSeq) paintPreview(null); }
+        }
+        document.addEventListener('input', function (e) { if (e.target.closest && e.target.closest('#intakeModal')) schedulePreview(); });
+        document.addEventListener('change', function (e) { if (e.target.closest && e.target.closest('#intakeModal')) schedulePreview(120); });
+        if (typeof openIntakeModal === 'function') {
+            var origOpen = openIntakeModal;
+            openIntakeModal = function () {
+                var r = origOpen.apply(this, arguments);
+                try { ensureBudgetField(); var b = el('inBudget'); if (b) b.value = ''; paintPreview(null); schedulePreview(60); } catch (e) { /* ignore */ }
+                return r;
+            };
+            window.openIntakeModal = openIntakeModal;
+        }
+        // The page sends the new request; the budget goes along with it
+        var realFetch = window.fetch;
+        window.fetch = function (input, init) {
+            try {
+                var url = typeof input === 'string' ? input : ((input && input.url) || '');
+                var path = new URL(url, window.location.href).pathname;
+                var method = String((init && init.method) || 'GET').toUpperCase();
+                if (method === 'POST' && /^\/api\/v1\/workflow\/items\/?$/.test(path) && init && typeof init.body === 'string' && el('inBudget')) {
+                    var body = JSON.parse(init.body); body.budget = budgetVal();
+                    var next = {}; for (var k in init) { if (Object.prototype.hasOwnProperty.call(init, k)) next[k] = init[k]; }
+                    next.body = JSON.stringify(body); init = next;
+                }
+            } catch (e) { /* send the request unchanged */ }
+            return realFetch.call(this, input, init);
+        };
+
+        // ---------- the Approval Rules page ----------
+        function ensureView() {
+            var v = el('view-rules'); if (v) return v;
+            var board = el('view-board'); if (!board || !board.parentNode) return null;
+            v = document.createElement('section'); v.id = 'view-rules'; v.style.display = 'none';
+            board.parentNode.insertBefore(v, board);
+            v.addEventListener('click', onClick);
+            return v;
+        }
+        function visible() { var v = el('view-rules'); return !!v && v.style.display !== 'none'; }
+        async function loadRules() {
+            if (S.busy) return;
+            S.busy = true;
+            try {
+                var d = await api('GET', '/rules?workspaceId=' + encodeURIComponent(wsId()));
+                S.rules = d.rules || []; S.canEdit = !!d.canEdit; S.unavailable = false;
+            } catch (e) { S.rules = []; S.canEdit = false; S.unavailable = (e.status === 404 || e.status === 405); }
+            finally { S.loaded = true; S.rulesWs = wsId(); S.busy = false; }
+        }
+        function condChips(r) {
+            var out = [];
+            if (r.minBudget != null) out.push('Budget of ' + money(r.minBudget) + ' or more');
+            if (r.categories && r.categories.length) out.push('Category: ' + r.categories.join(', '));
+            if (r.supplierMode === 'External') out.push('External supplier'); else if (r.supplierMode === 'Internal') out.push('Internal work only');
+            if (r.keywords && r.keywords.length) out.push('Brief mentions: ' + r.keywords.join(', '));
+            if (r.maxDueDays != null) out.push('Due within ' + plural(r.maxDueDays, 'day', 'days'));
+            if (!out.length) return '<span class="fvar-cond all">Every new request</span>';
+            return out.map(function (t) { return '<span class="fvar-cond">' + esc(t) + '</span>'; }).join('');
+        }
+        function ruleCard(r, i, total, edit) {
+            var acts = edit
+                ? '<div class="fvar-actions"><button type="button" class="fvar-btn small" data-a="up" data-id="' + r.id + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="Move up">&uarr;</button>' +
+                  '<button type="button" class="fvar-btn small" data-a="down" data-id="' + r.id + '"' + (i === total - 1 ? ' disabled' : '') + ' aria-label="Move down">&darr;</button>' +
+                  '<button type="button" class="fvar-btn small" data-a="toggle" data-id="' + r.id + '">' + (r.isActive ? 'Turn off' : 'Turn on') + '</button>' +
+                  '<button type="button" class="fvar-btn small" data-a="edit" data-id="' + r.id + '">Edit</button>' +
+                  '<button type="button" class="fvar-btn small bad" data-a="del" data-id="' + r.id + '">Delete</button></div>'
+                : '';
+            return '<div class="fvar-card' + (r.isActive ? '' : ' off') + '"><div class="fvar-top"><span class="fvar-num" aria-label="Checked number ' + (i + 1) + '">' + (i + 1) + '</span>' +
+                '<div class="fvar-title"><h3>' + esc(r.name) + '</h3>' + (r.isActive ? '' : '<span class="fvar-tag">Off</span>') + '</div>' + acts + '</div>' +
+                '<div class="fvar-row"><span class="fvar-lbl">When</span>' + condChips(r) + '</div>' +
+                '<div class="fvar-row"><span class="fvar-lbl">Then</span>' + routeChips(r.steps, null) + '</div></div>';
+        }
+        function renderRules() {
+            var v = ensureView(); if (!v) return;
+            var edit = isAdmin() && S.canEdit, d = dash(), org = (d && d.workspace && d.workspace.companyName) || 'this organisation';
+            var html = '<div class="fvar-head"><div><div class="fvar-eyebrow">Governance &middot; Who approves what</div><h2>Approval Rules</h2>' +
+                '<p class="fvar-sub">Rules for <strong>' + esc(org) + '</strong>' + (edit ? '' : ' (read only)') + '</p></div>' +
+                (edit ? '<div class="fvar-actions"><button type="button" class="fvar-btn primary" data-a="new">+ New rule</button></div>' : '') + '</div>' +
+                '<div class="fvar-info">Rules are checked from top to bottom. The <b>first</b> rule that matches a new request decides who must approve it, and in what order. Requests already in progress keep the route they started with.</div>';
+            if (S.unavailable) html += '<div class="fvar-note">Approval rules need the latest server update. Deploy it, then refresh this page.</div>';
+            if (!S.loaded) html += '<div class="fvar-empty">Loading rules&hellip;</div>';
+            else if (!S.rules.length && !S.unavailable) {
+                html += '<div class="fvar-empty"><h3>No approval rules yet</h3>Every new request is approved by a Brand Lead or CMO.' +
+                    (edit ? '<div style="margin-top:14px;"><button type="button" class="fvar-btn primary" data-a="suggest">Add 3 suggested rules</button> &nbsp;<button type="button" class="fvar-btn" data-a="new">Create my own</button></div>' : '') + '</div>';
+            } else {
+                html += '<div class="fvar-list">' + S.rules.map(function (r, i) { return ruleCard(r, i, S.rules.length, edit); }).join('') + '</div>';
+            }
+            if (S.loaded && !S.unavailable) {
+                html += '<div class="fvar-card default" style="margin-top:12px;"><div class="fvar-row" style="margin-top:0;"><span class="fvar-lbl">Otherwise</span><span class="fvar-step">Brand Lead or CMO</span><span class="fvar-rule">Any request that matches no rule is approved by a Brand Lead or CMO, as before.</span></div></div>';
+            }
+            v.innerHTML = html;
+        }
+
+        // rule form
+        function modal(inner) {
+            var m = el('fvarModal');
+            if (!m) { m = document.createElement('div'); m.id = 'fvarModal'; m.className = 'modal-backdrop'; document.body.appendChild(m); }
+            m.innerHTML = '<div class="modal-card">' + inner + '</div>';
+            return m;
+        }
+        function closeModal() { var m = el('fvarModal'); if (m) m.style.display = 'none'; }
+        function stepSelect(i, val) {
+            return '<div class="field" style="margin:0;"><label for="fvarS' + i + '">Step ' + (i + 1) + (i === 0 ? ' (required)' : '') + '</label><select id="fvarS' + i + '">' +
+                (i === 0 ? '' : '<option value="">None</option>') + STEP_ROLES.map(function (r) { return '<option value="' + r + '"' + (val === r ? ' selected' : '') + '>' + esc(label(r)) + '</option>'; }).join('') + '</select></div>';
+        }
+        function openForm(rule) {
+            S.editId = rule ? rule.id : null;
+            var d = dash(), cats = ((d && d.categories) || []).map(function (c) { return c.name; });
+            if (rule) rule.categories.forEach(function (c) { if (cats.indexOf(c) < 0) cats.push(c); });
+            var steps = rule ? rule.steps : ['BrandLead'];
+            var m = modal(
+                '<div class="eyebrow">' + (rule ? 'Edit rule' : 'New rule') + '</div><h2 style="margin:0 0 14px;">' + (rule ? 'Edit approval rule' : 'Create an approval rule') + '</h2>' +
+                '<div class="field"><label for="fvarName">Rule name</label><input id="fvarName" type="text" maxlength="120" placeholder="e.g. Spend over R50 000 needs the CMO"></div>' +
+                '<label style="display:flex;align-items:center;gap:8px;font-size:13px;margin:-4px 0 12px;"><input type="checkbox" id="fvarActive"> Rule is on</label>' +
+                '<fieldset><legend>When a new request&hellip;</legend>' +
+                '<div class="two"><div class="field"><label for="fvarMin">Budget is at least (R)</label><input id="fvarMin" type="number" min="0" step="0.01" placeholder="Any budget"></div>' +
+                '<div class="field"><label for="fvarDue">Due within (days)</label><input id="fvarDue" type="number" min="1" max="365" placeholder="Any deadline"></div></div>' +
+                '<div class="field"><label>Category is one of</label><div id="fvarCats">' +
+                (cats.length ? cats.map(function (c) { return '<label><input type="checkbox" value="' + esc(c) + '"> ' + esc(c) + '</label>'; }).join('') : '<span class="hint">No categories yet.</span>') + '</div><div class="hint">Tick none to match every category.</div></div>' +
+                '<div class="two"><div class="field"><label for="fvarSup">Supplier</label><select id="fvarSup"><option value="Any">Any</option><option value="External">External supplier only</option><option value="Internal">Internal work only</option></select></div>' +
+                '<div class="field"><label for="fvarWords">Title or brief mentions</label><input id="fvarWords" type="text" placeholder="price, discount, %"><div class="hint">Separate words with commas.</div></div></div></fieldset>' +
+                '<fieldset><legend>&hellip;then these people approve, in order</legend><div class="two">' + [0, 1, 2, 3].map(function (i) { return stepSelect(i, steps[i] || ''); }).join('') + '</div>' +
+                '<div class="hint">If the same role appears twice, two different people with that role must approve.</div></fieldset>' +
+                '<div id="fvarSum" aria-live="polite"></div><div id="fvarErr" role="alert"></div>' +
+                '<div style="display:flex;justify-content:flex-end;gap:10px;"><button type="button" class="btn-ghost" id="fvarCancel">Cancel</button><button type="button" class="btn-primary" id="fvarSave">' + (rule ? 'Save changes' : 'Create rule') + '</button></div>');
+            el('fvarName').value = rule ? rule.name : '';
+            el('fvarActive').checked = rule ? !!rule.isActive : true;
+            el('fvarMin').value = rule && rule.minBudget != null ? rule.minBudget : '';
+            el('fvarDue').value = rule && rule.maxDueDays != null ? rule.maxDueDays : '';
+            el('fvarSup').value = rule ? rule.supplierMode : 'Any';
+            el('fvarWords').value = rule ? rule.keywords.join(', ') : '';
+            if (rule) [].slice.call(m.querySelectorAll('#fvarCats input')).forEach(function (cb) { cb.checked = rule.categories.indexOf(cb.value) >= 0; });
+            var refresh = function () { var st = readSteps(); el('fvarSum').innerHTML = '<span class="fvar-lbl">Route</span>' + (st.length ? routeChips(st, null) : 'Choose at least one step'); };
+            m.addEventListener('change', refresh); refresh();
+            el('fvarCancel').addEventListener('click', closeModal);
+            el('fvarSave').addEventListener('click', saveForm);
+            el('fvarName').addEventListener('keydown', function (e) { if (e.key === 'Enter') saveForm(); });
+            m.style.display = 'grid'; el('fvarName').focus();
+        }
+        function readSteps() { var out = []; for (var i = 0; i < 4; i++) { var s = el('fvarS' + i); if (s && s.value) out.push(s.value); } return out; }
+        function numOrNull(id) { var raw = String(el(id).value || '').trim(); if (raw === '') return null; var n = Number(raw); return isFinite(n) ? n : NaN; }
+        function readForm() {
+            return {
+                workspaceId: wsId(), name: el('fvarName').value.trim(), isActive: el('fvarActive').checked,
+                minBudget: numOrNull('fvarMin'), maxDueDays: numOrNull('fvarDue'), supplierMode: el('fvarSup').value,
+                categories: [].slice.call(document.querySelectorAll('#fvarCats input:checked')).map(function (x) { return x.value; }),
+                keywords: el('fvarWords').value.split(/[,\n]/).map(function (x) { return x.trim(); }).filter(Boolean),
+                steps: readSteps()
+            };
+        }
+        async function saveForm() {
+            if (S.busy) return;
+            var body = readForm(), err = el('fvarErr'); err.textContent = '';
+            if (!body.name) { err.textContent = 'Give the rule a name.'; return; }
+            if (!body.steps.length) { err.textContent = 'Choose at least one approval step.'; return; }
+            if ((body.minBudget !== null && (isNaN(body.minBudget) || body.minBudget < 0)) || (body.maxDueDays !== null && (isNaN(body.maxDueDays) || body.maxDueDays < 1 || body.maxDueDays > 365))) { err.textContent = 'Check the budget and the number of days.'; return; }
+            el('fvarSave').disabled = true;
+            try {
+                if (S.editId) await api('PUT', '/rules/' + S.editId, body); else await api('POST', '/rules', body);
+                closeModal(); S.busy = false; await loadRules(); renderRules(); toast(S.editId ? 'Rule saved.' : 'Rule created.');
+            } catch (e) { err.textContent = e.message; var b = el('fvarSave'); if (b) b.disabled = false; }
+        }
+        function ruleBody(r, over) {
+            var b = { workspaceId: wsId(), name: r.name, isActive: r.isActive, minBudget: r.minBudget, maxDueDays: r.maxDueDays, supplierMode: r.supplierMode, categories: r.categories, keywords: r.keywords, steps: r.steps };
+            for (var k in over) { if (Object.prototype.hasOwnProperty.call(over, k)) b[k] = over[k]; }
+            return b;
+        }
+        function ruleById(id) { for (var i = 0; i < S.rules.length; i++) { if (S.rules[i].id === id) return S.rules[i]; } return null; }
+        async function action(a, id, run, okMsg) {
+            try { await run(); await loadRules(); renderRules(); if (okMsg) toast(okMsg); }
+            catch (e) { toast(e.message, true); }
+        }
+        function onClick(e) {
+            var b = e.target.closest ? e.target.closest('[data-a]') : null; if (!b) return;
+            var a = b.getAttribute('data-a'), id = Number(b.getAttribute('data-id')), r = ruleById(id);
+            if (a === 'new') openForm(null);
+            else if (a === 'edit' && r) openForm(r);
+            else if (a === 'toggle' && r) action(a, id, function () { return api('PUT', '/rules/' + id, ruleBody(r, { isActive: !r.isActive })); }, r.isActive ? 'Rule turned off.' : 'Rule turned on.');
+            else if ((a === 'up' || a === 'down') && r) action(a, id, function () { return api('POST', '/rules/' + id + '/move', { direction: a }); });
+            else if (a === 'del' && r) {
+                if (window.confirm('Delete "' + r.name + '"?\nRequests already in progress keep the route they started with.')) action(a, id, function () { return api('DELETE', '/rules/' + id); }, 'Rule deleted.');
+            }
+            else if (a === 'suggest') suggest();
+        }
+        async function suggest() {
+            if (S.busy) return;
+            try {
+                for (var i = 0; i < SUGGESTED.length; i++) {
+                    var s = SUGGESTED[i];
+                    try { await api('POST', '/rules', { workspaceId: wsId(), name: s.name, isActive: true, minBudget: s.minBudget == null ? null : s.minBudget, maxDueDays: null, supplierMode: 'Any', categories: s.categories || [], keywords: s.keywords || [], steps: s.steps }); }
+                    catch (e) { if (e.status !== 400) throw e; }   // a rule with that name already exists: skip it
+                }
+                await loadRules(); renderRules(); toast('Suggested rules added. Edit them to suit your business.');
+            } catch (e) { toast(e.message, true); }
+        }
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+
+        // ---------- hooks ----------
+        if (typeof switchView === 'function') {
+            var origSwitch = switchView;
+            switchView = function (viewName, btn) {
+                var r = origSwitch.apply(this, arguments);
+                try {
+                    var v = ensureView();
+                    if (v) {
+                        var show = viewName === 'rules' && rulesAllowed();
+                        v.style.display = show ? 'block' : 'none';
+                        if (show) { renderRules(); loadRules().then(function () { if (visible()) renderRules(); }); }
+                    }
+                    decorate();
+                } catch (e) { console.warn('Approval rules view skipped', e); }
+                return r;
+            };
+            window.switchView = switchView;
+        }
+        if (typeof applyRolePermissions === 'function') {
+            var origPerm = applyRolePermissions;
+            applyRolePermissions = function () {
+                var r = origPerm.apply(this, arguments);
+                try { addTab(); if (!rulesAllowed() && el('view-rules')) el('view-rules').style.display = 'none'; } catch (e) { /* ignore */ }
+                return r;
+            };
+            window.applyRolePermissions = applyRolePermissions;
+        }
+        ['renderBoard', 'renderApprovals', 'renderExecutive'].forEach(function (name) {
+            if (typeof window[name] !== 'function') return;
+            var orig = window[name];
+            window[name] = function () { var r = orig.apply(this, arguments); try { decorate(); } catch (e) { console.warn('Approval route skipped', e); } return r; };
+        });
+        if (typeof loadDashboard === 'function') {
+            var origLoad = loadDashboard;
+            loadDashboard = async function () {
+                var r = await origLoad.apply(this, arguments);
+                try {
+                    addTab(); decorate();
+                    if (visible() && S.rulesWs !== wsId()) { await loadRules(); renderRules(); }
+                } catch (e) { /* ignore */ }
+                return r;
+            };
+            window.loadDashboard = loadDashboard;
+        }
+        addTab();
+        window.__fvApprovals = { state: S, planFor: planFor, decorate: decorate, loadRules: loadRules, preview: runPreview };
+    } catch (err) {
+        console.warn('Approval rules add-on could not start', err);
+    }
+})();
+</script>
+
 
 </body>
 </html>

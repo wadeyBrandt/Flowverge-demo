@@ -21,6 +21,10 @@ namespace Flowverge.Api.Data
         public DbSet<CampaignItem> CampaignItems => Set<CampaignItem>();
         public DbSet<WorkspaceDiagnostic> WorkspaceDiagnostics => Set<WorkspaceDiagnostic>();
 
+        public DbSet<ApprovalRule> ApprovalRules => Set<ApprovalRule>();
+        public DbSet<ApprovalPlan> ApprovalPlans => Set<ApprovalPlan>();
+        public DbSet<ApprovalDecision> ApprovalDecisions => Set<ApprovalDecision>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             var seedNow = new DateTime(2026, 12, 15, 10, 0, 0, DateTimeKind.Utc);

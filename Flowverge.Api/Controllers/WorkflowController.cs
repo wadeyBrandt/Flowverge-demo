@@ -89,6 +89,54 @@ namespace Flowverge.Api.Controllers
                 .OrderBy(c => c.Id)
                 .ToListAsync();
 
+            // Approval routes and budgets. Suppliers never see these. If the approval tables are not ready yet
+            // (for example in the first seconds after a deploy), the dashboard still loads without them.
+            object approvals = Array.Empty<object>();
+            if (me.Role != FvRoles.Supplier)
+            {
+                try
+                {
+                    var ids = items.Select(i => i.Id).ToList();
+                    if (ids.Count > 0)
+                    {
+                        var plans = await _db.ApprovalPlans
+                            .AsNoTracking()
+                            .Where(p => ids.Contains(p.WorkItemId))
+                            .ToListAsync();
+                        var decisions = await _db.ApprovalDecisions
+                            .AsNoTracking()
+                            .Where(d => ids.Contains(d.WorkItemId))
+                            .OrderBy(d => d.DecidedAt)
+                            .ToListAsync();
+
+                        approvals = plans.Select(p => new
+                        {
+                            workItemId = p.WorkItemId,
+                            budget = p.Budget,
+                            ruleName = p.RuleName,
+                            steps = FvApproval.Split(p.Steps),
+                            currentStep = p.CurrentStep,
+                            status = p.Status,
+                            decisions = decisions
+                                .Where(d => d.WorkItemId == p.WorkItemId)
+                                .Select(d => new
+                                {
+                                    stepIndex = d.StepIndex,
+                                    role = d.StepRole,
+                                    decidedBy = d.DecidedBy,
+                                    decidedByRole = d.DecidedByRole,
+                                    decidedAt = d.DecidedAt
+                                })
+                                .ToList()
+                        }).ToList();
+                    }
+                }
+                catch
+                {
+                    approvals = Array.Empty<object>();
+                }
+            }
+
             var summary = new
             {
                 totalActive = items.Count(i => i.Stage != "Completed"),
@@ -98,11 +146,12 @@ namespace Flowverge.Api.Controllers
                 hoursSavedWeekly = Math.Round(items.Count * 1.4, 1)
             };
 
-            return Ok(new { workspaces = visibleWorkspaces, workspace, summary, items, assets, logs, categories });
+            return Ok(new { workspaces = visibleWorkspaces, workspace, summary, items, assets, logs, categories, approvals });
         }
 
         // ------------------------------------------------------------------
         // Create a request: Marketing Ops, Brand Lead, Site Admin
+        // The request gets its approval route now, from the rules that exist at this moment.
         // ------------------------------------------------------------------
         public record CreateWorkItemDto(
             int WorkspaceId,
@@ -114,7 +163,8 @@ namespace Flowverge.Api.Controllers
             string? SupplierName,
             int DueInDays,
             string? ActorName,
-            string? ActorRole);
+            string? ActorRole,
+            decimal? Budget);
 
         [HttpPost("items")]
         [FvAuthorize(FvRoles.MarketingOps, FvRoles.BrandLead, FvRoles.SiteAdmin)]
@@ -124,6 +174,14 @@ namespace Flowverge.Api.Controllers
             var title = FvAuth.Clip(dto.Title, 200);
             if (title.Length == 0)
                 return BadRequest(new { message = "Campaign or deliverable title is required." });
+
+            decimal? budget = null;
+            if (dto.Budget.HasValue)
+            {
+                if (dto.Budget.Value < 0 || dto.Budget.Value > 1_000_000_000m)
+                    return BadRequest(new { message = "The budget must be between R0 and R1 000 000 000." });
+                budget = Math.Round(dto.Budget.Value, 2);
+            }
 
             // Everyone except a Site Admin creates work in their own organisation only
             var wsId = me.WorkspaceId;
@@ -155,29 +213,78 @@ namespace Flowverge.Api.Controllers
                 DueDate = DateTime.UtcNow.AddDays(dueDays)
             };
             _db.WorkItems.Add(item);
+            await _db.SaveChangesAsync();   // gives the request its Id
 
-            _db.ActivityLogs.Add(new ActivityLog
+            try
             {
-                WorkspaceId = wsId,
-                ReferenceCode = refCode,
-                ActionType = "Created",
-                Description = $"Created new request: '{item.Title}' ({item.Channel})",
-                ActorName = FvAuth.ShortName(me.FullName),
-                ActorRole = FvAuth.ActorLabel(me, dto.ActorRole),
-                Timestamp = DateTime.UtcNow
-            });
+                var rules = await _db.ApprovalRules
+                    .AsNoTracking()
+                    .Where(r => r.WorkspaceId == wsId && r.IsActive)
+                    .ToListAsync();
 
-            await _db.SaveChangesAsync();
+                var rule = FvApproval.Match(rules, new FvApproval.RuleInput(
+                    item.Channel, budget, item.SupplierName, item.Title + " " + item.BriefSummary, dueDays));
+
+                _db.ApprovalPlans.Add(new ApprovalPlan
+                {
+                    WorkItemId = item.Id,
+                    WorkspaceId = wsId,
+                    Budget = budget,
+                    RuleId = rule?.Id,
+                    RuleName = rule?.Name ?? string.Empty,
+                    Steps = rule?.Steps ?? string.Empty,
+                    CurrentStep = 0,
+                    Status = "Pending",
+                    CreatedAt = DateTime.UtcNow
+                });
+
+                var route = string.Empty;
+                if (rule != null)
+                {
+                    var labels = FvApproval.Split(rule.Steps).Select(s => FvApproval.Label(s)).ToArray();
+                    route = ". Approval route: " + string.Join(" → ", labels) + " (rule: " + rule.Name + ")";
+                }
+
+                _db.ActivityLogs.Add(new ActivityLog
+                {
+                    WorkspaceId = wsId,
+                    ReferenceCode = refCode,
+                    ActionType = "Created",
+                    Description = $"Created new request: '{item.Title}' ({item.Channel}){route}",
+                    ActorName = FvAuth.ShortName(me.FullName),
+                    ActorRole = FvAuth.ActorLabel(me, dto.ActorRole),
+                    Timestamp = DateTime.UtcNow
+                });
+
+                await _db.SaveChangesAsync();
+            }
+            catch
+            {
+                // Never leave a request behind without its approval route
+                _db.ChangeTracker.Clear();
+                var orphan = await _db.WorkItems.FindAsync(item.Id);
+                if (orphan != null)
+                {
+                    _db.WorkItems.Remove(orphan);
+                    await _db.SaveChangesAsync();
+                }
+                return StatusCode(500, new { message = "The request could not be saved. Please try again." });
+            }
+
             return Ok(item);
         }
 
         // ------------------------------------------------------------------
-        // Approve / request changes: Brand Lead, CMO, Site Admin
+        // Approve / request changes: Brand Lead, CMO, Legal, Site Admin
+        //   * With no approval rule on the request, a Brand Lead or CMO approves (as before).
+        //   * With a rule, each step must be approved by the person in that role, in order,
+        //     and a different person must approve each step. Site Admin can act for any step.
+        //   * Legal can only review work a rule routes to them.
         // ------------------------------------------------------------------
         public record ReviewActionDto(bool Approved, bool BrandChecklistPassed, string? Notes, string? ActorName, string? ActorRole);
 
         [HttpPost("items/{id}/review")]
-        [FvAuthorize(FvRoles.BrandLead, FvRoles.Executive, FvRoles.SiteAdmin)]
+        [FvAuthorize(FvRoles.BrandLead, FvRoles.Executive, FvApproval.LegalRole, FvRoles.SiteAdmin)]
         public async Task<IActionResult> ReviewItem(int id, [FromBody] ReviewActionDto dto)
         {
             var me = Me;
@@ -194,22 +301,99 @@ namespace Flowverge.Api.Controllers
                 return BadRequest(new { message = "Self-approval blocked: a different Brand Lead or Executive must approve this deliverable." });
             }
 
-            item.BrandChecklistPassed = dto.BrandChecklistPassed;
-            item.ApprovalNotes = FvAuth.Clip(dto.Notes, 500);
+            var plan = await _db.ApprovalPlans.FirstOrDefaultAsync(p => p.WorkItemId == item.Id);
+            var steps = plan == null ? Array.Empty<string>() : FvApproval.Split(plan.Steps);
+            var routed = plan != null && steps.Length > 0 && plan.CurrentStep >= 0 && plan.CurrentStep < steps.Length;
+            var stepRole = routed ? steps[plan!.CurrentStep] : string.Empty;
 
+            if (routed)
+            {
+                if (me.Role != FvRoles.SiteAdmin && me.Role != stepRole)
+                {
+                    return StatusCode(403, new
+                    {
+                        message = $"This request is waiting for {FvApproval.Label(stepRole)} (step {plan!.CurrentStep + 1} of {steps.Length})."
+                    });
+                }
+
+                if (dto.Approved && me.Role != FvRoles.SiteAdmin &&
+                    await _db.ApprovalDecisions.AnyAsync(d => d.WorkItemId == item.Id && d.DecidedByUserId == me.Id))
+                {
+                    return BadRequest(new { message = "You already approved an earlier step on this request. A different person must approve this step." });
+                }
+            }
+            else if (me.Role == FvApproval.LegalRole)
+            {
+                return StatusCode(403, new { message = "Legal / Compliance can only review work that an approval rule routes to them." });
+            }
+
+            var stepNumber = routed ? plan!.CurrentStep + 1 : 0;
+            var stepLabel = routed ? FvApproval.Label(stepRole) : string.Empty;
+            var note = FvAuth.Clip(dto.Notes, 500);
+            var actorName = FvAuth.ShortName(me.FullName);
+            var actorLabel = FvAuth.ActorLabel(me, dto.ActorRole);
+
+            // The brand-check note is written by the Brand Lead step (or by the first step when no Brand Lead is
+            // in the route). Later steps keep it, and a rejection always records its reason.
+            var updateBrandFields = !dto.Approved
+                || !routed
+                || stepRole == FvRoles.BrandLead
+                || (!steps.Contains(FvRoles.BrandLead) && plan!.CurrentStep == 0);
+            if (updateBrandFields)
+            {
+                item.BrandChecklistPassed = dto.BrandChecklistPassed;
+                item.ApprovalNotes = note;
+            }
+
+            string description;
             if (dto.Approved)
             {
-                item.Stage = string.IsNullOrWhiteSpace(item.SupplierName) || item.SupplierName == "Internal Team"
-                    ? "Production"
-                    : "SupplierDelivery";
-                item.HealthStatus = "OnTrack";
-                if (item.Stage == "SupplierDelivery")
-                    item.SupplierDeliverableStatus = "Approved & In Production";
+                if (routed)
+                {
+                    _db.ApprovalDecisions.Add(new ApprovalDecision
+                    {
+                        WorkItemId = item.Id,
+                        StepIndex = plan!.CurrentStep,
+                        StepRole = stepRole,
+                        DecidedBy = actorName,
+                        DecidedByUserId = me.Id,
+                        DecidedByRole = actorLabel,
+                        Note = note,
+                        DecidedAt = DateTime.UtcNow
+                    });
+                    plan.CurrentStep++;
+                }
+
+                if (routed && plan!.CurrentStep < steps.Length)
+                {
+                    // More approvals are still needed: the request stays in Brand Approval
+                    description = $"Approved step {stepNumber} of {steps.Length} ({stepLabel}) for '{item.Title}' → waiting for {FvApproval.Label(steps[plan.CurrentStep])}";
+                }
+                else
+                {
+                    item.Stage = string.IsNullOrWhiteSpace(item.SupplierName) || item.SupplierName == "Internal Team"
+                        ? "Production"
+                        : "SupplierDelivery";
+                    item.HealthStatus = "OnTrack";
+                    if (item.Stage == "SupplierDelivery")
+                        item.SupplierDeliverableStatus = "Approved & In Production";
+
+                    if (routed) plan!.Status = "Approved";
+
+                    description = routed
+                        ? $"Approved final step {stepNumber} of {steps.Length} ({stepLabel}) for '{item.Title}' → moved to {item.Stage}"
+                        : $"Approved brand compliance for '{item.Title}' → moved to {item.Stage}";
+                }
             }
             else
             {
                 item.Stage = "Production";
                 item.HealthStatus = "AtRisk";
+                if (routed) plan!.Status = "ChangesRequested";
+
+                description = routed
+                    ? $"Requested revisions on '{item.Title}' at step {stepNumber} of {steps.Length} ({stepLabel}) → returned to Production"
+                    : $"Requested revisions on '{item.Title}' → returned to Production";
             }
 
             _db.ActivityLogs.Add(new ActivityLog
@@ -217,11 +401,9 @@ namespace Flowverge.Api.Controllers
                 WorkspaceId = item.WorkspaceId,
                 ReferenceCode = item.ReferenceCode,
                 ActionType = dto.Approved ? "Approved" : "ChangesRequested",
-                Description = dto.Approved
-                    ? $"Approved brand compliance for '{item.Title}' → moved to {item.Stage}"
-                    : $"Requested revisions on '{item.Title}' → returned to Production",
-                ActorName = FvAuth.ShortName(me.FullName),
-                ActorRole = FvAuth.ActorLabel(me, dto.ActorRole),
+                Description = description,
+                ActorName = actorName,
+                ActorRole = actorLabel,
                 Timestamp = DateTime.UtcNow
             });
 
@@ -233,7 +415,7 @@ namespace Flowverge.Api.Controllers
         // Move work / update supplier status
         //   Marketing Ops, Brand Lead, Site Admin : the allowed stage moves + status
         //   Supplier                              : delivery status on their own items only
-        //   Executive                             : read and approve only
+        //   Executive, Legal                      : read and approve only
         // ------------------------------------------------------------------
         public record AdvanceStageDto(string? Stage, string? SupplierDeliverableStatus, string? HealthStatus, string? ActorName, string? ActorRole);
 
@@ -263,7 +445,7 @@ namespace Flowverge.Api.Controllers
             }
             else
             {
-                if (me.Role == FvRoles.Executive)
+                if (me.Role == FvRoles.Executive || me.Role == FvApproval.LegalRole)
                     return StatusCode(403, new { message = "Your role can approve work but cannot move it between stages." });
 
                 if (newHealth.Length > 0 && !KnownHealth.Contains(newHealth))
@@ -313,7 +495,7 @@ namespace Flowverge.Api.Controllers
         }
 
         // ------------------------------------------------------------------
-        // Diagnostic assessment
+        // Diagnostic assessment (the original endpoint, kept as a fallback for the older page)
         //   Site Admin : can set up a new organisation (as before)
         //   Everyone else (not suppliers): updates their own organisation only
         // ------------------------------------------------------------------
@@ -447,7 +629,8 @@ namespace Flowverge.Api.Controllers
                 ["BrandLead"] = "Brand Lead",
                 ["Executive"] = "CMO / Executive",
                 ["MarketingOps"] = "Marketing Ops & Dev",
-                ["Supplier"] = "External Supplier"
+                ["Supplier"] = "External Supplier",
+                [FvApproval.LegalRole] = FvApproval.LegalLabel
             };
 
             var requestedRole = dto.Role ?? string.Empty;
