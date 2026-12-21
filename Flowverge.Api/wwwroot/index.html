@@ -11457,6 +11457,34 @@
 })();
 </script>
 
+<!-- ============================================================
+     FLOWVERGE · SIDEBAR FITS THE SCREEN (no scroll bar)
+     Paste just BEFORE </body>, as the LAST block (below the Header tidy-up block). CSS only.
+     TO UNDO: delete this block, push, Ctrl+F5.
+     ============================================================ -->
+<style>
+@media (min-width: 769px) {
+    /* tighter spacing, so the whole menu fits */
+    #appShell > .topbar { gap: 10px !important; padding: 16px 12px 12px !important; scrollbar-width: none; }
+    #appShell > .topbar::-webkit-scrollbar { width: 0; height: 0; }
+    .topbar .brand-lockup { gap: 10px !important; padding: 0 4px 12px !important; }
+    .topbar .nav-tabs { gap: 1px !important; }
+    .topbar .nav-tabs .nav-tab { padding: 8px 12px !important; min-height: 0 !important; }
+    html.fvh-on #fvBell { padding: 8px 12px !important; margin-bottom: -8px !important; }
+    /* the workspace card spans the sidebar, lined up with the logo */
+    html.fvh-on #fvhWs { align-self: stretch; width: 100%; }
+    .topbar .profile { padding-top: 8px !important; padding-bottom: 4px !important; }
+    /* shorter laptop screens: a little tighter again */
+    @media (max-height: 820px) {
+        .topbar .nav-tabs .nav-tab { padding: 6px 12px !important; font-size: 13px !important; }
+        html.fvh-on #fvBell { padding: 6px 12px !important; font-size: 13px !important; }
+        .topbar .btn-primary { padding: 9px 12px !important; }
+        html.fvh-on #fvhWs { padding: 6px 9px; }
+        html.fvh-on #fvhWs .fvh-av { width: 26px; height: 26px; }
+    }
+}
+</style>
+
 
 </body>
 </html>
