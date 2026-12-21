@@ -2706,7 +2706,7 @@
             const switcher = document.getElementById('workspaceSwitcher');
             if (switcher && dashboardState.workspaces) {
                 switcher.innerHTML = dashboardState.workspaces.map(w =>
-                    `<option value="${w.id}" ${w.id === dashboardState.workspace.id ? 'selected' : ''}>Org: ${w.companyName}</option>`
+                    `<option value="${esc(w.id)}" ${w.id === dashboardState.workspace.id ? 'selected' : ''}>Org: ${esc(w.companyName)}</option>`
                 ).join('');
                 currentWorkspaceId = dashboardState.workspace.id;
             }
@@ -2905,14 +2905,14 @@
             return `
                 <div class="work-card">
                     <div class="card-top">
-                        <span class="ref-tag">${item.referenceCode} · ${item.channel}</span>
-                        <span class="health-badge health-${item.healthStatus}">${badgeText}</span>
+                        <span class="ref-tag">${esc(item.referenceCode)} · ${esc(item.channel)}</span>
+                        <span class="health-badge health-${esc(item.healthStatus)}">${badgeText}</span>
                     </div>
-                    <h4>${item.title}</h4>
-                    <p>${item.briefSummary}</p>
+                    <h4>${esc(item.title)}</h4>
+                    <p>${esc(item.briefSummary)}</p>
                     <div class="meta-row">
-                        <div><strong>Owner:</strong> ${item.ownerName} · Due ${due}</div>
-                        <div><strong>Supplier:</strong> ${item.supplierName || 'Internal'} (${item.supplierDeliverableStatus})</div>
+                        <div><strong>Owner:</strong> ${esc(item.ownerName)} · Due ${esc(due)}</div>
+                        <div><strong>Supplier:</strong> ${esc(item.supplierName || 'Internal')} (${esc(item.supplierDeliverableStatus)})</div>
                         <div><strong>Brand Check:</strong> ${item.brandChecklistPassed ? '✓ Verified' : 'Pending review'}</div>
                     </div>
                     <div class="card-actions">${actionButtons}</div>
@@ -2989,14 +2989,14 @@
 
 
         function renderBrandAssets(assets) {
-            document.getElementById('brandAssetGrid').innerHTML = assets.map(a => `
+            document.getElementById('brandAssetGrid').innerHTML = (assets || []).map(a => `
                 <div class="work-card">
                     <div class="card-top">
-                        <span class="ref-tag">${a.category}</span>
-                        <span class="health-badge health-OnTrack">${a.version}</span>
+                        <span class="ref-tag">${esc(a.category)}</span>
+                        <span class="health-badge health-OnTrack">${esc(a.version)}</span>
                     </div>
-                    <h4>${a.name}</h4>
-                    <p>${a.hexOrSpec}</p>
+                    <h4>${esc(a.name)}</h4>
+                    <p>${esc(a.hexOrSpec)}</p>
                 </div>`).join('');
         }
 
