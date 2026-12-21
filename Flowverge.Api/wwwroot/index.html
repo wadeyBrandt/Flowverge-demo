@@ -9447,11 +9447,13 @@
 </script>
 
 <!-- ============================================================
-     FLOWVERGE · WITHDRAW REQUEST ADD-ON
-     Paste this whole block just BEFORE the closing </body> tag, as the LAST block
-     (below every other add-on).
+     FLOWVERGE · WITHDRAW REQUEST ADD-ON   v2 (adds the Site Admin override warning)
+     REPLACES the earlier withdraw block. Delete the old one first (search for
+     "WITHDRAW REQUEST ADD-ON" down to its closing </script>), then paste this whole
+     block just BEFORE the closing </body> tag, as the LAST block.
      - "Withdraw request" on a card for its owner (Getting Started, or Brand Approval before
        any step is approved) and for a Site Admin (anything not yet delivered)
+     - A Site Admin going beyond the owner rules sees a warning and must tick to confirm
      - Site Admin page: "Withdrawn requests" with Restore and Delete permanently
      ============================================================ -->
 <style>
@@ -9465,11 +9467,18 @@
         border: 1px solid #CFDCE6; resize: vertical; min-height: 78px; }
     #wdModal .wd-count { font-size: 11.5px; color: #566B7C; text-align: right; margin-top: 4px; }
     #wdModal .wd-note { font-size: 12.5px; color: #566B7C; background: #F6F9FC; border: 1px solid #E1E8EF; border-radius: 10px; padding: 9px 11px; margin: 12px 0; }
+    #wdWarn { border: 1px solid #FCA5A5; background: #FEF2F2; color: #7F1D1D; border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; font-size: 12.5px; }
+    #wdWarn[hidden] { display: none; }
+    #wdWarn strong { display: block; font-size: 13px; margin-bottom: 4px; color: #991B1B; }
+    #wdWarn ul { margin: 4px 0 8px 18px; padding: 0; }
+    #wdWarn li { margin: 2px 0; overflow-wrap: anywhere; }
+    #wdWarn label { display: flex; gap: 8px; align-items: flex-start; font-weight: 700; cursor: pointer; }
+    #wdWarn input { margin-top: 2px; flex-shrink: 0; }
     #wdErr { color: #DC2626; font-size: 12.5px; margin-bottom: 8px; }
     #wdErr:empty { display: none; }
     #wdGo { background: #DC2626; border-color: #DC2626; }
     #wdGo:hover { background: #B91C1C; }
-    #wdGo:disabled { opacity: .6; cursor: default; }
+    #wdGo:disabled { opacity: .55; cursor: not-allowed; }
     #wdToast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 9999; max-width: min(92vw, 520px);
         background: #0B2230; color: #FFFFFF; font: 600 13.5px/1.4 'DM Sans', 'Segoe UI', system-ui, sans-serif; padding: 11px 18px;
         border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.35); border-left: 4px solid #26B4D7; }
@@ -9497,7 +9506,8 @@
     'use strict';
     try {
         var API = '/api/v1/workflow';
-        var S = { item: null, busy: false, adminBusy: false, toastTimer: null };
+        var S = { item: null, busy: false, adminBusy: false, toastTimer: null, override: false, opener: null };
+        var STAGE_TEXT = { Intake: 'Getting Started', Approval: 'Brand Approval', Production: 'In Production', SupplierDelivery: 'Supplier & Delivery' };
         function el(id) { return document.getElementById(id); }
         function esc(s) {
             return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
@@ -9532,13 +9542,12 @@
             for (var i = 0; i < list.length; i++) { if (String(list[i].referenceCode).toUpperCase() === String(code).toUpperCase()) return list[i]; }
             return null;
         }
-        function anyStepApproved(item) {
+        function planFor(item) {
             var ap = (dash() && dash().approvals) || [];
-            for (var i = 0; i < ap.length; i++) {
-                if (ap[i].workItemId === item.id) return ((ap[i].decisions || []).length > 0);
-            }
-            return false;
+            for (var i = 0; i < ap.length; i++) { if (ap[i].workItemId === item.id) return ap[i]; }
+            return null;
         }
+        function anyStepApproved(item) { var p = planFor(item); return !!(p && (p.decisions || []).length); }
         // The page only decides whether to SHOW the button. The server checks every rule again.
         function canWithdraw(item) {
             var u = me(); if (!u || !item) return false;
@@ -9550,6 +9559,25 @@
             if (item.stage === 'Intake') return true;
             if (item.stage === 'Approval') return !anyStepApproved(item);
             return false;
+        }
+        // Why a Site Admin is going beyond what the owner could do. Empty list = no warning.
+        function overrideReasons(item) {
+            var out = [], u = me();
+            if (realRole() !== 'SiteAdmin' || !item) return out;
+            var plan = planFor(item), done = (plan && plan.decisions) || [];
+            if (!u || !sameName(item.ownerName, u.name)) out.push('It belongs to ' + (item.ownerName || 'someone else') + ', not you.');
+            if (done.length) {
+                var total = (plan.steps || []).length;
+                out.push(done.length + (total ? ' of ' + total : '') + ' approval step' + (done.length === 1 ? ' has' : 's have') + ' already been signed off (' +
+                    done.map(function (d) { return (d.decidedBy || 'someone') + (d.decidedByRole ? ', ' + d.decidedByRole : ''); }).join('; ') +
+                    '). That sign-off will not count if it is restored.');
+            }
+            if (item.stage === 'Production') out.push('It is approved and in production. Work on it should stop.');
+            if (item.stage === 'SupplierDelivery') {
+                var sup = item.supplierName && !/internal/i.test(item.supplierName) ? item.supplierName : 'the supplier';
+                out.push('It has been handed to ' + sup + '. Flowverge does not tell them, so let them know to stop.');
+            }
+            return out;
         }
         function toast(msg) {
             var t = el('wdToast');
@@ -9565,7 +9593,7 @@
             try { data = await res.json(); } catch (e) { data = null; }
             if (!res.ok) {
                 var err = new Error((data && data.message) || ('Something went wrong (' + res.status + ').'));
-                err.status = res.status; throw err;
+                err.status = res.status; err.serverMessage = !!(data && data.message); throw err;
             }
             return data;
         }
@@ -9597,6 +9625,8 @@
             m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'wdTitle');
             m.innerHTML = '<div class="modal-card" style="max-width:480px;width:calc(100% - 28px);max-height:92vh;overflow-y:auto;">' +
                 '<div class="eyebrow">Withdraw request</div><h2 id="wdTitle" style="margin:0 0 6px;"></h2><p class="wd-meta" id="wdMeta"></p>' +
+                '<div id="wdWarn" hidden><strong>Site Admin override</strong>You are going beyond what the owner could do:<ul id="wdWarnList"></ul>' +
+                '<label for="wdAck"><input type="checkbox" id="wdAck"> I understand, and I will tell the people affected.</label></div>' +
                 '<div class="field"><label for="wdReason">Why are you withdrawing it?</label>' +
                 '<textarea id="wdReason" rows="3" maxlength="300" placeholder="e.g. Created by mistake, duplicate of FV-120"></textarea>' +
                 '<div class="wd-count" id="wdCount">0 / 300</div></div>' +
@@ -9607,21 +9637,34 @@
             m.addEventListener('click', function (e) { if (e.target === m) closeModal(); });
             el('wdCancel').addEventListener('click', closeModal);
             el('wdGo').addEventListener('click', submit);
+            el('wdAck').addEventListener('change', function () { el('wdErr').textContent = ''; syncGo(); });
             el('wdReason').addEventListener('input', function () { el('wdCount').textContent = el('wdReason').value.length + ' / 300'; el('wdErr').textContent = ''; });
             document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && m.style.display === 'grid') closeModal(); });
             return m;
+        }
+        function syncGo() {
+            var go = el('wdGo'); if (!go) return;
+            go.disabled = S.busy || (S.override && !el('wdAck').checked);
+            go.title = go.disabled && !S.busy ? 'Tick the box in the warning first' : '';
         }
         function openModal(item) {
             var m = ensureModal();
             S.item = item; S.busy = false;
             el('wdTitle').textContent = (item.referenceCode ? item.referenceCode + ' · ' : '') + (item.title || '');
-            el('wdMeta').textContent = 'Owner: ' + (item.ownerName || '—') + ' · ' + (item.stage === 'Approval' ? 'Waiting for approval' : (item.stage === 'Intake' ? 'Getting Started' : 'In progress'));
+            el('wdMeta').textContent = 'Owner: ' + (item.ownerName || '—') + ' · ' + (STAGE_TEXT[item.stage] || item.stage || '');
             el('wdNote').textContent = 'It leaves the board, counts, calendar and reminders' + (item.stage === 'Approval' ? ', and anyone asked to approve it is told it was withdrawn' : '') +
                 '. Nothing is erased: the Activity Log records it, and a Site Admin can restore it.';
+            var reasons = overrideReasons(item);
+            S.override = reasons.length > 0;
+            el('wdWarn').hidden = !S.override;
+            el('wdWarnList').innerHTML = reasons.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('');
+            el('wdAck').checked = false;
             el('wdReason').value = ''; el('wdCount').textContent = '0 / 300'; el('wdErr').textContent = '';
-            el('wdGo').disabled = false; el('wdGo').textContent = 'Withdraw';
+            el('wdGo').textContent = S.override ? 'Withdraw anyway' : 'Withdraw';
+            syncGo();
             S.opener = document.activeElement;
-            m.style.display = 'grid'; el('wdReason').focus();
+            m.style.display = 'grid';
+            (S.override ? el('wdAck') : el('wdReason')).focus();
         }
         function closeModal() {
             var m = el('wdModal'); if (m) m.style.display = 'none';
@@ -9630,20 +9673,21 @@
         }
         async function submit() {
             if (S.busy || !S.item) return;
+            if (S.override && !el('wdAck').checked) { el('wdErr').textContent = 'Tick the box in the warning to confirm.'; el('wdAck').focus(); return; }
             var reason = el('wdReason').value.trim();
             if (reason.length < 3) { el('wdErr').textContent = 'Please say briefly why you are withdrawing it.'; el('wdReason').focus(); return; }
             S.busy = true; el('wdGo').disabled = true; el('wdGo').textContent = 'Withdrawing…';
             var item = S.item;
             try {
-                await call('POST', '/items/' + item.id + '/withdraw', { reason: reason, actorRole: actorRole() });
+                await call('POST', '/items/' + item.id + '/withdraw', { reason: reason, actorRole: actorRole(), confirmOverride: !!S.override });
+                S.busy = false;
                 closeModal();
                 toast(item.referenceCode + ' has been withdrawn.');
                 await reload();
             } catch (err) {
-                el('wdErr').textContent = err.status === 404 && /not found/i.test(err.message) === false
-                    ? 'Withdrawing needs the latest server update.' : err.message;
-                el('wdGo').disabled = false; el('wdGo').textContent = 'Withdraw';
-            } finally { S.busy = false; }
+                el('wdErr').textContent = (err.status === 404 && !err.serverMessage) ? 'Withdrawing needs the latest server update.' : err.message;
+                el('wdGo').textContent = S.override ? 'Withdraw anyway' : 'Withdraw';
+            } finally { S.busy = false; syncGo(); }
         }
         // ---------- Site Admin: withdrawn requests ----------
         function adminView() { return el('view-admin'); }
@@ -9739,12 +9783,13 @@
             if (dash() && dash().items) { try { decorate(); if (adminVisible()) loadAdmin(); } catch (e) { /* ignore */ } }
             else if (tries++ < 40) setTimeout(boot, 500);
         })();
-        window.__fvWithdraw = { decorate: decorate, open: openModal, loadAdmin: loadAdmin, canWithdraw: canWithdraw };
+        window.__fvWithdraw = { decorate: decorate, open: openModal, loadAdmin: loadAdmin, canWithdraw: canWithdraw, overrideReasons: overrideReasons };
     } catch (err) {
         console.warn('Withdraw add-on could not start', err);
     }
 })();
 </script>
+
 
 
 
