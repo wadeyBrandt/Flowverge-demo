@@ -12003,6 +12003,58 @@
 })();
 </script>
 
+<!-- ============================================================
+     FLOWVERGE · NAME-CLASH REPAIR   (CSS only)
+     Paste just BEFORE </body>, below every other block EXCEPT the Dark mode block, which always goes last.
+     Cause: the Rework & Briefs block reused names that the Weekly Summary window already uses
+     (.fvr-bar, .fvr-head, .fvr-tiles, .fvr-tile, .fvr-chip, .fvr-empty, #fvrToast), so each block bent the other's layout.
+     This one block puts BOTH back as designed:
+       1. Weekly Summary window: toolbar (Copy / Print / Close) visible again, header, tiles, tables and chips as designed.
+       2. Rework & Briefs page and the brief-quality meter: no more dark header band, and the meter bar shows its colour again.
+     Nothing else on the page is touched.
+     TO UNDO: delete this block, push, Ctrl+F5.
+     ============================================================ -->
+<style>
+    /* the toolbar: Copy / Print / Close (it was squashed into a 7 px grey strip, which cut the buttons off) */
+    #fvReportOverlay .fvr-bar {
+        height: auto; min-height: 0; overflow: visible; border-radius: 0; background: none; border: 0; box-shadow: none;
+        position: sticky; top: 0; z-index: 2; max-width: 880px; margin: 0 auto 16px; padding: 12px 0;
+        display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
+    }
+    /* the message that appears after "Copy as text" (it was drawn as a dark pill over the page) */
+    #fvReportOverlay #fvrToast {
+        position: static; transform: none; left: auto; bottom: auto; z-index: auto; max-width: none;
+        background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0;
+        font-size: 12px; font-weight: 700; line-height: normal; color: #86EFAC;
+    }
+    #fvReportOverlay #fvrToast[hidden] { display: inline; }
+
+    /* the header: eyebrow, title, date line */
+    #fvReportOverlay .fvr-head { display: block; margin-bottom: 0; gap: normal; flex-wrap: nowrap; align-items: normal; justify-content: normal; }
+    #fvReportOverlay .fvr-eyebrow { font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #26B4D7; }
+    #fvReportOverlay .fvr-sub { margin: 0; font-size: 13px; color: #B7CFDE; }
+
+    /* the six summary tiles */
+    #fvReportOverlay .fvr-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 0 0 24px; }
+    #fvReportOverlay .fvr-tile { background: none; box-shadow: none; border: 1px solid #E1E8EF; border-top: 3px solid var(--tc, #26B4D7); border-radius: 10px; padding: 10px 12px; }
+    #fvReportOverlay .fvr-tile .n { font-size: 24px; font-weight: 800; margin: 0; overflow-wrap: normal; color: var(--tc, #0B2230); }
+    #fvReportOverlay .fvr-tile .l { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #566B7C; }
+
+    /* tables */
+    #fvReportOverlay .fvr-table { font-size: 12.5px; }
+    #fvReportOverlay .fvr-table th { letter-spacing: 0.06em; }
+    #fvReportOverlay .fvr-table td { vertical-align: top; overflow-wrap: normal; }
+
+    /* the pipeline chips and the "nothing here" boxes */
+    #fvReportOverlay .fvr-chip { display: inline; font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 999px; background: #F0F6FA; border: 1px solid #DCE7EF; color: #3C5368; line-height: normal; white-space: normal; }
+    #fvReportOverlay .fvr-empty { padding: 12px 14px; text-align: start; border: 1px dashed #CFDCE6; border-radius: 10px; font-size: 13px; color: #566B7C; background: #F6F9FC; }
+
+    /* ---------- the other direction: the Weekly Summary's rules had leaked into the Rework & Briefs page and the brief meter ---------- */
+    #view-rework .fvr-head { background: none; color: inherit; padding: 0; border-bottom: 0; }
+    #view-rework .fvr-table td { color: inherit; }
+    #fvrMeter .fvr-bar { display: block; position: static; top: auto; z-index: auto; max-width: none; padding: 0; height: 7px; flex-wrap: nowrap; align-items: normal; gap: normal; }
+</style>
+
 
 </body>
 </html>
