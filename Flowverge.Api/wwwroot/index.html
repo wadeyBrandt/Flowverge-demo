@@ -11486,8 +11486,9 @@
 </style>
 
 <!-- ============================================================
-     FLOWVERGE · PHONE HEADER, OPTION 2
-     Paste just BEFORE </body>, as the LAST block (below the Header tidy-up and Sidebar blocks).
+     FLOWVERGE · PHONE HEADER, OPTION 2   (version 2: fixes the stacked menu and the clipped avatar)
+     REPLACES the earlier phone-header block: delete the old one (from "PHONE HEADER, OPTION 2" to its closing </script>)
+     and paste this in its place, just BEFORE </body>, as the LAST block.
      Phones only (768 px wide and less). Desktop is not touched.
        Row 1: logo ... bell, round avatar (tap it for the same menu as before)
        Row 2: the workspace card, full width
@@ -11496,23 +11497,26 @@
 <style>
 @media (max-width: 768px) {
     html.fvm-on .topbar .brand-lockup { flex-wrap: wrap !important; row-gap: 10px; padding-right: 92px !important; position: relative; }
-    html.fvm-on .topbar .brand-lockup .fv-logo, html.fvm-on .topbar .brand-lockup > :first-child { min-height: 38px; display: flex; align-items: center; }
+    html.fvm-on .topbar .brand-lockup > :first-child { min-height: 38px; display: flex; align-items: center; }
     html.fvm-on #fvhWs { flex: 0 0 calc(100% + 92px); width: calc(100% + 92px); max-width: none !important; margin-right: -92px; padding: 8px 10px; gap: 9px; }
     html.fvm-on #fvhWs .fvh-av { width: 28px; height: 28px; font-size: 11px; }
     html.fvm-on #fvhWs .fvh-txt small { display: block !important; font-size: 9px; }
     html.fvm-on #fvhWs .fvh-txt b { font-size: 13.5px; }
     html.fvm-on #fvBell { right: 54px !important; top: 13px !important; }
-    /* the profile shrinks to its round avatar, top right */
-    html.fvm-on .fvm-mini { position: absolute !important; top: 13px; right: 12px; width: 36px !important; height: 36px !important; min-width: 0 !important;
-        margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; z-index: 6; overflow: visible !important; cursor: pointer; }
-    html.fvm-on .fvm-mini > *:not(.fvm-keep):not(.fvm-menu) { display: none !important; }
-    html.fvm-on .fvm-mini .fvm-keep { display: flex !important; }
-    html.fvm-on .fvm-mini .fvm-keep:not(.fvm-avatar) > *:not(.fvm-avatar):not(.fvm-avatar-wrap) { display: none !important; }
-    html.fvm-on .fvm-avatar { width: 34px !important; height: 34px !important; min-width: 34px !important; font-size: 12px !important; margin: 0 !important; }
-    html.fvm-on .fvm-mini:focus-visible, html.fvm-on .fvm-mini :focus-visible { outline: 2px solid #26B4D7; outline-offset: 2px; border-radius: 50%; }
-    /* its menu drops down from the avatar instead of up from the old card */
-    html.fvm-on .fvm-mini .fvm-menu, html.fvm-on .fvm-drop { position: fixed !important; top: 58px !important; right: 10px !important; left: auto !important; bottom: auto !important;
-        width: min(260px, calc(100vw - 20px)) !important; max-height: calc(100vh - 80px); overflow-y: auto; z-index: 500 !important; transform: none !important; }
+
+    /* the profile: only a round avatar is left, in the top right corner */
+    html.fvm-on .fvm-box { position: absolute !important; top: 13px; right: 12px; width: 36px !important; height: 36px !important; min-width: 0 !important;
+        margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; z-index: 6; overflow: visible !important; }
+    html.fvm-on .fvm-box > *:not(.fvm-trigger):not(.fvm-panel) { display: none !important; }
+    html.fvm-on .fvm-trigger { display: flex !important; align-items: center; justify-content: center; width: 36px !important; height: 36px !important; min-width: 0 !important;
+        margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 50% !important; cursor: pointer; overflow: visible !important; }
+    html.fvm-on .fvm-trigger > *:not(.fvm-avatar) { display: none !important; }
+    html.fvm-on .fvm-trigger .fvm-avatar { display: grid !important; width: 34px !important; height: 34px !important; min-width: 34px !important; margin: 0 !important; font-size: 12px !important; }
+    html.fvm-on .fvm-trigger:focus-visible { outline: 2px solid #26B4D7; outline-offset: 2px; }
+
+    /* its menu drops down under the avatar. ONLY the menu panel is moved: everything inside it keeps its normal layout */
+    html.fvm-on .fvm-panel { position: fixed !important; top: 58px !important; right: 10px !important; left: auto !important; bottom: auto !important;
+        width: min(270px, calc(100vw - 20px)) !important; max-height: calc(100vh - 80px); overflow-y: auto; z-index: 500 !important; transform: none !important; }
 }
 </style>
 <script>
@@ -11523,74 +11527,54 @@
         var MQ = window.matchMedia('(max-width: 768px)');
         var state = { box: null };
         function q(s, r) { return (r || document).querySelector(s); }
-        function looksLikeAvatar(n) {
-            if (!n || n.nodeType !== 1) return false;
-            if (/avatar/i.test(n.className && n.className.baseVal === undefined ? n.className : '')) return true;
-            var t = (n.textContent || '').trim();
-            return /^[A-Z]{1,3}$/.test(t) && n.children.length <= 1;
-        }
-        // Find the profile box (avatar + name + role) inside the header
-        function findProfile() {
+        function cls(n) { var c = n && n.className; return (c && c.baseVal !== undefined) ? c.baseVal : String(c || ''); }
+        // The profile area: the box that holds the avatar button and its menu
+        function findBox() {
             var top = q('.topbar'); if (!top) return null;
-            var c = q('#profileMenu, .profile, .profile-menu, .user-menu, .profile-card, [data-profile]', top);
-            if (c) return c;
-            var av = top.querySelector('[class*="avatar"]');
-            if (!av) return null;
-            var p = av; for (var i = 0; i < 3 && p.parentElement && p.parentElement !== top; i++) p = p.parentElement;
-            return p;
+            return q('#profileMenu', top) || q('.profile', top) || null;
         }
-        function findAvatar(box) {
-            var a = box.querySelector('[class*="avatar"]'); if (a) return a;
-            var all = box.querySelectorAll('*'); for (var i = 0; i < all.length; i++) if (looksLikeAvatar(all[i])) return all[i];
+        // The button you tap: the first button inside the box that is not in the menu panel
+        function findPanel(box) {
+            var p = q('#profileDropdown', box) || q('.profile-menu', box); if (p) return p;
+            // fallback: the one direct child of the box that holds several buttons or links (the menu), not the button you tap
+            var kids = box.children, best = null;
+            for (var i = 0; i < kids.length; i++) {
+                var k = kids[i]; if (k.tagName === 'BUTTON' || k.getAttribute('role') === 'button') continue;
+                if (k.querySelectorAll('button, a, [role="menuitem"]').length >= 2) best = k;
+            }
+            return best;
+        }
+        function findTrigger(box, panel) {
+            var t = q('.profile-trigger', box); if (t) return t;
+            var btns = box.querySelectorAll('button, [role="button"]');
+            for (var i = 0; i < btns.length; i++) if (!panel || !panel.contains(btns[i])) return btns[i];
             return null;
         }
-        function mark() {
-            var root = document.documentElement;
-            if (!MQ.matches) { unmark(); return; }
-            var box = findProfile(); if (!box) { unmark(); return; }
-            var av = findAvatar(box); if (!av) { unmark(); return; }
-            if (state.box && state.box !== box) unmark();
-            state.box = box;
-            box.classList.add('fvm-mini'); av.classList.add('fvm-avatar');
-            // keep the chain from the box down to the avatar visible
-            var n = av;
-            while (n.parentElement && n.parentElement !== box) { n.parentElement.classList.add('fvm-avatar-wrap'); n = n.parentElement; }
-            if (n !== av) n.classList.add('fvm-keep'); else av.classList.add('fvm-keep');
-            box.querySelectorAll('*').forEach(function (e) {
-                if (/menu|dropdown|popover/i.test(String(e.className)) || e.getAttribute('role') === 'menu') e.classList.add('fvm-menu');
-            });
-            if (!box.getAttribute('aria-label')) box.setAttribute('aria-label', 'Your account menu');
-            root.classList.add('fvm-on');
-        }
+        function findAvatar(trigger) { return q('[class*="avatar"]', trigger); }
         function unmark() {
             document.documentElement.classList.remove('fvm-on');
-            document.querySelectorAll('.fvm-mini,.fvm-avatar,.fvm-keep,.fvm-avatar-wrap,.fvm-drop,.fvm-menu').forEach(function (e) {
-                e.classList.remove('fvm-mini', 'fvm-avatar', 'fvm-keep', 'fvm-avatar-wrap', 'fvm-drop', 'fvm-menu');
-            });
+            document.querySelectorAll('.fvm-box,.fvm-trigger,.fvm-panel,.fvm-avatar').forEach(function (e) { e.classList.remove('fvm-box', 'fvm-trigger', 'fvm-panel', 'fvm-avatar'); });
             state.box = null;
         }
-        // When the account menu opens, make it drop down from the avatar so it is on screen
-        function fixMenu() {
-            if (!MQ.matches || !state.box) return;
-            var box = state.box, cands = [];
-            box.querySelectorAll('*').forEach(function (e) { cands.push(e); });
-            var sib = box.nextElementSibling; if (sib) cands.push(sib);
-            cands.forEach(function (e) {
-                if (e.classList.contains('fvm-avatar') || e.classList.contains('fvm-keep') || e.classList.contains('fvm-avatar-wrap')) return;
-                var s = getComputedStyle(e);
-                var isMenu = /menu|dropdown|popover|pop/i.test(String(e.className)) || e.getAttribute('role') === 'menu';
-                if (!isMenu) return;
-                if (s.display === 'none' || s.visibility === 'hidden') { e.classList.remove('fvm-drop'); return; }
-                if (s.position === 'absolute' || s.position === 'fixed' || e.classList.contains('fvm-drop')) e.classList.add('fvm-drop');
-            });
+        function mark() {
+            if (!MQ.matches) { if (state.box) unmark(); return; }
+            var box = findBox(); if (!box) { if (state.box) unmark(); return; }
+            var panel = findPanel(box), trigger = findTrigger(box, panel), avatar = trigger && findAvatar(trigger);
+            if (!trigger || !avatar) { if (state.box) unmark(); return; }
+            if (state.box && state.box !== box) unmark();
+            state.box = box;
+            box.classList.add('fvm-box'); trigger.classList.add('fvm-trigger'); avatar.classList.add('fvm-avatar');
+            if (panel) panel.classList.add('fvm-panel');
+            if (!trigger.getAttribute('aria-label')) trigger.setAttribute('aria-label', 'Your account menu');
+            document.documentElement.classList.add('fvm-on');
         }
-        document.addEventListener('click', function () { setTimeout(fixMenu, 30); setTimeout(fixMenu, 200); }, true);
         if (MQ.addEventListener) MQ.addEventListener('change', mark); else if (MQ.addListener) MQ.addListener(mark);
-        mark(); setInterval(function () { mark(); fixMenu(); }, 900);
+        mark(); setInterval(mark, 900);
         window.__fvMobileHeader = { mark: mark, unmark: unmark };
     } catch (err) { console.warn('Phone header could not start', err); }
 })();
 </script>
+
 
 
 </body>
