@@ -249,6 +249,11 @@ namespace Flowverge.Api.Services
             }
             if (channels.Count == 0) channels.Add("None");
 
+            // Why nothing could be sent, so the Delivery status panel can say so
+            var noneReason = (channels.Count == 1 && channels[0] == "None")
+                ? Clip(FvNotifyReasons.WhyNothing(_o, u, pref, c.Devices.Contains(u.Id), categoryOn, c.Silent, allowPush), 300)
+                : string.Empty;
+
             foreach (var channel in channels)
             {
                 _db.NotificationOutboxes.Add(new NotificationOutbox
@@ -262,6 +267,7 @@ namespace Flowverge.Api.Services
                     Html = channel == "Email" ? m.Html : string.Empty,
                     Url = OpenUrl(),
                     Status = channel == "None" ? "Skipped" : "Pending",
+                    Error = channel == "None" ? noneReason : string.Empty,
                     CreatedAt = DateTime.UtcNow
                 });
                 if (channel != "None") c.Queued++;

@@ -9790,6 +9790,199 @@
 })();
 </script>
 
+<!-- ============================================================
+     FLOWVERGE · DELIVERY STATUS (reasons, filters, retry)
+     Paste this whole block just BEFORE the closing </body> tag, as the LAST block
+     (below the Notifications block). It replaces the look of the "Delivery status
+     (administrators)" panel inside Notification settings. Needs the new NotifyController.cs.
+     ============================================================ -->
+<style>
+    /* The old panel body stays in the page but is replaced by this one */
+    #fvnsAdminBody { display: none !important; }
+    #fvdsBody .fvds-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 12.5px; margin: 10px 0 12px; }
+    #fvdsBody .fvds-grid div { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px dashed #E1E8EF; padding-bottom: 3px; }
+    #fvdsBody .fvds-grid b { color: #0B2230; text-align: right; overflow-wrap: anywhere; }
+    .fvds-week { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: #566B7C; margin: 0 0 10px; }
+    .fvds-chip { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid; white-space: nowrap; }
+    .fvds-chip.Sent { background: #DCFCE7; color: #166534; border-color: #86EFAC; }
+    .fvds-chip.Pending { background: #FEF3C7; color: #92400E; border-color: #FCD34D; }
+    .fvds-chip.Failed { background: #FEE2E2; color: #B91C1C; border-color: #FCA5A5; }
+    .fvds-chip.Skipped { background: #F0F4F8; color: #566B7C; border-color: #D5DFE8; }
+    .fvds-warn { border: 1px solid #FCD34D; background: #FFFBEB; color: #78350F; border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; font-size: 12.5px; }
+    .fvds-warn strong { display: block; margin-bottom: 4px; font-size: 13px; }
+    .fvds-warn ul { margin: 4px 0 0 18px; padding: 0; }
+    .fvds-warn li { margin: 3px 0; }
+    .fvds-warn small { display: block; color: #92400E; margin-top: 1px; }
+    .fvds-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 10px; }
+    .fvds-tabs button { font-family: inherit; font-size: 12px; font-weight: 700; border: 1px solid #D5DFE8; background: #FFFFFF; color: #566B7C; padding: 5px 11px; border-radius: 999px; cursor: pointer; }
+    .fvds-tabs button.on { background: #0B2230; border-color: #0B2230; color: #FFFFFF; }
+    .fvds-tabs button:focus-visible, .fvds-act:focus-visible { outline: 2px solid #26B4D7; outline-offset: 2px; }
+    .fvds-list { display: flex; flex-direction: column; gap: 8px; }
+    .fvds-row { border: 1px solid #E1E8EF; border-radius: 10px; padding: 9px 11px; background: #FFFFFF; }
+    .fvds-row.bad { border-left: 4px solid #F25438; }
+    .fvds-row.mid { border-left: 4px solid #F59E0B; }
+    .fvds-row.ok { border-left: 4px solid #16A34A; }
+    .fvds-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+    .fvds-meta { font-size: 11.5px; color: #7A8FA0; }
+    .fvds-title { font-weight: 700; font-size: 13px; margin: 4px 0 0; color: #0B2230; overflow-wrap: anywhere; }
+    .fvds-why { font-size: 12.5px; color: #1F3547; margin-top: 4px; overflow-wrap: anywhere; }
+    .fvds-hint { font-size: 12px; color: #0B6E8A; margin-top: 2px; overflow-wrap: anywhere; }
+    .fvds-detail { font-size: 11.5px; color: #7A8FA0; margin-top: 2px; overflow-wrap: anywhere; }
+    .fvds-act { font-family: inherit; font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 9px; border: 1px solid #CFDCE6; background: #FFFFFF; color: #0B2230; cursor: pointer; }
+    .fvds-act:hover:not(:disabled) { border-color: #26B4D7; background: #F3FAFD; }
+    .fvds-act:disabled { opacity: .5; cursor: default; }
+    .fvds-act.small { margin-top: 6px; }
+    .fvds-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .fvds-note { font-size: 12.5px; margin: 0 0 10px; min-height: 0; }
+    .fvds-note:empty { display: none; }
+    .fvds-note.ok { color: #166534; } .fvds-note.mid { color: #92400E; } .fvds-note.bad { color: #B91C1C; }
+    .fvds-empty { font-size: 13px; color: #566B7C; padding: 10px 2px; }
+    @media (max-width: 600px) { #fvdsBody .fvds-grid { grid-template-columns: 1fr; } }
+</style>
+
+<script>
+(function () {
+    'use strict';
+    try {
+        var S = { filter: 'all', limit: 40, data: null, loading: false, wasVisible: false, last: 0, note: '', noteKind: '', focus: '' };
+        var FILTERS = [['all', 'All'], ['failed', 'Failed'], ['skipped', 'Skipped'], ['pending', 'Waiting'], ['sent', 'Sent']];
+
+        function el(id) { return document.getElementById(id); }
+        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+        function when(v) {
+            if (!v) return '';
+            var s = String(v); if (/T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(s)) s += 'Z';
+            var d = new Date(s);
+            return isNaN(d) ? '' : d.toLocaleString('en-ZA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+        }
+        async function call(method, url) {
+            var opt = { method: method, headers: {} };
+            if (method === 'GET') opt.cache = 'no-store';
+            var res = await fetch('/api/v1/notify' + url, opt), data = null;
+            try { data = await res.json(); } catch (e) { data = null; }
+            if (!res.ok) {
+                var err = new Error((data && data.message) || ('Something went wrong (' + res.status + ').'));
+                err.status = res.status; throw err;
+            }
+            return data;
+        }
+
+        // ---------- loading and drawing ----------
+        async function load() {
+            var host = el('fvdsBody'); if (!host || S.loading) return;
+            S.loading = true;
+            try {
+                S.data = await call('GET', '/status?filter=' + encodeURIComponent(S.filter) + '&limit=' + S.limit);
+                S.last = Date.now();
+                draw();
+            } catch (e) {
+                host.innerHTML = '<div class="fvds-empty">' + (e.status === 404 ? 'This needs the latest server update.' : esc(e.message)) + '</div>';
+            } finally { S.loading = false; }
+        }
+        function rowHtml(r) {
+            var tone = r.status === 'Failed' ? 'bad' : (r.status === 'Sent' ? 'ok' : 'mid');
+            var label = r.status === 'Pending' ? 'Waiting' : r.status;
+            var chan = r.channel === 'None' ? 'no way to send' : r.channel;
+            var detail = r.error && r.error !== r.reason ? '<div class="fvds-detail">Detail: ' + esc(r.error) + '</div>' : '';
+            return '<div class="fvds-row ' + tone + '"><div class="fvds-top"><span class="fvds-chip ' + esc(r.status) + '">' + esc(label) + '</span>' +
+                '<span class="fvds-meta">' + esc(when(r.createdAt)) + ' · ' + esc(r.person) + ' · ' + esc(r.kindLabel) + ' · ' + esc(chan) + '</span></div>' +
+                '<div class="fvds-title">' + esc(r.title) + '</div>' +
+                (r.reason ? '<div class="fvds-why">' + esc(r.reason) + '</div>' : '') +
+                (r.hint ? '<div class="fvds-hint">' + esc(r.hint) + '</div>' : '') + detail +
+                (r.canRetry ? '<button type="button" class="fvds-act small" data-retry="' + esc(r.id) + '">Retry</button>' : '') + '</div>';
+        }
+        function draw() {
+            var d = S.data, host = el('fvdsBody'); if (!d || !host) return;
+            var yes = function (v) { return v ? 'Yes' : 'No'; };
+            var rows = d.rows || d.recent || [], w = d.week || { sent: 0, failed: 0, skipped: 0, pending: 0 };
+            var h = '<div class="fvds-grid">' +
+                '<div><span>Email (Resend) set up</span><b>' + yes(d.emailConfigured) + '</b></div>' +
+                '<div><span>Sending from</span><b>' + esc(d.sender) + '</b></div>' +
+                '<div><span>Allowed to receive email</span><b>' + esc(d.emailAllow && d.emailAllow.length ? d.emailAllow.join(', ') : 'nobody yet') + '</b></div>' +
+                '<div><span>Public address set</span><b>' + yes(!!d.baseUrl) + '</b></div>' +
+                '<div><span>Scheduled address on</span><b>' + yes(d.cronConfigured) + '</b></div>' +
+                '<div><span>Devices with push</span><b>' + d.devices + '</b></div>' +
+                '<div><span>Waiting / failed (all time)</span><b>' + d.pending + ' / ' + d.failed + '</b></div>' +
+                '<div><span>Emails sent today (limit ' + d.dailyCap + ')</span><b>' + d.sentToday + '</b></div></div>' +
+                '<div class="fvds-week">Last 7 days: <span class="fvds-chip Sent">' + w.sent + ' sent</span><span class="fvds-chip Failed">' + w.failed +
+                ' failed</span><span class="fvds-chip Skipped">' + w.skipped + ' skipped</span><span class="fvds-chip Pending">' + w.pending + ' waiting</span></div>';
+            var sum = d.skippedSummary || [];
+            if (sum.length) {
+                var total = sum.reduce(function (a, x) { return a + x.count; }, 0);
+                h += '<div class="fvds-warn" role="status"><strong>' + total + (total === 1 ? ' message was' : ' messages were') + ' skipped on purpose in the last 7 days</strong><ul>' +
+                    sum.map(function (x) { return '<li>' + x.count + ' × ' + esc(x.reason) + (x.hint ? '<small>' + esc(x.hint) + '</small>' : '') + '</li>'; }).join('') + '</ul></div>';
+            }
+            h += '<div class="fvds-tabs" role="group" aria-label="Show">' + FILTERS.map(function (f) {
+                return '<button type="button" data-f="' + f[0] + '" class="' + (S.filter === f[0] ? 'on' : '') + '" aria-pressed="' + (S.filter === f[0]) + '">' + f[1] + '</button>';
+            }).join('') + '</div>';
+            h += '<div class="fvds-note ' + esc(S.noteKind) + '" id="fvdsNote" role="status">' + esc(S.note) + '</div>';
+            h += rows.length ? '<div class="fvds-list">' + rows.map(rowHtml).join('') + '</div>'
+                : '<div class="fvds-empty">' + (S.filter === 'all' ? 'Nothing has been recorded yet.' : 'Nothing in this list.') + '</div>';
+            h += '<div class="fvds-actions">' + (rows.length >= S.limit && S.limit < 200 ? '<button type="button" class="fvds-act" data-more="1">Show more</button>' : '') +
+                '<button type="button" class="fvds-act" data-run="1">Run now</button><button type="button" class="fvds-act" data-refresh="1">Refresh</button></div>';
+            host.innerHTML = h;
+            if (S.focus) { var f = host.querySelector(S.focus); if (f) f.focus(); S.focus = ''; }
+        }
+        function setNote(text, kind) { S.note = text || ''; S.noteKind = kind || ''; var n = el('fvdsNote'); if (n) { n.textContent = S.note; n.className = 'fvds-note ' + S.noteKind; } }
+
+        // ---------- actions ----------
+        async function retry(id, btn) {
+            btn.disabled = true; setNote('Trying again…', 'mid');
+            try {
+                var r = await call('POST', '/retry/' + encodeURIComponent(id));
+                if (r.rechecked) {
+                    if (r.busy) setNote('A run is already in progress. This will be re-checked shortly.', 'mid');
+                    else if (r.queued > 0) setNote('Re-checked: ' + r.queued + (r.queued === 1 ? ' message' : ' messages') + ' queued, ' + r.sent + ' sent.', r.sent > 0 ? 'ok' : 'mid');
+                    else setNote('Re-checked: nothing was queued. Either the request no longer needs action, or this person still cannot be reached (see the new entry in the list).', 'mid');
+                } else if (r.status === 'Sent') setNote('Sent.', 'ok');
+                else setNote('Still not sent (' + r.status + '). ' + (r.error || ''), 'bad');
+            } catch (e) { setNote(e.message, 'bad'); }
+            await load();
+        }
+        async function runNow(btn) {
+            btn.disabled = true; setNote('Running…', 'mid');
+            try {
+                var r = await call('POST', '/run-now');
+                setNote(r.busy ? 'A run is already in progress.' : 'Done: ' + r.queued + ' queued, ' + r.sent + ' sent, ' + r.failed + ' failed, ' + r.skipped + ' skipped.', r.busy ? 'mid' : 'ok');
+            } catch (e) { setNote(e.message, 'bad'); }
+            await load();
+        }
+        function onClick(e) {
+            var t = e.target.closest ? e.target.closest('button') : null; if (!t) return;
+            if (t.hasAttribute('data-f')) { S.filter = t.getAttribute('data-f'); S.limit = 40; S.note = ''; S.focus = '[data-f="' + S.filter + '"]'; load(); }
+            else if (t.hasAttribute('data-retry')) retry(t.getAttribute('data-retry'), t);
+            else if (t.hasAttribute('data-more')) { S.limit = Math.min(200, S.limit + 40); S.focus = '[data-more]'; load(); }
+            else if (t.hasAttribute('data-run')) runNow(t);
+            else if (t.hasAttribute('data-refresh')) { S.note = ''; load(); }
+        }
+
+        // ---------- attach to the existing Notification settings window ----------
+        function tick() {
+            var det = el('fvnsAdmin'); if (!det) return;
+            if (!el('fvdsBody')) {
+                var b = document.createElement('div'); b.id = 'fvdsBody';
+                b.addEventListener('click', onClick);
+                det.appendChild(b);
+            }
+            var modal = el('fvnsModal');
+            var vis = !det.hidden && det.open && !!modal && modal.style.display === 'grid';
+            if (vis && (!S.wasVisible || Date.now() - S.last > 30000)) load();
+            S.wasVisible = vis;
+        }
+        // After "Send me a test" or "Send my summary now", show what happened
+        document.addEventListener('click', function (e) {
+            var t = e.target.closest ? e.target.closest('#fvnsTest, #fvnsDigestNow') : null;
+            if (t) setTimeout(function () { if (S.wasVisible) load(); }, 2500);
+        });
+        setInterval(tick, 700);
+        tick();
+        window.__fvDeliveryStatus = { load: load, state: S, tick: tick };
+    } catch (err) {
+        console.warn('Delivery status add-on could not start', err);
+    }
+})();
+</script>
+
 
 
 
