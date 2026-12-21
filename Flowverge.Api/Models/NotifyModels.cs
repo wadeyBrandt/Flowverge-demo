@@ -28,6 +28,7 @@ namespace Flowverge.Api.Models
         public bool Waiting { get; set; } = true;     // work waiting on me (approvals, supplier work)
         public bool Decisions { get; set; } = true;   // approved / changes requested on my requests
         public bool Digest { get; set; } = true;      // the morning summary
+        public bool Reminders { get; set; } = true;   // due-date reminders (due today, overdue, waiting too long, launch at risk)
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     }
 
@@ -38,7 +39,7 @@ namespace Flowverge.Api.Models
         [Key]
         public int Id { get; set; }
         public int UserId { get; set; }
-        public string Kind { get; set; } = string.Empty;       // wait | supplier | decision | digest | reset | test
+        public string Kind { get; set; } = string.Empty;       // wait | supplier | decision | withdrawn | digest | reminder | reset | test
         public string Channel { get; set; } = string.Empty;    // Email | Push | None (recorded, but nothing to send)
         public string DedupeKey { get; set; } = string.Empty;
         public string Title { get; set; } = string.Empty;
@@ -70,6 +71,16 @@ namespace Flowverge.Api.Models
         public string TokenHash { get; set; } = string.Empty;
         public DateTime ExpiresAt { get; set; }
         public DateTime? UsedAt { get; set; }
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    }
+
+    // Remembers every due-date reminder that has been handled for a person, so it is never sent twice.
+    public class ReminderMark
+    {
+        [Key]
+        public int Id { get; set; }
+        public int UserId { get; set; }
+        public string EventKey { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }
 }

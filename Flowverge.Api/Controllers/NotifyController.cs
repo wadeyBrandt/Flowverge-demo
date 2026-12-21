@@ -205,6 +205,7 @@ namespace Flowverge.Api.Controllers
                 case "decision": return "Update on a request";
                 case "withdrawn": return "Request withdrawn";
                 case "digest": return "Morning summary";
+                case "reminder": return "Due-date reminder";
                 case "reset": return "Password reset";
                 case "test": return "Test";
                 default: return kind;

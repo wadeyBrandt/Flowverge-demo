@@ -9983,6 +9983,129 @@
 })();
 </script>
 
+<!-- ============================================================
+     FLOWVERGE · DUE-DATE REMINDERS (settings)
+     Paste this whole block just BEFORE the closing </body> tag, as the LAST block
+     (below the Delivery status block). Adds to Notification settings:
+       - a "Due-date reminders" switch
+       - a "Send my reminders now" button, to try it without waiting for 08:00
+     Needs the new ReminderController.cs on the server.
+     ============================================================ -->
+<style>
+    #fvnsRemRow[hidden] { display: none; }
+    .fvrem-out { margin-top: 10px; font-size: 12.5px; }
+    .fvrem-out.ok { color: #166534; } .fvrem-out.mid { color: #92400E; } .fvrem-out.bad { color: #B91C1C; }
+    .fvrem-out:empty { display: none; }
+</style>
+<script>
+(function () {
+    'use strict';
+    try {
+        var R = { supported: null, wasOpen: false, busy: false, loading: false };
+        function el(id) { return document.getElementById(id); }
+        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+        async function call(method, url, body) {
+            var opt = { method: method, headers: {} };
+            if (method === 'GET') opt.cache = 'no-store';
+            if (body !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+            var res = await fetch('/api/v1/notify' + url, opt), data = null;
+            try { data = await res.json(); } catch (e) { data = null; }
+            if (!res.ok) { var err = new Error((data && data.message) || ('Something went wrong (' + res.status + ').')); err.status = res.status; throw err; }
+            return data;
+        }
+        function flashSaved(text) {
+            var s = el('fvnsSaved'); if (!s) return; s.textContent = text;
+            setTimeout(function () { if (s.textContent === text) s.textContent = ''; }, 2200);
+        }
+        function out(text, kind) {
+            var o = el('fvremOut'); if (!o) return;
+            o.textContent = text || ''; o.className = 'fvrem-out ' + (kind || '');
+        }
+
+        // ---------- put the new controls into the existing Notification settings window ----------
+        function inject() {
+            var digest = el('fvnsDigest'); if (!digest) return false;
+            if (!el('fvnsRemRow')) {
+                var row = digest.closest ? digest.closest('.fvns-row') : null;
+                if (!row || !row.parentNode) return false;
+                var n = document.createElement('div');
+                n.className = 'fvns-row'; n.id = 'fvnsRemRow'; n.hidden = true;
+                n.innerHTML = '<div><b>Due-date reminders</b><div class="fvns-sub">Work due today, overdue, waiting too long for sign-off, and launches at risk. Sent on working days between 08:00 and 18:00, one message at a time.</div></div>' +
+                    '<label class="fvns-switch"><input type="checkbox" id="fvnsRem" aria-label="Due-date reminders"><span></span></label>';
+                row.parentNode.insertBefore(n, row.nextSibling);
+                el('fvnsRem').addEventListener('change', onToggle);
+            }
+            if (!el('fvremNow')) {
+                var near = el('fvnsDigestNow'); if (!near || !near.parentNode) return false;
+                var b = document.createElement('button');
+                b.type = 'button'; b.id = 'fvremNow'; b.className = 'btn-ghost'; b.textContent = 'Send my reminders now';
+                b.addEventListener('click', onNow);
+                near.parentNode.insertBefore(b, near.nextSibling);
+                var o = document.createElement('div'); o.id = 'fvremOut'; o.className = 'fvrem-out'; o.setAttribute('aria-live', 'polite');
+                near.parentNode.appendChild(o);
+            }
+            return true;
+        }
+
+        // ---------- load the saved choice whenever the window opens ----------
+        async function load() {
+            if (R.loading) return; R.loading = true;
+            try {
+                var d = await call('GET', '/reminder-pref');
+                R.supported = true;
+                var box = el('fvnsRem'); if (box) box.checked = !!d.reminders;
+                var row = el('fvnsRemRow'); if (row) row.hidden = false;
+                var btn = el('fvremNow'); if (btn) btn.hidden = false;
+            } catch (e) {
+                // An older server does not have reminders yet: keep the controls out of the way
+                R.supported = false;
+                var r2 = el('fvnsRemRow'); if (r2) r2.hidden = true;
+                var b2 = el('fvremNow'); if (b2) b2.hidden = true;
+            } finally { R.loading = false; }
+        }
+
+        async function onToggle() {
+            var box = el('fvnsRem'), want = box.checked;
+            box.disabled = true; out('');
+            try {
+                var d = await call('PUT', '/reminder-pref', { reminders: want });
+                box.checked = !!d.reminders; flashSaved('Saved');
+            } catch (e) {
+                box.checked = !want; out(e.message, 'bad');
+            } finally { box.disabled = false; }
+        }
+
+        async function onNow() {
+            if (R.busy) return; R.busy = true;
+            var b = el('fvremNow'); b.disabled = true; out('Working…', 'mid');
+            try {
+                var d = await call('POST', '/test-reminders');
+                out(d.message, d.sent ? 'ok' : 'mid');
+            } catch (e) { out(e.message, 'bad'); }
+            finally {
+                R.busy = false; b.disabled = false;
+                // let the Delivery status list show what happened
+                setTimeout(function () { try { if (window.__fvDeliveryStatus && window.__fvDeliveryStatus.load) window.__fvDeliveryStatus.load(); } catch (e) { /* ignore */ } }, 2500);
+            }
+        }
+
+        function tick() {
+            try {
+                var modal = el('fvnsModal');
+                var open = !!modal && modal.style.display === 'grid';
+                if (!inject()) { R.wasOpen = open; return; }
+                if (open && !R.wasOpen) { out(''); load(); }
+                R.wasOpen = open;
+            } catch (e) { /* ignore */ }
+        }
+        setInterval(tick, 500);
+        tick();
+        window.__fvReminders = { state: R, load: load, tick: tick };
+    } catch (err) {
+        console.warn('Reminders add-on could not start', err);
+    }
+})();
+</script>
 
 
 

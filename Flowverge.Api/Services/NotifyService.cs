@@ -34,6 +34,7 @@ namespace Flowverge.Api.Services
         private readonly NotifyOptions _o;
         private readonly ResendEmailSender _email;
         private readonly WebPushSender _push;
+        private readonly ReminderService _reminders;
         private readonly ILogger<NotifyService> _log;
 
         public NotifyService(
@@ -41,6 +42,7 @@ namespace Flowverge.Api.Services
             NotifyOptions options,
             ResendEmailSender email,
             WebPushSender push,
+            ReminderService reminders,
             ILogger<NotifyService> log)
         {
             _db = db;
@@ -48,6 +50,7 @@ namespace Flowverge.Api.Services
             _email = email;
             _push = push;
             _log = log;
+            _reminders = reminders;
         }
 
         // ------------------------------------------------------------------
@@ -150,6 +153,7 @@ namespace Flowverge.Api.Services
             try
             {
                 var queued = await ReconcileAsync(ct);
+                queued += await _reminders.QueueAsync(ct);
                 var sent = await DeliverAsync(ct);
                 return new RunSummary(false, queued, sent.Sent, sent.Failed, sent.Skipped);
             }

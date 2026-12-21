@@ -33,6 +33,8 @@ namespace Flowverge.Api.Data
 
         public DbSet<WorkItemWithdrawal> WorkItemWithdrawals => Set<WorkItemWithdrawal>();
 
+        public DbSet<ReminderMark> ReminderMarks => Set<ReminderMark>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             var seedNow = new DateTime(2026, 12, 15, 10, 0, 0, DateTimeKind.Utc);
