@@ -11327,6 +11327,135 @@
     }
 </style>
 
+<!-- ============================================================
+     FLOWVERGE · HEADER TIDY-UP  (option A: clean column)
+     Paste this whole block just BEFORE the closing </body> tag, as the LAST block (below every other block).
+       - The logo stands alone at the top of the sidebar.
+       - The organisation becomes a "Workspace" switcher with coloured initials (still the same dropdown underneath).
+       - On desktop the notification bell becomes a "Notifications" row in the menu, with its count.
+       - On phones the bell stays in the header, but quieter: a plain icon with a small count.
+     TO UNDO IT: delete this whole block (from this comment to its closing </script>), push, and press Ctrl+F5.
+     To compare without deploying anything, add ?classic to the web address, for example https://flowverge-demo.onrender.com/?classic
+     ============================================================ -->
+<style>
+    /* ---------- the workspace card ---------- */
+    html.fvh-on #fvhWs {
+        position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; padding: 8px 10px; border-radius: 10px;
+        background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(136, 184, 208, 0.2); color: #F8FAFC;
+        font-family: 'DM Sans', 'Segoe UI', system-ui, sans-serif; box-sizing: border-box; transition: background .15s, border-color .15s;
+    }
+    html.fvh-on #fvhWs.fvh-pick:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(38, 180, 215, 0.45); }
+    html.fvh-on #fvhWs:focus-within { border-color: #26B4D7; box-shadow: 0 0 0 2px rgba(38, 180, 215, 0.35); }
+    html.fvh-on #fvhWs .fvh-av { width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #FFFFFF; letter-spacing: .02em; background: #0F8FB3; }
+    html.fvh-on #fvhWs .fvh-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+    html.fvh-on #fvhWs .fvh-txt small { font-size: 9.5px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: #7FA3B8; }
+    html.fvh-on #fvhWs .fvh-txt b { font-size: 13px; font-weight: 700; color: #FFFFFF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    html.fvh-on #fvhWs .fvh-chev { width: 14px; height: 14px; flex-shrink: 0; color: #7FA3B8; display: none; }
+    html.fvh-on #fvhWs.fvh-pick .fvh-chev { display: block; }
+    /* the real dropdown stays, invisible, on top of the card, so a click opens it exactly as before */
+    html.fvh-on #fvhWs #workspaceSwitcher {
+        position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important;
+        border: 0 !important; opacity: 0 !important; cursor: pointer; z-index: 2; font-size: 16px;
+    }
+    html.fvh-on #staticOrgBadge, html.fvh-on .topbar .fv-org-divider { display: none !important; }
+
+    /* ---------- desktop: the bell becomes a row in the menu ---------- */
+    @media (min-width: 769px) {
+        html.fvh-on #fvBell {
+            position: static; order: 3; display: flex; align-items: center; gap: 0; width: 100%; height: auto; margin: 0 0 -10px; padding: 10px 12px; border-radius: 10px;
+            background: none; border: 1px solid transparent; color: #B7D0DF; font: 600 13.5px/1.2 'DM Sans', 'Segoe UI', system-ui, sans-serif; text-align: left; box-sizing: border-box; overflow: visible;
+        }
+        html.fvh-on #fvBell:hover { background: rgba(255, 255, 255, 0.07); color: #FFFFFF; }
+        html.fvh-on #fvBell[aria-expanded="true"] { background: rgba(38, 180, 215, 0.18); border-color: rgba(38, 180, 215, 0.45); color: #FFFFFF; }
+        html.fvh-on #fvBell svg { width: 18px; height: 18px; margin-right: 10px; flex-shrink: 0; }
+        html.fvh-on #fvBell .fvh-lab { display: inline; }
+        html.fvh-on #fvBell .cnt { position: static; margin-left: auto; top: auto; right: auto; min-width: 20px; height: 20px; padding: 0 6px; border: 0; font-size: 11px; box-shadow: none; }
+    }
+    /* ---------- phones: the bell stays in the header, but quieter ---------- */
+    @media (max-width: 768px) {
+        html.fvh-on #fvBell { background: none; border: 0; box-shadow: none; width: 36px; height: 36px; top: 10px; right: 10px; color: #CFE3EE; }
+        html.fvh-on #fvBell svg { width: 20px; height: 20px; }
+        html.fvh-on #fvBell .fvh-lab { display: none; }
+        html.fvh-on #fvBell .cnt { top: 1px; right: -1px; min-width: 17px; height: 17px; padding: 0 4px; font-size: 10px; border-width: 2px; }
+        html.fvh-on #fvhWs { padding: 5px 8px; gap: 8px; max-width: 190px; width: auto; }
+        html.fvh-on #fvhWs .fvh-av { width: 24px; height: 24px; border-radius: 7px; font-size: 10.5px; }
+        html.fvh-on #fvhWs .fvh-txt small { display: none; }
+        html.fvh-on #fvhWs .fvh-txt b { font-size: 12.5px; }
+    }
+    html.fvh-on #fvBell .fvh-lab { font: inherit; }
+    html.fvh-on #fvBell:focus-visible { outline: 2px solid #26B4D7; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { html.fvh-on #fvhWs { transition: none; } }
+</style>
+<script>
+(function () {
+    'use strict';
+    try {
+        if (/[?&]classic\b/.test(window.location.search)) return;           // ?classic shows the old header, for comparing
+        var PALETTE = ['#F25438', '#0F8FB3', '#7C3AED', '#16A34A', '#D97706', '#DB2777', '#2563EB', '#0D9488'];
+        function el(id) { return document.getElementById(id); }
+        function plain(t) { return String(t == null ? '' : t).replace(/^\s*Org:\s*/i, '').replace(/\s+/g, ' ').trim(); }
+        function initials(name) {
+            var w = plain(name).split(' ').filter(function (x) { return /[A-Za-z0-9]/.test(x); });
+            if (!w.length) return '?';
+            if (w.length === 1) return w[0].replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase();
+            return (w[0].charAt(0) + w[1].charAt(0)).toUpperCase();
+        }
+        function colour(name) {
+            var h = 0, s = plain(name).toLowerCase(), i;
+            for (i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+            return PALETTE[h % PALETTE.length];
+        }
+        function currentName(sw, swOn, badge) {
+            try { var d = (typeof dashboardState !== 'undefined') ? dashboardState : null; if (d && d.workspace && d.workspace.companyName) return plain(d.workspace.companyName); } catch (e) { /* ignore */ }
+            if (swOn && sw.options && sw.selectedIndex >= 0 && sw.options[sw.selectedIndex]) return plain(sw.options[sw.selectedIndex].text);
+            return badge ? plain(badge.textContent) : '';
+        }
+
+        // ---------- build the card once, around the existing dropdown ----------
+        function ensureCard() {
+            var card = el('fvhWs'); if (card) return card;
+            var sw = el('workspaceSwitcher'), badge = el('staticOrgBadge'), anchor = sw || badge;
+            if (!anchor || !anchor.parentNode) return null;
+            card = document.createElement('div'); card.id = 'fvhWs';
+            card.innerHTML = '<span class="fvh-av" id="fvhAv" aria-hidden="true"></span><span class="fvh-txt"><small>Workspace</small><b id="fvhName"></b></span>' +
+                '<svg class="fvh-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+            anchor.parentNode.insertBefore(card, anchor);
+            if (sw) {
+                card.appendChild(sw);
+                if (!sw.getAttribute('aria-label')) sw.setAttribute('aria-label', 'Switch workspace');
+                sw.addEventListener('change', function () { setTimeout(sync, 60); });
+            }
+            return card;
+        }
+        // The bell keeps its own behaviour; it only gets a text label for the desktop menu row
+        function ensureLabel() {
+            var b = el('fvBell'); if (!b || b.querySelector('.fvh-lab')) return;
+            var l = document.createElement('span'); l.className = 'fvh-lab'; l.textContent = 'Notifications';
+            var svg = b.querySelector('svg'); if (svg && svg.nextSibling) b.insertBefore(l, svg.nextSibling); else b.appendChild(l);
+        }
+        function sync() {
+            try {
+                var card = ensureCard(); if (!card) return;
+                var root = document.documentElement; if (!root.classList.contains('fvh-on')) root.classList.add('fvh-on');
+                var sw = el('workspaceSwitcher'), badge = el('staticOrgBadge');
+                var swOn = !!sw && sw.style.display !== 'none' && (sw.options ? sw.options.length > 0 : true);
+                var name = currentName(sw, swOn, badge);
+                card.hidden = !name;
+                card.classList.toggle('fvh-pick', swOn && sw.options && sw.options.length > 0);
+                var nm = el('fvhName'), av = el('fvhAv');
+                if (nm && nm.textContent !== name) nm.textContent = name;
+                if (av) { var ini = initials(name), col = colour(name); if (av.textContent !== ini) av.textContent = ini; if (av.style.background !== col) av.style.background = col; }
+                ensureLabel();
+            } catch (e) { /* never let the header break the app */ }
+        }
+        sync();
+        setInterval(sync, 800);
+        window.__fvHeader = { sync: sync, initials: initials };
+    } catch (err) {
+        console.warn('Header tidy-up could not start', err);
+    }
+})();
+</script>
 
 
 </body>
