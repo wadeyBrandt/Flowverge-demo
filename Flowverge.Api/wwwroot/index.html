@@ -11611,6 +11611,398 @@
     }
 </style>
 
+<!-- ============================================================
+     FLOWVERGE · DARK MODE
+     Paste this whole block just BEFORE the closing </body> tag, as the LAST block (below every other block).
+     Adds an "Appearance" switch (Light / Dark / Auto) to the profile menu. The choice is remembered on each device.
+       - Dark styles for the screens and blocks built so far, plus a small safety net that fixes anything unreadable.
+       - Printing and the Weekly Summary document always stay light (they are meant for paper).
+       - Light stays the default until someone picks Dark or Auto, so nothing changes for anyone by surprise.
+     TO UNDO: delete this block, push, and press Ctrl+F5.
+     ============================================================ -->
+<style>
+    /* ---------- the Appearance switch (in the profile menu, both themes) ---------- */
+    .fvdm-row { padding: 8px 10px 10px; }
+    .fvdm-lab { display: block; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #7A8FA0; margin: 2px 2px 6px; }
+    .fvdm-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 3px; border-radius: 10px; background: #EEF3F8; }
+    .fvdm-seg button { display: flex; align-items: center; justify-content: center; gap: 5px; padding: 7px 4px; border: 0; border-radius: 8px; background: none; cursor: pointer;
+        font: 700 12px 'DM Sans', 'Segoe UI', system-ui, sans-serif; color: #566B7C; white-space: nowrap; }
+    .fvdm-seg button svg { width: 14px; height: 14px; flex-shrink: 0; }
+    .fvdm-seg button[aria-pressed="true"] { background: #FFFFFF; color: #0B2230; box-shadow: 0 1px 3px rgba(11, 34, 48, .18); }
+    .fvdm-seg button:focus-visible { outline: 2px solid #26B4D7; outline-offset: 1px; }
+    .fvdm-sep { height: 1px; background: #E1E8EF; margin: 4px 0; }
+    /* the Weekly Summary's Print button: dark navy text on cyan, in both themes */
+    html.fv-dark #fvReportOverlay .fvr-bar .btn-primary { color: #04202D; }
+</style>
+<style>
+@media screen {
+    html.fv-dark {
+        color-scheme: dark;
+        --dm-bg: #0B1721; --dm-bg2: #0E1D29; --dm-surface: #12232F; --dm-surface2: #172C3A;
+        --dm-line: #25394A; --dm-line2: #31506A; --dm-ink: #E8F1F6; --dm-ink2: #A9BECC; --dm-ink3: #8CA4B4; --dm-cyan: #4CC3E4;
+        /* the app's own colour variables, pointed at the dark palette */
+        --bg-deep: #0B1721; --bg-surface: #12232F; --bg-elevated: #172C3A;
+        --border-subtle: #25394A; --border-strong: #31506A;
+        --sky: #4CC3E4; --sky-hover: #7AD4EE;
+        --ink-primary: #E8F1F6; --ink-secondary: #A9BECC;
+        --shadow-card: 0 1px 2px rgba(0, 0, 0, .5), 0 10px 28px rgba(0, 0, 0, .35);
+        --green: #4ADE80; --amber: #FBBF24; --coral: #FF7A5C;
+    }
+    html.fv-dark * { scrollbar-color: #31506A transparent; }
+    html.fv-dark ::selection { background: rgba(38, 180, 215, .38); color: #FFFFFF; }
+    html.fv-dark body { background-color: var(--dm-bg) !important; background-image: none !important; color: var(--dm-ink); }
+    html.fv-dark :where(main, .modal-card, #fvNp, .fvm-sheet, #profileDropdown, .profile-menu) { color: var(--dm-ink); }
+    html.fv-dark :where(main, .modal-card, #fvNp) :where(h1, h2, h3, h4, h5) { color: var(--dm-ink); }
+    html.fv-dark .modal-backdrop { background: rgba(2, 9, 14, .72) !important; }
+
+    /* ---------- surfaces: cards, panels, dialogs, menus ---------- */
+    html.fv-dark .kpi-card, html.fv-dark .friction-banner, html.fv-dark .panel, html.fv-dark .appr-card, html.fv-dark .exec-stat, html.fv-dark .work-card,
+    html.fv-dark .modal-card, html.fv-dark .cmp-panel, html.fv-dark .cmp-tile, html.fv-dark .cmp-card, html.fv-dark .fvc-card, html.fv-dark .fvar-card,
+    html.fv-dark .fvd-card, html.fv-dark .fvds-row, html.fv-dark .fvns-sec, html.fv-dark .sla-strip, html.fv-dark .flow-node, html.fv-dark .wd-panel,
+    html.fv-dark .fvr-panel, html.fv-dark .fvk-panel, html.fv-dark #view-rework .fvr-tile, html.fv-dark #view-rework .fvk-tile,
+    html.fv-dark #fvNp, html.fv-dark .fvm-sheet, html.fv-dark #profileDropdown, html.fv-dark .profile-menu, html.fv-dark .auth-gate-card, html.fv-dark .stage-inspector {
+        background-color: var(--dm-surface) !important; background-image: none !important; border-color: var(--dm-line); color: var(--dm-ink);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 10px 26px rgba(0, 0, 0, .28);
+    }
+    html.fv-dark .modal-card, html.fv-dark #fvNp, html.fv-dark #profileDropdown, html.fv-dark .profile-menu, html.fv-dark .fvm-sheet { box-shadow: 0 24px 60px rgba(0, 0, 0, .6); border: 1px solid var(--dm-line2); }
+    html.fv-dark .work-card { border-color: var(--dm-line); }
+    html.fv-dark .work-card:hover { border-color: rgba(242, 84, 56, .75); }
+    /* inset areas and soft boxes */
+    html.fv-dark .stage-col, html.fv-dark .q-item, html.fv-dark .fvd-area, html.fv-dark .fvd-preview, html.fv-dark .fvar-card.default, html.fv-dark .cmp-empty, html.fv-dark .fvar-empty,
+    html.fv-dark #view-rework .fvr-empty, html.fv-dark #view-rework .fvk-empty, html.fv-dark .fvr-insight.flat, html.fv-dark .fvk-insight.flat, html.fv-dark .fvb-plan,
+    html.fv-dark .fvr-calc, html.fv-dark .fvr-meter, html.fv-dark .fvk-meter, html.fv-dark .wd-note, html.fv-dark .fvd-next, html.fv-dark .fvds-warn, html.fv-dark .fvd-step {
+        background-color: var(--dm-bg2) !important; border-color: var(--dm-line) !important; color: var(--dm-ink2);
+    }
+    html.fv-dark .stage-col { border: 1px solid var(--dm-line); }
+    html.fv-dark .fvd-area.on { background-color: rgba(38, 180, 215, .14) !important; border-color: #26B4D7 !important; }
+    html.fv-dark .fvd-step.done { background-color: rgba(34, 197, 94, .1) !important; border-color: rgba(34, 197, 94, .35) !important; }
+    html.fv-dark .fvd-step:hover:not(.done) { background-color: rgba(38, 180, 215, .12) !important; border-color: #26B4D7 !important; }
+
+    /* ---------- text ---------- */
+    html.fv-dark .eyebrow, html.fv-dark .fvar-eyebrow, html.fv-dark .fvr-eyebrow, html.fv-dark #view-rework .fvr-eyebrow, html.fv-dark .fvc-eyebrow { color: var(--dm-cyan); }
+    html.fv-dark .kpi-card .lbl, html.fv-dark .kpi-card .sub, html.fv-dark .cmp-tile .l, html.fv-dark .cmp-tile .s, html.fv-dark .cmp-note, html.fv-dark .cmp-prog,
+    html.fv-dark .fvb-meta, html.fv-dark .fvb-note, html.fv-dark .fvb-sub, html.fv-dark .fvb-muted, html.fv-dark .fvb-ex, html.fv-dark .fvar-sub, html.fv-dark .fvar-lbl,
+    html.fv-dark .fvar-rule, html.fv-dark .fvar-hint, html.fv-dark .fvd-sub, html.fv-dark .fvd-lead, html.fv-dark .fvd-meta, html.fv-dark .fvd-hint, html.fv-dark .fvns-lead,
+    html.fv-dark .fvns-sub, html.fv-dark .fvds-meta, html.fv-dark .fvds-detail, html.fv-dark .fvds-empty, html.fv-dark #view-rework .fvr-note, html.fv-dark #view-rework .fvr-sub,
+    html.fv-dark .fvr-hint, html.fv-dark .fvr-mof, html.fv-dark .fvn-item .s, html.fv-dark .fvn-item .w, html.fv-dark .fvn-foot, html.fv-dark .wd-sub, html.fv-dark .wd-info,
+    html.fv-dark .wd-empty, html.fv-dark .fvc-sub, html.fv-dark .fvd-row .fvd-hint, html.fv-dark .meta-row, html.fv-dark .q-meta, html.fv-dark .q-brief, html.fv-dark .field label.hint {
+        color: var(--dm-ink2);
+    }
+    html.fv-dark .fvr-mlabel, html.fv-dark .fvns-h, html.fv-dark .fvn-group, html.fv-dark .fvm-title, html.fv-dark .fvdm-lab, html.fv-dark .fvar-lbl, html.fv-dark .wd-sub { color: var(--dm-ink3); }
+    html.fv-dark .fvb-link, html.fv-dark .fvr-link, html.fv-dark .fvk-link, html.fv-dark .fvd-link, html.fv-dark .fvn-link, html.fv-dark .fvns-linkbtn, html.fv-dark .fvf-forgot button,
+    html.fv-dark .cmp-link, html.fv-dark .fvr-row .fvr-link { color: var(--dm-cyan); }
+    html.fv-dark .field label { color: var(--dm-ink); }
+    html.fv-dark .fvr-mhead strong, html.fv-dark .fvr-tile .n, html.fv-dark .fvr-panel h3, html.fv-dark .q-title, html.fv-dark .work-card h4, html.fv-dark .appr-card h4, html.fv-dark .fvd-area b, html.fv-dark .fvd-step b { color: var(--dm-ink); }
+    html.fv-dark .q-ref, html.fv-dark .fvds-hint, html.fv-dark .fvd-area .sets { color: #7DD3EA; }
+    html.fv-dark .q-note { color: #FCD34D; }
+    html.fv-dark .ref-tag, html.fv-dark .fvd-area .pain, html.fv-dark .fvd-step small { color: var(--dm-ink2); }
+
+    /* ---------- forms and buttons ---------- */
+    html.fv-dark .field input, html.fv-dark .field select, html.fv-dark .field textarea, html.fv-dark #intakeModal textarea, html.fv-dark .modal-card textarea,
+    html.fv-dark #wdModal textarea, html.fv-dark #fvbCost input, html.fv-dark #fvbCamp input, html.fv-dark #fvrModal input, html.fv-dark #fvkModal input,
+    html.fv-dark .fvc-bar select, html.fv-dark #fvarModal input, html.fv-dark #fvarModal select, html.fv-dark select#fvcCamp {
+        background-color: var(--dm-surface2) !important; color: var(--dm-ink) !important; border-color: var(--dm-line2) !important;
+    }
+    html.fv-dark .field input::placeholder, html.fv-dark .field textarea::placeholder, html.fv-dark textarea::placeholder, html.fv-dark input::placeholder { color: #6F889A; }
+    html.fv-dark .field input:focus, html.fv-dark .field select:focus, html.fv-dark .field textarea:focus { border-color: #26B4D7 !important; box-shadow: 0 0 0 3px rgba(38, 180, 215, .28); }
+    html.fv-dark .field input:disabled, html.fv-dark .field select:disabled { opacity: .6; }
+    html.fv-dark .btn-ghost, html.fv-dark .fvar-btn:not(.primary), html.fv-dark .fvc-btn, html.fv-dark .fvds-act, html.fv-dark .fvr-btns button, html.fv-dark .fvs-btns button, html.fv-dark .fvns-seg button.on,
+    html.fv-dark .fvk-btns button, html.fv-dark .fvc-seg button.on {
+        background-color: var(--dm-surface2) !important; color: var(--dm-ink) !important; border-color: var(--dm-line2) !important;
+    }
+    html.fv-dark .btn-ghost:hover, html.fv-dark .fvar-btn:not(.primary):hover:not(:disabled), html.fv-dark .fvc-btn:hover, html.fv-dark .fvds-act:hover:not(:disabled),
+    html.fv-dark .fvr-btns button:hover, html.fv-dark .fvs-btns button:hover, html.fv-dark .fvk-btns button:hover { background-color: #1E3647 !important; border-color: #4CC3E4 !important; }
+    html.fv-dark .fvs-btns button.fvs-go, html.fv-dark .fvr-btns button.go, html.fv-dark .fvk-btns button.go { background-color: #F59E0B !important; border-color: #F59E0B !important; color: #3B2300 !important; }
+    html.fv-dark .fvar-btn.bad, html.fv-dark .wd-del, html.fv-dark .fvb-del { color: #FCA5A5 !important; border-color: rgba(239, 68, 68, .5) !important; }
+    html.fv-dark .fvar-btn.bad:hover:not(:disabled), html.fv-dark .wd-del:hover, html.fv-dark .fvb-del:hover { background-color: rgba(239, 68, 68, .16) !important; }
+    html.fv-dark .fvr-seg, html.fv-dark .fvk-seg, html.fv-dark .fvc-seg, html.fv-dark .fvn-tabs button.on { background-color: var(--dm-bg2) !important; }
+    html.fv-dark .fvr-seg button.on, html.fv-dark .fvk-seg button.on, html.fv-dark .fvc-seg button.on, html.fv-dark .fvn-tabs button.on { background-color: #25394A !important; color: var(--dm-ink) !important; box-shadow: none; }
+    html.fv-dark .fvr-seg button, html.fv-dark .fvk-seg button, html.fv-dark .fvc-seg button, html.fv-dark .fvn-tabs button { color: var(--dm-ink2); }
+    html.fv-dark #wdGo { background-color: #DC2626 !important; border-color: #DC2626 !important; color: #FFFFFF !important; }
+
+    /* ---------- tables ---------- */
+    html.fv-dark .cmp-table th, html.fv-dark #view-rework .fvr-table th, html.fv-dark .fvd-table th, html.fv-dark .fvns-tbl th, html.fv-dark .fvk-table th { color: var(--dm-ink3); border-color: var(--dm-line) !important; }
+    html.fv-dark .cmp-table td, html.fv-dark #view-rework .fvr-table td, html.fv-dark .fvd-table td, html.fv-dark .fvns-tbl td, html.fv-dark .fvk-table td { color: var(--dm-ink); border-color: var(--dm-line) !important; }
+    html.fv-dark .cmp-table tr:hover td { background-color: rgba(255, 255, 255, .03); }
+
+    /* ---------- chips and badges (tinted, not pastel) ---------- */
+    html.fv-dark .fvb-chip.ok, html.fv-dark .fvr-chip.ok, html.fv-dark .fvk-chip.ok, html.fv-dark .fvns-chip.Sent, html.fv-dark .fvds-chip.Sent, html.fv-dark .sla-pillx.ok, html.fv-dark .fvd-chip.ok,
+    html.fv-dark .health-OnTrack, html.fv-dark .cmp-chip.green, html.fv-dark .fvar-step.done, html.fv-dark .chip.fvr-brief-chip.ok { background-color: rgba(34, 197, 94, .15) !important; color: #86EFAC !important; border-color: rgba(34, 197, 94, .42) !important; }
+    html.fv-dark .fvb-chip.watch, html.fv-dark .fvr-chip.warn, html.fv-dark .fvk-chip.warn, html.fv-dark .fvns-chip.Pending, html.fv-dark .fvds-chip.Pending, html.fv-dark .sla-pillx.urgent,
+    html.fv-dark .health-NeedsApproval, html.fv-dark .cmp-chip.amber, html.fv-dark .fvar-step.cur, html.fv-dark .chip.fvr-brief-chip.warn, html.fv-dark .fvar-cond.all { background-color: rgba(245, 158, 11, .16) !important; color: #FCD34D !important; border-color: rgba(245, 158, 11, .45) !important; }
+    html.fv-dark .fvb-chip.over, html.fv-dark .fvr-chip.bad, html.fv-dark .fvk-chip.bad, html.fv-dark .fvns-chip.Failed, html.fv-dark .fvds-chip.Failed, html.fv-dark .sla-pillx.late,
+    html.fv-dark .health-AtRisk, html.fv-dark .cmp-chip.red, html.fv-dark .chip.fvr-brief-chip.bad { background-color: rgba(239, 68, 68, .17) !important; color: #FCA5A5 !important; border-color: rgba(239, 68, 68, .5) !important; }
+    html.fv-dark .fvr-chip.good, html.fv-dark .fvk-chip.good, html.fv-dark .cmp-chip.blue, html.fv-dark .fvd-rec, html.fv-dark .chip.fvb-budget-chip, html.fv-dark .fvd-chip.info { background-color: rgba(38, 180, 215, .16) !important; color: #7DD3EA !important; border-color: rgba(38, 180, 215, .48) !important; }
+    html.fv-dark .fvb-chip.none, html.fv-dark .fvr-chip.none, html.fv-dark .fvk-chip.none, html.fv-dark .fvns-chip.Skipped, html.fv-dark .fvds-chip.Skipped, html.fv-dark .cmp-chip.grey, html.fv-dark .fvd-chip.no,
+    html.fv-dark .fvar-tag, html.fv-dark .fvar-step:not(.done):not(.cur), html.fv-dark .fvar-cond, html.fv-dark .chip, html.fv-dark .count-pill, html.fv-dark .cmp-chip {
+        background-color: rgba(148, 163, 184, .13) !important; color: #C3D1DB !important; border-color: rgba(148, 163, 184, .32) !important;
+    }
+    html.fv-dark .fvar-step.done { background-color: rgba(34, 197, 94, .15) !important; }
+    html.fv-dark .sla-pillx { background-clip: padding-box; }
+    html.fv-dark .sla-pillx.zero { opacity: .62; }
+    html.fv-dark .fvr-bar-track, html.fv-dark .cmp-bar, html.fv-dark .fvd-bar { background-color: #1E3040 !important; }
+    html.fv-dark .fvr-bar > i, html.fv-dark .cmp-bar > i { filter: none; }
+
+    /* ---------- callouts ---------- */
+    html.fv-dark .fvs-warn, html.fv-dark .fvr-weak, html.fv-dark .fvk-weak, html.fv-dark .cmp-alert, html.fv-dark .fvd-note, html.fv-dark .fvar-note, html.fv-dark .fvns-note {
+        background-color: rgba(245, 158, 11, .12) !important; border-color: rgba(245, 158, 11, .45) !important; color: #FCD34D !important;
+    }
+    html.fv-dark .fvs-warn strong, html.fv-dark .fvr-weak strong, html.fv-dark .fvk-weak strong, html.fv-dark .cmp-alert strong, html.fv-dark .fvs-warn p { color: #FDE68A !important; }
+    html.fv-dark #wdWarn { background-color: rgba(239, 68, 68, .13) !important; border-color: rgba(239, 68, 68, .5) !important; color: #FCA5A5 !important; }
+    html.fv-dark #wdWarn strong { color: #FECACA !important; }
+    html.fv-dark .fvar-info, html.fv-dark .fvr-insight:not(.flat), html.fv-dark .fvk-insight:not(.flat) { background-color: rgba(38, 180, 215, .12) !important; border-color: rgba(38, 180, 215, .4) !important; color: #BFE9F5 !important; }
+    html.fv-dark .fvr-insight b, html.fv-dark .fvk-insight b { color: #FFFFFF; }
+    html.fv-dark .fvd-done { background-image: none !important; background-color: rgba(34, 197, 94, .1) !important; border-color: rgba(34, 197, 94, .4) !important; }
+    html.fv-dark .fvd-done h3 { color: #86EFAC; }
+    html.fv-dark .fvd-up { color: #86EFAC; } html.fv-dark .fvd-down { color: #FCA5A5; }
+    html.fv-dark .fvr-err, html.fv-dark .fvb-err, html.fv-dark .fvar-err, html.fv-dark #wdErr, html.fv-dark #fvarErr, html.fv-dark .fvd-err { color: #FCA5A5; }
+    html.fv-dark .fvb-sub .over, html.fv-dark .fvds-note.bad, html.fv-dark .fvr-note.bad { color: #FCA5A5; } html.fv-dark .fvb-sub .ok, html.fv-dark .fvds-note.ok { color: #86EFAC; }
+    html.fv-dark .fvds-note.mid { color: #FCD34D; }
+
+    /* ---------- profile menu, notification panel, "More" sheet ---------- */
+    html.fv-dark .profile-item, html.fv-dark .fvm-item { color: var(--dm-ink); }
+    html.fv-dark .profile-item:hover, html.fv-dark .fvn-item:hover, html.fv-dark .fvm-item:active, html.fv-dark .fvm-item:focus-visible { background-color: var(--dm-surface2) !important; }
+    html.fv-dark .profile-item.danger { color: #FCA5A5; }
+    html.fv-dark .profile-menu-sep, html.fv-dark .fvdm-sep { background-color: var(--dm-line) !important; }
+    html.fv-dark .role-chip { background-color: rgba(38, 180, 215, .16) !important; color: #7DD3EA !important; border-color: rgba(38, 180, 215, .48) !important; }
+    html.fv-dark .fvn-head, html.fv-dark .fvn-tabs, html.fv-dark .fvn-foot, html.fv-dark .fvn-item { border-color: var(--dm-line) !important; }
+    html.fv-dark .fvn-item.unread { background-color: rgba(38, 180, 215, .1) !important; }
+    html.fv-dark .fvn-x { color: var(--dm-ink2); }
+    html.fv-dark .fvm-item.on { background-color: rgba(38, 180, 215, .18) !important; color: #7DD3EA; }
+    html.fv-dark .fvm-grab { background-color: #31506A; }
+    html.fv-dark .fvm-item svg { color: var(--dm-ink2); }
+    html.fv-dark .fvdm-seg { background-color: var(--dm-bg2); }
+    html.fv-dark .fvdm-seg button { color: var(--dm-ink2); }
+    html.fv-dark .fvdm-seg button[aria-pressed="true"] { background-color: #25394A; color: var(--dm-ink); box-shadow: none; }
+
+    /* ---------- toasts keep their dark look, with an edge so they stand out ---------- */
+    html.fv-dark #fvarToast, html.fv-dark #fvbToast, html.fv-dark #wdToast, html.fv-dark #fvkToast, html.fv-dark #fvAuthToast { border: 1px solid var(--dm-line2); }
+
+    /* ---------- the sidebar and footer are already dark: give them a clear edge against the page ---------- */
+    html.fv-dark #appShell > .topbar { border-right-color: rgba(76, 195, 228, .22); }
+    html.fv-dark .fv-footer { border-top-color: #F25438; }
+}
+</style>
+<script>
+(function () {
+    'use strict';
+    try {
+        var KEY = 'fv_theme', root = document.documentElement;
+        var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : { matches: false };
+        var PAL = { bg: '#0B1721', bg2: '#0E1D29', surface: '#12232F', surface2: '#172C3A', line: '#25394A', ink: '#E8F1F6', ink2: '#A9BECC', ink3: '#C9D8E2' };
+        var SVG = {
+            light: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+            dark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>',
+            auto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>'
+        };
+        function el(id) { return document.getElementById(id); }
+
+        // ---------- the saved choice ----------
+        var memPref = null;   // used only when the browser will not let us store the choice (for example, all cookies blocked)
+        function pref() { try { var v = localStorage.getItem(KEY); return (v === 'dark' || v === 'auto') ? v : 'light'; } catch (e) { return memPref || 'light'; } }
+        function wantsDark(p) { return p === 'dark' || (p === 'auto' && !!mq.matches); }
+
+        // ---------- the safety net: fixes anything the dark styles do not cover ----------
+        var F = { saved: new WeakMap(), touched: new Set(), mo: null, timer: 0, queue: new Set(), running: false };
+        function rgba(s) {
+            var m = /rgba?\(([^)]+)\)/.exec(s || ''); if (!m) return null;
+            var p = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number);
+            if (p.length < 3 || p.slice(0, 3).some(isNaN)) return null;
+            return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+        }
+        function lin(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+        function lum(c) { return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b); }
+        function contrast(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+        function blend(top, under) { var a = top.a; return { r: top.r * a + under.r * (1 - a), g: top.g * a + under.g * (1 - a), b: top.b * a + under.b * (1 - a), a: 1 }; }
+        function hex(c) { function h(n) { n = Math.max(0, Math.min(255, Math.round(n))); return (n < 16 ? '0' : '') + n.toString(16); } return '#' + h(c.r) + h(c.g) + h(c.b); }
+        function hsl(c) {
+            var r = c.r / 255, g = c.g / 255, b = c.b / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, h = 0, s = 0, d = mx - mn;
+            if (d) { s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? ((g - b) / d + (g < b ? 6 : 0)) : (mx === g ? (b - r) / d + 2 : (r - g) / d + 4); h *= 60; }
+            return { h: h, s: s, l: l };
+        }
+        function fromHsl(h, s, l) {
+            function f(n) { var k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return l - a * Math.max(-1, Math.min(k - 3, Math.min(9 - k, 1))); }
+            return { r: f(0) * 255, g: f(8) * 255, b: f(4) * 255, a: 1 };
+        }
+        function chroma(c) { return Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b); }
+        function firstColour(img) { var m = /rgba?\([^)]+\)/.exec(img || ''); return m ? rgba(m[0]) : null; }
+        function baseBg() { var c = rgba(getComputedStyle(document.body).backgroundColor); return (c && c.a >= 0.98) ? c : { r: 11, g: 23, b: 33, a: 1 }; }
+        function bgOf(node) {
+            var layers = [], n = node;
+            while (n && n.nodeType === 1) {
+                var cs = getComputedStyle(n), c = rgba(cs.backgroundColor);
+                if (c && c.a > 0) { layers.push(c); if (c.a >= 0.98) break; }
+                else if (cs.backgroundImage && cs.backgroundImage.indexOf('gradient') >= 0) { var g = firstColour(cs.backgroundImage); if (g && g.a > 0) { layers.push(g); if (g.a >= 0.98) break; } }
+                n = n.parentElement;
+            }
+            var out = baseBg();
+            for (var i = layers.length - 1; i >= 0; i--) out = blend(layers[i], out);
+            return out;
+        }
+        function setProp(node, prop, val) {
+            var rec = F.saved.get(node); if (!rec) { rec = {}; F.saved.set(node, rec); }
+            if (!rec[prop]) rec[prop] = { v: node.style.getPropertyValue(prop), p: node.style.getPropertyPriority(prop) };
+            node.style.setProperty(prop, val, 'important');
+            rec[prop].set = node.style.getPropertyValue(prop); F.touched.add(node);
+        }
+        function restoreAll() {
+            F.touched.forEach(function (node) {
+                var rec = F.saved.get(node); if (!rec) return;
+                Object.keys(rec).forEach(function (prop) {
+                    if (node.style.getPropertyValue(prop) === rec[prop].set) {
+                        if (rec[prop].v) node.style.setProperty(prop, rec[prop].v, rec[prop].p); else node.style.removeProperty(prop);
+                    }
+                });
+                if (!node.getAttribute('style')) node.removeAttribute('style');      // leave no empty style="" behind
+                F.saved.delete(node);
+            });
+            F.touched.clear();
+        }
+        function textColourFor(fg, bg) {
+            var hs = hsl(fg), l = lum(fg), dark = lum(bg) < 0.4, want;
+            if (!dark) return '#0B2230';
+            if (hs.s < 0.14 || (hs.h >= 185 && hs.h <= 230 && hs.s < 0.45) || hs.l < 0.2) want = l < 0.05 ? PAL.ink : (l < 0.22 ? PAL.ink2 : PAL.ink3);
+            else {
+                for (var L = 0.72; L <= 0.94; L += 0.04) { var c = fromHsl(hs.h, Math.max(hs.s, 0.55), L); if (contrast(c, bg) >= 4.5) return hex(c); }
+                return PAL.ink;
+            }
+            var wc = rgba('rgb(' + parseInt(want.slice(1, 3), 16) + ',' + parseInt(want.slice(3, 5), 16) + ',' + parseInt(want.slice(5, 7), 16) + ')');
+            return contrast(wc, bg) >= 4.5 ? want : PAL.ink;
+        }
+        var SIDES = ['top', 'right', 'bottom', 'left'];
+        function skip(node) {
+            if (node.nodeType !== 1) return true;
+            var t = node.tagName;
+            if (t === 'SCRIPT' || t === 'STYLE' || t === 'NOSCRIPT' || t === 'SVG' || t === 'svg' || t === 'OPTION' || t === 'PATH' || t === 'LINK' || t === 'META') return true;
+            return !!(node.closest && node.closest('#fvReportOverlay, [data-fvdm-skip]'));
+        }
+        function hasText(node) { for (var c = node.firstChild; c; c = c.nextSibling) { if (c.nodeType === 3 && /\S/.test(c.nodeValue)) return true; } return false; }
+        function fixNode(node) {
+            if (skip(node)) return;
+            var cs = getComputedStyle(node); if (cs.display === 'none') return;
+            // 1. plain light backgrounds become dark surfaces
+            var bg = rgba(cs.backgroundColor);
+            if (bg && bg.a >= 0.9 && chroma(bg) <= 24) {
+                var L = lum(bg);
+                if (L >= 0.8) setProp(node, 'background-color', L >= 0.97 ? PAL.surface : (L >= 0.92 ? PAL.surface2 : PAL.bg2));
+            }
+            // 1b. a light gradient made only of plain light colours becomes one dark surface
+            var gi = cs.backgroundImage;
+            if (gi && gi.indexOf('gradient') >= 0) {
+                var cols = gi.match(/rgba?\([^)]+\)/g) || [], allLight = cols.length > 0, sum = 0;
+                cols.forEach(function (t) { var c = rgba(t); if (!c || c.a < 0.9 || chroma(c) > 24 || lum(c) < 0.8) allLight = false; else sum += lum(c); });
+                if (allLight) { setProp(node, 'background-image', 'none'); setProp(node, 'background-color', (sum / cols.length) >= 0.95 ? PAL.surface : PAL.surface2); }
+            }
+            // 2. plain light borders
+            for (var i = 0; i < 4; i++) {
+                var s = SIDES[i];
+                if (parseFloat(cs['border-' + s + '-width']) > 0 && cs['border-' + s + '-style'] !== 'none') {
+                    var bc = rgba(cs['border-' + s + '-color']);
+                    if (bc && bc.a >= 0.5 && chroma(bc) <= 30 && lum(bc) >= 0.55) setProp(node, 'border-' + s + '-color', PAL.line);
+                }
+            }
+            // 3. text that cannot be read
+            var tag = node.tagName;
+            if (hasText(node) || tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'BUTTON') {
+                var fg = rgba(cs.color); if (!fg) return;
+                var under = bgOf(node);
+                if (fg.a < 1) fg = blend(fg, under);
+                var now = contrast(fg, under);
+                if (now < 4.5) {
+                    var nc = textColourFor(fg, under), cc = rgba('rgb(' + parseInt(nc.slice(1, 3), 16) + ',' + parseInt(nc.slice(3, 5), 16) + ',' + parseInt(nc.slice(5, 7), 16) + ')');
+                    if (cc && contrast(cc, under) > now + 0.4) setProp(node, 'color', nc);      // only ever an improvement
+                }
+            }
+        }
+        function scan(rootNode) {
+            if (!rootNode || rootNode.nodeType !== 1 || skip(rootNode)) return;
+            var list = [rootNode], w = document.createTreeWalker(rootNode, NodeFilter.SHOW_ELEMENT, null);
+            while (w.nextNode()) list.push(w.currentNode);
+            F.running = true;
+            for (var i = 0; i < list.length; i++) { try { fixNode(list[i]); } catch (e) { /* skip this element */ } }
+            F.running = false;
+            if (F.mo) F.mo.takeRecords();          // our own changes are not news
+        }
+        function schedule(nodeOrNull) {
+            if (nodeOrNull) F.queue.add(nodeOrNull);
+            if (F.timer) return;
+            F.timer = setTimeout(function () {
+                F.timer = 0;
+                if (!root.classList.contains('fv-dark')) { F.queue.clear(); return; }
+                var roots = Array.from(F.queue); F.queue.clear();
+                roots = roots.filter(function (n) { return n.isConnected && !roots.some(function (o) { return o !== n && o.contains && o.contains(n); }); });
+                roots.forEach(scan);
+            }, 120);
+        }
+        function startFix() {
+            if (!F.mo && window.MutationObserver) {
+                F.mo = new MutationObserver(function (muts) {
+                    if (F.running) return;
+                    muts.forEach(function (m) {
+                        if (m.type === 'childList') { m.addedNodes.forEach(function (n) { if (n.nodeType === 1) F.queue.add(n); }); }
+                        else if (m.target && m.target.nodeType === 1) F.queue.add(m.target);
+                    });
+                    if (F.queue.size) schedule(null);
+                });
+            }
+            if (F.mo) F.mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'open'] });
+            scan(document.body);
+        }
+        function stopFix() { if (F.mo) { F.mo.disconnect(); } F.queue.clear(); restoreAll(); }
+
+        // ---------- applying the choice ----------
+        function apply() {
+            var p = pref(), d = wantsDark(p), was = root.classList.contains('fv-dark');
+            root.classList.toggle('fv-dark', d);
+            root.setAttribute('data-fv-theme', p);
+            if (d) { if (!was) setTimeout(startFix, 0); else startFix(); } else if (was) stopFix();
+            syncUi();
+        }
+        function setPref(p) { memPref = p; try { localStorage.setItem(KEY, p); } catch (e) { /* the choice just will not be remembered next time */ } apply(); }
+
+        // ---------- the Appearance switch in the profile menu ----------
+        function syncUi() {
+            var p = pref();
+            document.querySelectorAll('#fvdmRow button[data-fvdm]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-fvdm') === p)); });
+        }
+        function addRow() {
+            var menu = el('profileDropdown') || document.querySelector('.profile-menu'); if (!menu) return;
+            if (el('fvdmRow') && menu.contains(el('fvdmRow'))) return;
+            var row = document.createElement('div'); row.id = 'fvdmRow'; row.className = 'fvdm-row'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Appearance');
+            row.innerHTML = '<span class="fvdm-lab">Appearance</span><div class="fvdm-seg">' +
+                '<button type="button" data-fvdm="light" aria-pressed="false">' + SVG.light + 'Light</button>' +
+                '<button type="button" data-fvdm="dark" aria-pressed="false">' + SVG.dark + 'Dark</button>' +
+                '<button type="button" data-fvdm="auto" aria-pressed="false" title="Follow this device\'s setting">' + SVG.auto + 'Auto</button></div>';
+            row.addEventListener('click', function (e) {
+                var b = e.target.closest ? e.target.closest('button[data-fvdm]') : null; if (!b) return;
+                e.stopPropagation(); setPref(b.getAttribute('data-fvdm'));
+            });
+            var items = menu.querySelectorAll('.profile-item'), before = null, i;
+            for (i = 0; i < items.length; i++) { if (/switch account/i.test(items[i].textContent || '')) { before = items[i]; break; } }
+            if (!before) before = el('fvPwItem');
+            if (before && before.parentNode === menu) menu.insertBefore(row, before); else menu.appendChild(row);
+            // a divider above only if the menu does not already have one there, and always one below
+            var prev = row.previousElementSibling;
+            if (!(prev && /sep|divider/i.test(String(prev.className)))) { var top = document.createElement('div'); top.className = 'fvdm-sep profile-menu-sep'; row.insertBefore(top, row.firstChild); }
+            var bottom = document.createElement('div'); bottom.className = 'fvdm-sep profile-menu-sep'; bottom.style.marginTop = '8px'; row.appendChild(bottom);
+            syncUi();
+        }
+
+        // ---------- keep everything in step ----------
+        window.addEventListener('storage', function (e) { if (e.key === KEY) apply(); });
+        if (mq.addEventListener) mq.addEventListener('change', function () { if (pref() === 'auto') apply(); });
+        else if (mq.addListener) mq.addListener(function () { if (pref() === 'auto') apply(); });
+        // Printing and "Save as PDF" are always light
+        var printing = false;
+        window.addEventListener('beforeprint', function () { if (root.classList.contains('fv-dark')) { printing = true; if (F.mo) F.mo.disconnect(); restoreAll(); root.classList.remove('fv-dark'); } });
+        window.addEventListener('afterprint', function () { if (printing) { printing = false; apply(); } });
+        apply();
+        addRow(); setInterval(addRow, 1500);
+        window.__fvTheme = { get: pref, set: setPref, isDark: function () { return root.classList.contains('fv-dark'); }, scan: function (n) { scan(n || document.body); }, touched: function () { return F.touched.size; } };
+    } catch (err) { console.warn('Dark mode could not start', err); }
+})();
+</script>
+
 
 </body>
 </html>
