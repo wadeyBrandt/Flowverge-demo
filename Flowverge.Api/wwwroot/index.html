@@ -10450,12 +10450,12 @@
             if (r.budget != null && r.budget > 0) {
                 var pct = Math.round(100 * r.forecast / r.budget), width = Math.max(0, Math.min(100, pct));
                 var barCls = r.health === 'over' ? 'red' : (r.health === 'watch' ? 'amber' : 'green');
-                body += '<div class="cmp-prog"><span><strong>Forecast ' + esc(money(r.forecast)) + '</strong> of ' + esc(money(r.budget)) + '</span><span>' + pct + '%</span></div>' +
+                body += '<div class="cmp-prog"><span><strong>Forecast ' + esc(money(r.forecast)) + '</strong> of ' + esc(money(r.budget)) + '</span><span>' + (pct > 999 ? '999%+' : pct + '%') + '</span></div>' +
                     '<div class="cmp-bar"><i class="' + barCls + '" style="width:' + width + '%"></i></div>';
             } else {
                 body += '<p class="cmp-note">' + (edit ? 'No budget is set for this campaign yet. Set one to see how the forecast compares.' : 'No budget is set for this campaign yet.') + '</p>';
             }
-            var left = r.remaining == null ? '\u2014' : (r.remaining < 0 ? money(-r.remaining) + ' over' : money(r.remaining));
+            var left = r.remaining == null ? '\u2014' : (r.remaining < 0 ? money(-r.remaining): money(r.remaining));
             body += '<div class="cmp-tiles">' +
                 tileHtml('Budget', r.budget != null ? money(r.budget) : '\u2014', 'excl. VAT', '#0F8FB3') +
                 tileHtml('Planned', money(r.planned), 'sum of request budgets', '#26B4D7') +
