@@ -11575,6 +11575,41 @@
 })();
 </script>
 
+<!-- ============================================================
+     FLOWVERGE · ALIGNED KPI TILES AND A ONE-LINE SLA WATCH   (CSS only)
+     Paste just BEFORE </body>, as the LAST block. Nothing else changes.
+       - In every row of tiles, the labels, the big numbers and the small descriptions line up with each other,
+         even when one label wraps onto two lines (for example "ACTIVE DELIVERABLES").
+       - On phones the SLA watch strip shows its title on one line and all three counts side by side on the next.
+     TO UNDO: delete this block, push, Ctrl+F5.
+     ============================================================ -->
+<style>
+    /* ---------- tiles: each tile shares its three rows (label, number, description) with the tiles beside it ---------- */
+    .kpi-grid { align-items: stretch; }
+    .kpi-card { box-sizing: border-box; }
+
+    @supports (grid-template-rows: subgrid) {
+        .kpi-card { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; align-content: start; }
+        .kpi-card .lbl { grid-row: 1; align-self: start; }
+        .kpi-card .num { grid-row: 2; align-self: start; }
+        .kpi-card .sub { grid-row: 3; align-self: start; }
+    }
+    /* older browsers: give label and description room for two lines, so rows still line up on narrow screens */
+    @supports not (grid-template-rows: subgrid) {
+        @media (max-width: 700px) {
+            .kpi-card .lbl { min-height: 3em; }
+            .kpi-card .sub { min-height: 3em; }
+        }
+    }
+
+    /* ---------- phones: SLA watch on two tidy lines ---------- */
+    @media (max-width: 640px) {
+        .sla-strip { flex-wrap: wrap !important; row-gap: 8px; column-gap: 8px; align-items: center; }
+        .sla-strip .ttl { flex: 0 0 100%; margin: 0; }
+        .sla-strip .sla-pillx { flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap; padding-left: 6px; padding-right: 6px; font-size: 12px; }
+        .sla-strip .hint { flex: 0 0 100%; margin: 2px 0 0 !important; text-align: left; }
+    }
+</style>
 
 
 </body>
