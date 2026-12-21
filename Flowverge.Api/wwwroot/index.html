@@ -10594,6 +10594,165 @@
 })();
 </script>
 
+<!-- ============================================================
+     FLOWVERGE · BUDGET: "ARE YOU SURE?" FOR UNUSUALLY LARGE AMOUNTS
+     Paste this whole block just BEFORE the closing </body> tag, as the LAST block
+     (below the Budget tracking block). It needs no server change.
+     When someone saves an actual cost or a campaign budget that looks like a typing slip
+     (for example an extra zero), the dialog asks them to confirm before it is saved.
+     ============================================================ -->
+<style>
+    .fvs-warn { margin: 0 0 12px; padding: 11px 13px; border-radius: 12px; background: #FFFBEB; border: 1px solid #FCD34D; color: #78350F; font-size: 13px; line-height: 1.45; }
+    .fvs-warn strong { display: block; font-size: 14px; margin-bottom: 4px; color: #92400E; }
+    .fvs-warn ul { margin: 4px 0 6px 18px; padding: 0; }
+    .fvs-warn li { margin: 2px 0; overflow-wrap: anywhere; }
+    .fvs-warn p { margin: 0 0 10px; color: #92400E; }
+    .fvs-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .fvs-btns button { font-family: inherit; font-size: 13px; font-weight: 700; padding: 8px 14px; border-radius: 10px; cursor: pointer; border: 1px solid #CFDCE6; background: #FFFFFF; color: #0B2230; }
+    .fvs-btns button:hover { border-color: #26B4D7; background: #F3FAFD; }
+    .fvs-btns button.fvs-go { background: #F59E0B; border-color: #F59E0B; color: #3B2300; }
+    .fvs-btns button.fvs-go:hover { background: #D98706; border-color: #D98706; }
+    .fvs-btns button:focus-visible { outline: 2px solid #26B4D7; outline-offset: 2px; }
+</style>
+<script>
+(function () {
+    'use strict';
+    try {
+        // What counts as "unusually large" (change these numbers to taste)
+        var RATIO = 10;                    // this many times bigger than what it is compared with
+        var ITEM_FLOOR = 10000;            // ...but only for amounts of at least R10 000
+        var CAMP_FLOOR = 100000;           // ...and R100 000 for a whole campaign
+        var ITEM_ABSOLUTE = 10000000;      // a single request of R10 million or more is always questioned
+        var CAMP_ABSOLUTE = 100000000;     // a campaign budget of R100 million or more is always questioned
+
+        function el(id) { return document.getElementById(id); }
+        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+        function state() { var b = window.__fvBudget; return (b && b.state) ? b.state : null; }
+        function money(n) { n = Math.round(Number(n) * 100) / 100; return 'R' + n.toLocaleString('en-ZA', { minimumFractionDigits: (n % 1 ? 2 : 0), maximumFractionDigits: 2 }); }
+        function times(x) { x = Math.round(x); return x >= 1000 ? x.toLocaleString('en-ZA') : String(x); }
+        function amountOf(input) {
+            var raw = String(input.value == null ? '' : input.value).trim();
+            if (raw === '') return null;
+            var n = Number(raw);
+            return (isFinite(n) && n > 0) ? n : null;
+        }
+        function campaignIdFor(itemId) {
+            var c = window.__fvCampaigns && window.__fvCampaigns.state;
+            if (!c || !c.links) return null;
+            var v = c.links[itemId];
+            if (v == null) return null;
+            if (typeof v === 'object') v = (v.campaignId != null) ? v.campaignId : v.id;
+            var n = Number(v);
+            return isFinite(n) ? n : null;
+        }
+        function campaignName(id) {
+            var c = window.__fvCampaigns && window.__fvCampaigns.state, l = (c && c.campaigns) || [];
+            for (var i = 0; i < l.length; i++) { if (Number(l[i].id) === Number(id)) return l[i].name; }
+            return 'its campaign';
+        }
+
+        // ---------- the rules: why an amount looks wrong (an empty list means it looks fine) ----------
+        function costReasons(amount) {
+            var s = state(); if (!s || !s.item) return [];
+            var id = s.item.id, row = (s.items && s.items[id]) || {};
+            if (row.actual != null && Math.abs(Number(row.actual) - amount) < 0.005) return [];     // only the note changed
+            var out = [], planned = row.planned != null ? Number(row.planned) : null;
+
+            if (planned > 0 && amount >= planned * RATIO && amount >= ITEM_FLOOR)
+                out.push(money(amount) + ' is ' + times(amount / planned) + ' times the approved budget of ' + money(planned) + '.');
+
+            var cid = campaignIdFor(id), cr = (cid != null && s.camps) ? s.camps[cid] : null;
+            if (cr && cr.budget != null && Number(cr.budget) > 0 && amount > Number(cr.budget))
+                out.push(money(amount) + ' is more than the whole budget of ' + campaignName(cid) + ' (' + money(cr.budget) + '), about ' + times(amount / Number(cr.budget)) + ' times as much.');
+
+            if (!out.length) {
+                var biggest = 0, k, r;
+                for (k in (s.items || {})) {
+                    if (Number(k) === Number(id)) continue;
+                    r = s.items[k];
+                    biggest = Math.max(biggest, Number(r.planned) || 0, Number(r.actual) || 0);
+                }
+                if (biggest > 0 && amount >= biggest * RATIO && amount >= ITEM_FLOOR)
+                    out.push(money(amount) + ' is about ' + times(amount / biggest) + ' times the biggest amount on any request so far (' + money(biggest) + ').');
+                else if (amount >= ITEM_ABSOLUTE)
+                    out.push(money(amount) + ' is a very large amount for a single request.');
+            }
+            return out;
+        }
+        function campReasons(amount) {
+            var s = state(); if (!s || s.camp == null) return [];
+            var r = (s.camps && s.camps[s.camp]) || {};
+            if (r.budget != null && Math.abs(Number(r.budget) - amount) < 0.005) return [];          // unchanged
+            var ref = Math.max(Number(r.forecast) || 0, Number(r.planned) || 0), out = [];
+            if (ref > 0 && amount >= ref * RATIO && amount >= CAMP_FLOOR)
+                out.push(money(amount) + ' is ' + times(amount / ref) + ' times the forecast of ' + money(ref) + ' for this campaign.');
+            else if (amount >= CAMP_ABSOLUTE)
+                out.push(money(amount) + ' is an unusually large budget for one campaign.');
+            return out;
+        }
+
+        // ---------- stop the save, ask first ----------
+        function guard(e, kind) {
+            try {
+                var input = el(kind === 'cost' ? 'fvbAmt' : 'fvbCampAmt'); if (!input) return;
+                var amount = amountOf(input); if (amount == null) return;                              // the dialog's own checks handle these
+                if (input._fvOk === input.value.trim()) return;                                         // this exact amount was confirmed
+                var reasons = kind === 'cost' ? costReasons(amount) : campReasons(amount);
+                if (!reasons.length) return;
+                var anchor = el(kind === 'cost' ? 'fvbCostErr' : 'fvbCampErr'); if (!anchor) return;   // cannot show the question: do not get in the way
+                e.preventDefault(); e.stopImmediatePropagation();
+                show(kind, input, amount, reasons, anchor);
+            } catch (err) { /* never block a save because of a problem in this check */ }
+        }
+        function show(kind, input, amount, reasons, anchor) {
+            var old = document.querySelector('.fvs-warn'); if (old && old.parentNode) old.parentNode.removeChild(old);
+            var box = document.createElement('div');
+            box.className = 'fvs-warn'; box.setAttribute('role', 'alert'); box.setAttribute('data-kind', kind);
+            box.innerHTML = '<strong>Is ' + esc(money(amount)) + ' correct?</strong><ul>' + reasons.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>' +
+                '<p>A common slip is an extra zero. Check it before saving.</p>' +
+                '<div class="fvs-btns"><button type="button" data-fvs="change">Change amount</button>' +
+                '<button type="button" class="fvs-go" data-fvs="yes">Yes, save ' + esc(money(amount)) + '</button></div>';
+            anchor.insertAdjacentElement('afterend', box);
+            var first = box.querySelector('[data-fvs="change"]'); if (first) first.focus();
+        }
+        function clear() { var old = document.querySelector('.fvs-warn'); if (old && old.parentNode) old.parentNode.removeChild(old); }
+
+        // The dialog saves on the Save button and on Enter in the amount box: both are caught before the dialog sees them
+        document.addEventListener('click', function (e) {
+            var b = e.target.closest ? e.target.closest('#fvbCostSave, #fvbCampSave') : null;
+            if (b) guard(e, b.id === 'fvbCostSave' ? 'cost' : 'camp');
+        }, true);
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== 'Enter' || !e.target) return;
+            if (e.target.id === 'fvbAmt') guard(e, 'cost'); else if (e.target.id === 'fvbCampAmt') guard(e, 'camp');
+        }, true);
+
+        // The two buttons in the question
+        document.addEventListener('click', function (e) {
+            var b = e.target.closest ? e.target.closest('[data-fvs]') : null; if (!b) return;
+            var box = b.closest('.fvs-warn'), kind = box && box.getAttribute('data-kind'); if (!kind) return;
+            var input = el(kind === 'cost' ? 'fvbAmt' : 'fvbCampAmt');
+            e.preventDefault();
+            if (b.getAttribute('data-fvs') === 'change') {
+                clear(); if (input) { input.focus(); try { input.select(); } catch (x) { /* ignore */ } }
+                return;
+            }
+            if (input) input._fvOk = input.value.trim();          // remembered for this dialog only: a new dialog starts fresh
+            clear();
+            var save = el(kind === 'cost' ? 'fvbCostSave' : 'fvbCampSave'); if (save) save.click();
+        });
+        // Changing the amount cancels the question
+        document.addEventListener('input', function (e) {
+            if (e.target && (e.target.id === 'fvbAmt' || e.target.id === 'fvbCampAmt')) clear();
+        });
+        window.__fvBudgetSanity = { costReasons: costReasons, campReasons: campReasons };
+    } catch (err) {
+        console.warn('Budget confirmation could not start', err);
+    }
+})();
+</script>
+
+
 
 
 </body>
