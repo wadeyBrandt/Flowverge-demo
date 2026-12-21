@@ -12055,6 +12055,129 @@
     #fvrMeter .fvr-bar { display: block; position: static; top: auto; z-index: auto; max-width: none; padding: 0; height: 7px; flex-wrap: nowrap; align-items: normal; gap: normal; }
 </style>
 
+<!-- ============================================================
+     FLOWVERGE · DARK MODE REPAINT FIX  (a safety net for the dark mode safety net)
+     Paste just BEFORE </body>, as the very LAST block (below the Dark mode block).
+     Problem it fixes: switching to Dark while the page is open could leave some text dark-on-dark and unreadable
+     (card descriptions, "Owner: ...", empty-stage hints) until the page was reloaded.
+     What it does: whenever dark mode is switched on, and whenever new content appears while it is on, it checks every
+     piece of text, and lightens only what cannot be read. Light mode is never touched, and switching back to Light
+     removes everything it did. It never changes a colour that is already readable.
+     TO UNDO: delete this block, push, Ctrl+F5.
+     ============================================================ -->
+<style>
+    html.fv-dark [data-fvdm-fix~="c"] { color: var(--fvdm-c) !important; }
+    html.fv-dark [data-fvdm-fix~="b"] { background-color: var(--fvdm-b) !important; background-image: none !important; }
+    html.fv-dark [data-fvdm-fix~="l"] { border-color: #25394A !important; }
+</style>
+<script>
+(function () {
+    'use strict';
+    try {
+        var root = document.documentElement, ATTR = 'data-fvdm-fix';
+        var INK = '#E8F1F6', INK2 = '#A9BECC', SURFACE = '#12232F', SURFACE2 = '#172C3A', BASE = { r: 11, g: 23, b: 33, a: 1 };
+        var timers = [], pending = new Set(), debounce = 0, bodyMo = null, busy = false;
+
+        // ---------- colour helpers ----------
+        function parse(c) { var m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+%?))?\s*\)/.exec(c || ''); if (!m) return null; var a = m[4] === undefined ? 1 : (/%$/.test(m[4]) ? parseFloat(m[4]) / 100 : parseFloat(m[4])); return { r: +m[1], g: +m[2], b: +m[3], a: a }; }
+        function lin(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+        function lum(c) { return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b); }
+        function contrast(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+        function blend(f, b) { var a = f.a; return { r: f.r * a + b.r * (1 - a), g: f.g * a + b.g * (1 - a), b: f.b * a + b.b * (1 - a), a: 1 }; }
+        function chroma(c) { return Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b); }
+        function hsl(c) {
+            var r = c.r / 255, g = c.g / 255, b = c.b / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, h = 0, s = 0, d = mx - mn;
+            if (d) { s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? ((g - b) / d + (g < b ? 6 : 0)) : (mx === g ? (b - r) / d + 2 : (r - g) / d + 4); h *= 60; }
+            return { h: h, s: s, l: l };
+        }
+        function fromHsl(h, s, l) {
+            var c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2, r = 0, g = 0, b = 0;
+            if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; } else if (h < 180) { g = c; b = x; } else if (h < 240) { g = x; b = c; } else if (h < 300) { r = x; b = c; } else { r = c; b = x; }
+            return { r: (r + m) * 255, g: (g + m) * 255, b: (b + m) * 255, a: 1 };
+        }
+        function hex(c) { function p(v) { v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? '0' : '') + v.toString(16); } return '#' + p(c.r) + p(c.g) + p(c.b); }
+        function baseBg() { var c = parse(getComputedStyle(document.body).backgroundColor); return (c && c.a >= 0.98) ? c : BASE; }
+        function bgOf(node) {
+            var layers = [], n = node;
+            while (n && n.nodeType === 1) {
+                var cs = getComputedStyle(n), c = parse(cs.backgroundColor);
+                if (c && c.a > 0) { layers.push(c); if (c.a >= 0.98) break; }
+                else if (cs.backgroundImage && cs.backgroundImage.indexOf('gradient') >= 0) { var g = parse(cs.backgroundImage); if (g && g.a > 0) { layers.push(g); if (g.a >= 0.98) break; } }
+                n = n.parentElement;
+            }
+            var out = baseBg(); for (var i = layers.length - 1; i >= 0; i--) out = blend(layers[i], out); return out;
+        }
+        function hasText(n) { for (var c = n.firstChild; c; c = c.nextSibling) if (c.nodeType === 3 && /\S/.test(c.nodeValue)) return true; return false; }
+        function skip(n) { return !!(n.closest && n.closest('#fvReportOverlay, [data-fvdm-skip], script, style, svg, canvas, img, video')); }
+        function mark(n, k) { var cur = (n.getAttribute(ATTR) || '').split(' ').filter(Boolean); if (cur.indexOf(k) < 0) { cur.push(k); n.setAttribute(ATTR, cur.join(' ')); } }
+
+        // ---------- one element: first a light surface, then unreadable text ----------
+        function fixSurface(n, cs) {
+            var bg = parse(cs.backgroundColor);
+            if (bg && bg.a >= 0.95 && lum(bg) >= 0.8 && chroma(bg) <= 24 && !n.hasAttribute(ATTR)) { n.style.setProperty('--fvdm-b', lum(bg) >= 0.93 ? SURFACE : SURFACE2); mark(n, 'b'); }
+            else if (bg && bg.a < 0.95 && cs.backgroundImage && cs.backgroundImage.indexOf('gradient') >= 0) {
+                var g = parse(cs.backgroundImage); if (g && g.a >= 0.95 && lum(g) >= 0.8 && chroma(g) <= 24) { n.style.setProperty('--fvdm-b', SURFACE); mark(n, 'b'); }
+            }
+        }
+        function fixText(n, cs) {
+            var tag = n.tagName; if (!(hasText(n) || tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'BUTTON')) return;
+            var fg = parse(cs.color); if (!fg) return;
+            var under = bgOf(n); if (fg.a < 1) fg = blend(fg, under);
+            if (contrast(fg, under) >= 4.5) return;
+            var hs = hsl(fg), want;
+            if (hs.s < 0.14 || (hs.h >= 185 && hs.h <= 230 && hs.s < 0.45) || hs.l < 0.2) want = lum(fg) < 0.05 ? INK : INK2;
+            else {
+                want = null;
+                for (var L = 0.72; L <= 0.94; L += 0.04) { var c = fromHsl(hs.h, Math.max(hs.s, 0.55), L); if (contrast(c, under) >= 4.5) { want = hex(c); break; } }
+                if (!want) want = INK;
+            }
+            var w = parse('rgb(' + parseInt(want.slice(1, 3), 16) + ',' + parseInt(want.slice(3, 5), 16) + ',' + parseInt(want.slice(5, 7), 16) + ')');
+            if (w && contrast(w, under) < 4.5) want = INK;
+            if (w && contrast(w, under) > contrast(fg, under) + 0.4) { n.style.setProperty('--fvdm-c', want); mark(n, 'c'); }
+        }
+        function check(n) { if (n.nodeType !== 1 || skip(n)) return; var cs = getComputedStyle(n); fixSurface(n, cs); cs = getComputedStyle(n); fixText(n, cs); }
+        function pass(rootNode) {
+            if (!root.classList.contains('fv-dark') || busy) return;
+            busy = true;
+            try {
+                var r = rootNode || document.body; if (!r || r.nodeType !== 1) return;
+                check(r); var w = document.createTreeWalker(r, NodeFilter.SHOW_ELEMENT, null);
+                while (w.nextNode()) check(w.currentNode);
+            } finally { busy = false; }
+        }
+        function undo() {
+            document.querySelectorAll('[' + ATTR + ']').forEach(function (n) {
+                n.removeAttribute(ATTR); n.style.removeProperty('--fvdm-c'); n.style.removeProperty('--fvdm-b');
+                if (!n.getAttribute('style')) n.removeAttribute('style');
+            });
+        }
+
+        // ---------- when to run ----------
+        function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+        function settle() { clearTimers(); [0, 150, 500, 1500].forEach(function (ms) { timers.push(setTimeout(function () { pass(document.body); }, ms)); }); }
+        function onTheme() {
+            if (root.classList.contains('fv-dark')) { settle(); watchBody(); }
+            else { clearTimers(); pending.clear(); if (bodyMo) { bodyMo.disconnect(); bodyMo = null; } undo(); }
+        }
+        function watchBody() {
+            if (bodyMo || !window.MutationObserver) return;
+            bodyMo = new MutationObserver(function (list) {
+                list.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1) pending.add(n); }); });
+                if (!pending.size) return;
+                clearTimeout(debounce);
+                debounce = setTimeout(function () { var nodes = Array.from(pending); pending.clear(); nodes.forEach(function (n) { if (document.contains(n)) pass(n); }); }, 120);
+            });
+            bodyMo.observe(document.body, { childList: true, subtree: true });
+        }
+        new MutationObserver(onTheme).observe(root, { attributes: true, attributeFilter: ['class'] });
+        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && root.classList.contains('fv-dark')) settle(); });
+        window.addEventListener('focus', function () { if (root.classList.contains('fv-dark')) settle(); });
+        if (root.classList.contains('fv-dark')) onTheme();
+        window.__fvDarkFix = { pass: function () { pass(document.body); }, undo: undo };
+    } catch (err) { console.warn('Dark mode repaint fix could not start', err); }
+})();
+</script>
+
 
 </body>
 </html>
