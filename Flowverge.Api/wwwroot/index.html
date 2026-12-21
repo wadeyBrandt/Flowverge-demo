@@ -2873,7 +2873,7 @@
 
             const matching = dashboardState.items.filter(i => i.stage === stageKey);
             const listSummary = matching.length > 0
-                ? matching.map(m => `<strong style="color:var(--ink-primary);">${m.referenceCode}</strong> (${m.title})`).join(' · ')
+                ? matching.map(m => `<strong style="color:var(--ink-primary);">${esc(m.referenceCode)}</strong> (${esc(m.title)})`).join(' · ')
                 : 'No deliverables currently in this stage.';
 
             inspector.innerHTML = `
