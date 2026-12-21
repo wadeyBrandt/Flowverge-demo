@@ -112,7 +112,7 @@ namespace Flowverge.Api.Controllers
                         approvals = plans.Select(p => new
                         {
                             workItemId = p.WorkItemId,
-                            budget = p.Budget,
+                            budget = FvBudget.CanSeeAmounts(me, items.FirstOrDefault(i => i.Id == p.WorkItemId)) ? p.Budget : null,
                             ruleName = p.RuleName,
                             steps = FvApproval.Split(p.Steps),
                             currentStep = p.CurrentStep,

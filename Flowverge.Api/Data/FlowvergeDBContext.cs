@@ -35,6 +35,9 @@ namespace Flowverge.Api.Data
 
         public DbSet<ReminderMark> ReminderMarks => Set<ReminderMark>();
 
+        public DbSet<WorkItemCost> WorkItemCosts => Set<WorkItemCost>();
+        public DbSet<CampaignBudget> CampaignBudgets => Set<CampaignBudget>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             var seedNow = new DateTime(2026, 12, 15, 10, 0, 0, DateTimeKind.Utc);

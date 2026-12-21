@@ -212,6 +212,7 @@ namespace Flowverge.Api.Controllers
 
             var links = await _db.CampaignItems.Where(l => l.CampaignId == id).ToListAsync();
             _db.CampaignItems.RemoveRange(links);
+            await BudgetController.ForgetCampaignAsync(_db, id);
             _db.Campaigns.Remove(campaign);
             await _db.SaveChangesAsync();
             return Ok(new { deleted = id, unlinked = links.Count });

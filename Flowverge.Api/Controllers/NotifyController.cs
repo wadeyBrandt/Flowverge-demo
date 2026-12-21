@@ -208,6 +208,7 @@ namespace Flowverge.Api.Controllers
                 case "reminder": return "Due-date reminder";
                 case "reset": return "Password reset";
                 case "test": return "Test";
+                case "budget": return "Budget alert";
                 default: return kind;
             }
         }

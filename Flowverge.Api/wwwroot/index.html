@@ -10107,6 +10107,493 @@
 })();
 </script>
 
+<!-- ============================================================
+     FLOWVERGE · BUDGET TRACKING (light version)
+     Paste this whole block just BEFORE the closing </body> tag, as the LAST block
+     (below the Due-date reminders block). Needs the new server files.
+     - Every amount is in rand and EXCLUDES VAT. The amount including VAT is shown as a helper.
+     - Cards show the budget, the actual cost and whether a request is over budget.
+     - Brand Lead, CMO and Site Admin can record an actual cost, and set a campaign budget.
+     - The campaign stats board gets a Budget panel (budget, planned, actual, forecast, remaining).
+     ============================================================ -->
+<style>
+    .fvb-row { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; margin-top: 2px; }
+    .fvb-row strong { color: var(--ink-primary, #0B2230); }
+    .fvb-ex { font-size: 10.5px; font-weight: 700; color: #7A8FA0; text-transform: uppercase; letter-spacing: .04em; }
+    .fvb-muted { color: #7A8FA0; }
+    .fvb-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid; white-space: nowrap; line-height: 1.5; }
+    .fvb-chip.over { background: #FEE2E2; color: #B91C1C; border-color: #FCA5A5; }
+    .fvb-chip.ok { background: #DCFCE7; color: #166534; border-color: #86EFAC; }
+    .fvb-chip.watch { background: #FEF3C7; color: #92400E; border-color: #FCD34D; }
+    .fvb-chip.none { background: #F0F4F8; color: #566B7C; border-color: #D5DFE8; }
+    .fvb-link { font-family: inherit; font-size: 12px; font-weight: 700; color: #0F8FB3; background: none; border: none; cursor: pointer; padding: 2px 0; text-decoration: underline; text-underline-offset: 2px; }
+    .fvb-link:hover { color: #0B6E8A; }
+    .fvb-link:focus-visible { outline: 2px solid #26B4D7; outline-offset: 2px; border-radius: 4px; }
+    .fvb-vat { margin-top: 4px; min-height: 0; }
+    .fvb-vat:empty { display: none; }
+    /* dialogs */
+    #fvbCost .fvb-card, #fvbCamp .fvb-card { max-width: 480px; width: calc(100% - 28px); max-height: 92vh; overflow-y: auto; }
+    .fvb-meta { font-size: 13px; color: var(--ink-secondary, #566B7C); margin: 0 0 12px; overflow-wrap: anywhere; }
+    .fvb-plan { font-size: 13px; padding: 9px 12px; border-radius: 10px; background: #F6F9FC; border: 1px solid #E1E8EF; margin-bottom: 12px; color: #1F3547; }
+    .fvb-sub { font-size: 12.5px; margin-top: 5px; color: #566B7C; min-height: 0; }
+    .fvb-sub:empty { display: none; }
+    .fvb-sub .over { color: #B91C1C; font-weight: 700; } .fvb-sub .ok { color: #166534; font-weight: 700; }
+    .fvb-note { font-size: 12px; color: #7A8FA0; margin: 0 0 12px; }
+    .fvb-err { color: #DC2626; font-size: 12.5px; margin-bottom: 8px; }
+    .fvb-err:empty { display: none; }
+    .fvb-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .fvb-del { color: #B91C1C !important; border-color: #FCA5A5 !important; }
+    #fvbToast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 9999; max-width: min(92vw, 520px); background: #0B2230; color: #fff;
+        font: 600 13.5px/1.4 'DM Sans', 'Segoe UI', system-ui, sans-serif; padding: 11px 18px; border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.35); border-left: 4px solid #26B4D7; }
+    #fvbToast.bad { border-left-color: #F25438; }
+    #fvbToast[hidden] { display: none; }
+    html.fv-tabbar-on #fvbToast { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+    /* campaign budget panel */
+    .fvb-camp .cmp-tiles { margin: 12px 0; }
+    .fvb-camp .fvb-lines { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; color: #1F3547; }
+    .fvb-camp .fvb-foot { margin: 10px 0 0; font-size: 12px; color: #7A8FA0; }
+    .fvb-cardline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12.5px; color: #566B7C; }
+    .fvb-cardline strong { color: #0B2230; }
+    .fvb-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-size: 12px; min-width: 120px; }
+    @media print { #fvbCost, #fvbCamp, #fvbToast { display: none !important; } }
+</style>
+<script>
+(function () {
+    'use strict';
+    try {
+        var API = '/api/v1/budget';
+        var VIEW = ['SiteAdmin', 'BrandLead', 'Executive', 'MarketingOps'];
+        var EDIT = ['SiteAdmin', 'BrandLead', 'Executive'];
+        var S = { ready: false, vat: 0.15, canEdit: false, canCamp: false, items: {}, camps: {}, ws: null, loading: false, busy: false, item: null, camp: null, toastTimer: null, raf: 0, obs: null, opener: null };
+
+        // ---------- helpers ----------
+        function el(id) { return document.getElementById(id); }
+        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+        function role() { try { return (typeof currentRole !== 'undefined') ? currentRole : ''; } catch (e) { return ''; } }
+        function me() { try { return (typeof loggedInUser !== 'undefined' && loggedInUser) ? loggedInUser : null; } catch (e) { return null; } }
+        function dash() { try { return (typeof dashboardState !== 'undefined' && dashboardState) ? dashboardState : null; } catch (e) { return null; } }
+        function wsId() { try { return (typeof currentWorkspaceId !== 'undefined') ? currentWorkspaceId : 0; } catch (e) { return 0; } }
+        function items() { var d = dash(); return (d && d.items) || []; }
+        function itemById(id) { var a = items(); for (var i = 0; i < a.length; i++) { if (Number(a[i].id) === Number(id)) return a[i]; } return null; }
+        function itemByRef(code) { var a = items(); for (var i = 0; i < a.length; i++) { if (String(a[i].referenceCode).toUpperCase() === String(code).toUpperCase()) return a[i]; } return null; }
+        function actorRole() { try { var a = (typeof getActorInfo === 'function') ? getActorInfo() : null; return (a && a.actorRole) || ''; } catch (e) { return ''; } }
+        function shortName(s) { var t = String(s || '').trim(), cut = t.search(/[(\/]/); if (cut > 0) t = t.substring(0, cut); t = t.trim(); return t.length ? t : 'User'; }
+        function sameName(a, b) {
+            var x = shortName(a).toLowerCase(), y = shortName(b).toLowerCase();
+            if (x === 'user' || y === 'user') return false;
+            if (x === y) return true;
+            var xs = x.split(/\s+/).filter(Boolean), ys = y.split(/\s+/).filter(Boolean);
+            return (xs.length === 1 && ys.length > 0 && xs[0] === ys[0]) || (ys.length === 1 && xs.length > 0 && ys[0] === xs[0]);
+        }
+        function round2(n) { return Math.round(Number(n) * 100) / 100; }
+        function money(n) { n = round2(n); return 'R' + n.toLocaleString('en-ZA', { minimumFractionDigits: (n % 1 ? 2 : 0), maximumFractionDigits: 2 }); }
+        function inclVat(n) { return round2(Number(n) * (1 + S.vat)); }
+        function vatText() { var p = round2(S.vat * 100); return (p % 1 ? p.toFixed(1) : String(p)) + '%'; }
+        function plural(n, a, b) { return n + ' ' + (n === 1 ? a : b); }
+        function chip(cls, text) { return '<span class="fvb-chip ' + cls + '">' + esc(text) + '</span>'; }
+        function remove(n) { if (n && n.parentNode) n.parentNode.removeChild(n); }
+        function toast(msg, bad) {
+            var t = el('fvbToast');
+            if (!t) { t = document.createElement('div'); t.id = 'fvbToast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+            t.textContent = msg; t.className = bad ? 'bad' : ''; t.hidden = false;
+            clearTimeout(S.toastTimer); S.toastTimer = setTimeout(function () { t.hidden = true; }, 3600);
+        }
+        async function api(method, url, body) {
+            var opt = { method: method, headers: {} };
+            if (method === 'GET') opt.cache = 'no-store';
+            if (body !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+            var res = await fetch(API + url, opt), data = null;
+            try { data = await res.json(); } catch (e) { data = null; }
+            if (!res.ok) { var err = new Error((data && data.message) || ('Something went wrong (' + res.status + ').')); err.status = res.status; throw err; }
+            return data;
+        }
+        // What the person is looking at decides what is shown (this includes "View as"). The server decides what is allowed.
+        function canView(it) {
+            var r = role(); if (VIEW.indexOf(r) < 0 || !it) return false;
+            if (r === 'MarketingOps') { var u = me(); return !!u && sameName(it.ownerName, u.name); }
+            return true;
+        }
+        function canEdit() { return EDIT.indexOf(role()) >= 0 && S.canEdit; }
+        function canCampView() { return EDIT.indexOf(role()) >= 0 && S.canCamp; }
+
+        // ---------- data ----------
+        async function loadBudget() {
+            if (S.loading) return; S.loading = true;
+            try {
+                var d = await api('GET', '?workspaceId=' + encodeURIComponent(wsId()));
+                S.vat = (typeof d.vatRate === 'number' && d.vatRate >= 0) ? d.vatRate : 0.15;
+                S.canEdit = !!d.canEdit; S.canCamp = !!d.canSeeCampaigns;
+                S.items = {}; (d.items || []).forEach(function (x) { S.items[x.workItemId] = x; });
+                S.camps = {}; (d.campaigns || []).forEach(function (x) { S.camps[x.campaignId] = x; });
+                S.ready = true; S.ws = wsId();
+            } catch (e) {
+                // An older server has no budget support yet: stay out of the way
+                S.ready = false; S.items = {}; S.camps = {}; S.canEdit = false; S.canCamp = false;
+            } finally { S.loading = false; }
+        }
+
+        // ---------- cards ----------
+        function rowHtml(it) {
+            var r = S.items[it.id] || null;
+            var planned = r && r.planned != null ? Number(r.planned) : null, actual = r && r.actual != null ? Number(r.actual) : null;
+            var editable = canEdit() && it.stage !== 'Withdrawn';
+            var late = it.stage === 'Production' || it.stage === 'SupplierDelivery' || it.stage === 'Completed';
+            var showEdit = editable && (planned !== null || actual !== null || late);
+            if (planned === null && actual === null && !showEdit) return '';
+            var out = [];
+            if (planned !== null) out.push('<span><strong>Budget:</strong> ' + esc(money(planned)) + ' <span class="fvb-ex">excl. VAT</span></span>');
+            if (actual !== null) {
+                out.push('<span><strong>Actual:</strong> ' + esc(money(actual)) + '</span>');
+                if (planned !== null) {
+                    var v = round2(actual - planned);
+                    out.push(v > 0 ? chip('over', 'Over by ' + money(v)) : (v < 0 ? chip('ok', money(-v) + ' under') : chip('ok', 'On budget')));
+                }
+            } else if (editable) { out.push('<span class="fvb-muted">Actual: not recorded</span>'); }
+            if (showEdit) out.push('<button type="button" class="fvb-link" data-fvb-cost="' + it.id + '">' + (actual !== null ? 'Edit cost' : 'Record cost') + '</button>');
+            return out.join('');
+        }
+        function refOf(card) {
+            var t = card.querySelector('.ref-tag, .q-ref'), m = t && /^\s*([A-Za-z]+-\d+)/.exec(t.textContent || '');
+            return m ? m[1] : null;
+        }
+        function decorateCards() {
+            document.querySelectorAll('.fvb-row, .fvb-chip-ap').forEach(remove);
+            if (!S.ready || role() === 'Supplier') return;
+            document.querySelectorAll('#view-board .work-card, #supplierGrid .work-card').forEach(function (card) {
+                var code = refOf(card), it = code && itemByRef(code); if (!it) return;
+                remove(card.querySelector('.fvar-budget-row'));          // the approval block's own line is replaced by this one
+                if (!canView(it)) return;
+                var html = rowHtml(it); if (!html) return;
+                var meta = card.querySelector('.meta-row'); if (!meta) return;
+                var d = document.createElement('div'); d.className = 'fvb-row'; d.innerHTML = html; meta.appendChild(d);
+            });
+            document.querySelectorAll('#approvalsBody .appr-card').forEach(function (card) {
+                var code = refOf(card), it = code && itemByRef(code); if (!it) return;
+                card.querySelectorAll('.fvar-budget-chip').forEach(remove);
+                if (!canView(it)) return;
+                var r = S.items[it.id], chips = card.querySelector('.appr-chips'); if (!r || !chips) return;
+                var add = function (cls, text) { var c = document.createElement('span'); c.className = 'chip fvb-chip-ap ' + cls; c.textContent = text; chips.appendChild(c); };
+                if (r.planned != null) add('', 'Budget: ' + money(r.planned) + ' excl. VAT');
+                if (r.actual != null) {
+                    var over = r.planned != null && round2(r.actual - r.planned) > 0;
+                    add(over ? 'risk' : '', 'Actual: ' + money(r.actual) + (over ? ' (over by ' + money(r.actual - r.planned) + ')' : ''));
+                }
+            });
+        }
+
+        // ---------- the New Work Request form and the Approval Rules form ----------
+        function ensureFormHelper() {
+            var f = el('fvarBudgetField'); if (!f || !S.ready) return;
+            var lbl = f.querySelector('label'); if (lbl && lbl.textContent.indexOf('excl. VAT') < 0) lbl.textContent = 'Budget, excl. VAT (optional, rand)';
+            var hint = f.querySelector('.fvar-hint');
+            if (hint && !hint.getAttribute('data-fvb')) {
+                hint.setAttribute('data-fvb', '1');
+                hint.innerHTML = 'Enter the amount <b>excluding VAT</b>. Used by approval rules, for example &ldquo;over R50 000 needs the CMO&rdquo;.';
+            }
+            var inp = el('inBudget');
+            if (inp && !el('fvbVat')) {
+                var d = document.createElement('div'); d.id = 'fvbVat'; d.className = 'fvar-hint fvb-vat'; d.setAttribute('aria-live', 'polite');
+                f.appendChild(d); inp.addEventListener('input', paintVat);
+            }
+            paintVat();
+        }
+        function paintVat() {
+            var inp = el('inBudget'), d = el('fvbVat'); if (!inp || !d) return;
+            var v = Number(inp.value);
+            d.textContent = (String(inp.value).trim() !== '' && isFinite(v) && v >= 0) ? '= ' + money(inclVat(v)) + ' including ' + vatText() + ' VAT' : '';
+        }
+        function relabel() {
+            if (!S.ready) return;
+            var l = document.querySelector('label[for="fvarMin"]');
+            if (l && l.textContent.indexOf('excl. VAT') < 0) l.textContent = 'Budget is at least (R, excl. VAT)';
+            document.querySelectorAll('.fvar-cond').forEach(function (n) {
+                var t = n.textContent || '';
+                if (/^Budget of /.test(t) && t.indexOf('excl. VAT') < 0) n.textContent = t + ' (excl. VAT)';
+            });
+            ensureFormHelper();
+        }
+
+        // ---------- the "Record cost" dialog ----------
+        function modal(id, title, bodyHtml, labelledBy) {
+            var m = el(id);
+            if (!m) { m = document.createElement('div'); m.id = id; m.className = 'modal-backdrop'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); document.body.appendChild(m); }
+            m.setAttribute('aria-labelledby', labelledBy);
+            m.innerHTML = '<div class="modal-card fvb-card">' + bodyHtml + '</div>';
+            return m;
+        }
+        function closeModal(id) {
+            var m = el(id); if (m) m.style.display = 'none';
+            try { if (S.opener && S.opener.focus && document.body.contains(S.opener)) S.opener.focus(); } catch (e) { /* ignore */ }
+        }
+        function readAmount(id) {
+            var raw = String(el(id).value == null ? '' : el(id).value).trim();
+            if (raw === '') return { empty: true };
+            var n = Number(raw); if (!isFinite(n)) return { bad: true };
+            return { value: n };
+        }
+        function costPreview() {
+            var sub = el('fvbCostSub'), a = readAmount('fvbAmt'); if (!sub) return;
+            if (a.empty || a.bad || a.value < 0) { sub.innerHTML = ''; return; }
+            var it = S.item, r = it && S.items[it.id], h = '= ' + esc(money(inclVat(a.value))) + ' including ' + esc(vatText()) + ' VAT';
+            if (r && r.planned != null) {
+                var v = round2(a.value - Number(r.planned));
+                h += ' &middot; ' + (v > 0 ? '<span class="over">' + esc(money(v)) + ' over budget</span>' : (v < 0 ? '<span class="ok">' + esc(money(-v)) + ' under budget</span>' : '<span class="ok">exactly on budget</span>'));
+            }
+            sub.innerHTML = h;
+        }
+        function openCost(itemId) {
+            var it = itemById(itemId); if (!it || !canEdit()) return;
+            var r = S.items[it.id] || {};
+            S.item = it; S.busy = false; S.opener = document.activeElement;
+            var m = modal('fvbCost', '', '<div class="eyebrow">Actual cost</div><h2 id="fvbCostTitle" style="margin:0 0 4px;"></h2><p class="fvb-meta" id="fvbCostMeta"></p>' +
+                '<div class="fvb-plan" id="fvbCostPlan"></div>' +
+                '<div class="field"><label for="fvbAmt">Actual cost, excl. VAT (rand)</label><input id="fvbAmt" type="number" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 48200"><div class="fvb-sub" id="fvbCostSub" aria-live="polite"></div></div>' +
+                '<div class="field"><label for="fvbNote">Note (optional)</label><input id="fvbNote" type="text" maxlength="200" placeholder="e.g. Supplier invoice 1043"></div>' +
+                '<p class="fvb-note">Enter the amount excluding VAT, as it appears on the quote or invoice before VAT is added.</p>' +
+                '<div id="fvbCostErr" class="fvb-err" role="alert"></div>' +
+                '<div class="fvb-btns"><button type="button" class="btn-ghost fvb-del" id="fvbCostRemove">Remove cost</button><span style="flex:1"></span>' +
+                '<button type="button" class="btn-ghost" id="fvbCostCancel">Cancel</button><button type="button" class="btn-primary" id="fvbCostSave">Save cost</button></div>', 'fvbCostTitle');
+            el('fvbCostTitle').textContent = (it.referenceCode ? it.referenceCode + ' \u00b7 ' : '') + (it.title || '');
+            el('fvbCostMeta').textContent = 'Owner: ' + (it.ownerName || '\u2014') + (it.supplierName && !/internal/i.test(it.supplierName) ? ' \u00b7 ' + it.supplierName : '');
+            el('fvbCostPlan').textContent = r.planned != null ? 'Approved budget: ' + money(r.planned) + ' excl. VAT' : 'No budget was set when this request was created.';
+            el('fvbAmt').value = r.actual != null ? r.actual : ''; el('fvbNote').value = r.note || '';
+            el('fvbCostRemove').style.display = r.actual != null ? '' : 'none';
+            el('fvbAmt').addEventListener('input', function () { el('fvbCostErr').textContent = ''; costPreview(); });
+            el('fvbAmt').addEventListener('keydown', function (e) { if (e.key === 'Enter') saveCost(false); });
+            el('fvbCostCancel').addEventListener('click', function () { closeModal('fvbCost'); });
+            el('fvbCostSave').addEventListener('click', function () { saveCost(false); });
+            el('fvbCostRemove').addEventListener('click', function () { saveCost(true); });
+            m.onclick = function (e) { if (e.target === m) closeModal('fvbCost'); };
+            costPreview(); m.style.display = 'grid'; el('fvbAmt').focus();
+        }
+        async function afterSave(msg) {
+            toast(msg);
+            if (typeof loadDashboard === 'function') { try { await loadDashboard(); } catch (e) { /* ignore */ } } else { await loadBudget(); decorateAll(true); }
+        }
+        async function saveCost(clear) {
+            if (S.busy || !S.item) return;
+            var err = el('fvbCostErr'), a = readAmount('fvbAmt'); err.textContent = '';
+            if (!clear) {
+                if (a.empty) { err.textContent = 'Enter the cost, or choose Remove cost.'; return; }
+                if (a.bad || a.value < 0) { err.textContent = 'Enter an amount of R0 or more.'; return; }
+                if (a.value > 1000000000) { err.textContent = 'That amount is too large.'; return; }
+            }
+            S.busy = true; el('fvbCostSave').disabled = true; el('fvbCostRemove').disabled = true;
+            var it = S.item;
+            try {
+                await api('PUT', '/items/' + it.id + '/actual', clear ? { clear: true, actorRole: actorRole() } : { amount: round2(a.value), note: el('fvbNote').value.trim(), actorRole: actorRole() });
+                S.busy = false; closeModal('fvbCost');
+                await afterSave(clear ? 'The cost on ' + it.referenceCode + ' was removed.' : 'The cost on ' + it.referenceCode + ' was saved.');
+            } catch (e) {
+                err.textContent = e.message; S.busy = false;
+                var s = el('fvbCostSave'); if (s) s.disabled = false; var rm = el('fvbCostRemove'); if (rm) rm.disabled = false;
+            }
+        }
+
+        // ---------- campaign budget ----------
+        function campState() { var c = window.__fvCampaigns; return c && c.state ? c.state : null; }
+        function campName(id) { var st = campState(); if (!st) return 'this campaign'; var l = st.campaigns || []; for (var i = 0; i < l.length; i++) { if (Number(l[i].id) === Number(id)) return l[i].name; } return 'this campaign'; }
+        function openCampBudget(id) {
+            var r = S.camps[id]; if (!r || !canEdit()) return;
+            S.camp = id; S.busy = false; S.opener = document.activeElement;
+            var m = modal('fvbCamp', '', '<div class="eyebrow">Campaign budget</div><h2 id="fvbCampTitle" style="margin:0 0 4px;"></h2><p class="fvb-meta" id="fvbCampMeta"></p>' +
+                '<div class="field"><label for="fvbCampAmt">Budget, excl. VAT (rand)</label><input id="fvbCampAmt" type="number" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 150000"><div class="fvb-sub" id="fvbCampSub" aria-live="polite"></div></div>' +
+                '<p class="fvb-note">The total set aside for the whole campaign, excluding VAT. Flowverge compares it with the forecast: the actual cost where it is known, otherwise each request\u2019s planned budget.</p>' +
+                '<div id="fvbCampErr" class="fvb-err" role="alert"></div>' +
+                '<div class="fvb-btns"><button type="button" class="btn-ghost fvb-del" id="fvbCampRemove">Remove budget</button><span style="flex:1"></span>' +
+                '<button type="button" class="btn-ghost" id="fvbCampCancel">Cancel</button><button type="button" class="btn-primary" id="fvbCampSave">Save budget</button></div>', 'fvbCampTitle');
+            el('fvbCampTitle').textContent = campName(id);
+            el('fvbCampMeta').textContent = 'Planned so far ' + money(r.planned) + ' \u00b7 forecast ' + money(r.forecast) + ' (excl. VAT)';
+            el('fvbCampAmt').value = r.budget != null ? r.budget : '';
+            el('fvbCampRemove').style.display = r.budget != null ? '' : 'none';
+            var paint = function () {
+                var a = readAmount('fvbCampAmt'), s = el('fvbCampSub');
+                s.innerHTML = (a.empty || a.bad || a.value <= 0) ? '' : '= ' + esc(money(inclVat(a.value))) + ' including ' + esc(vatText()) + ' VAT' + (r.forecast > a.value ? ' &middot; <span class="over">forecast is ' + esc(money(r.forecast - a.value)) + ' over this</span>' : '');
+            };
+            el('fvbCampAmt').addEventListener('input', function () { el('fvbCampErr').textContent = ''; paint(); });
+            el('fvbCampAmt').addEventListener('keydown', function (e) { if (e.key === 'Enter') saveCamp(false); });
+            el('fvbCampCancel').addEventListener('click', function () { closeModal('fvbCamp'); });
+            el('fvbCampSave').addEventListener('click', function () { saveCamp(false); });
+            el('fvbCampRemove').addEventListener('click', function () { saveCamp(true); });
+            m.onclick = function (e) { if (e.target === m) closeModal('fvbCamp'); };
+            paint(); m.style.display = 'grid'; el('fvbCampAmt').focus();
+        }
+        async function saveCamp(clear) {
+            if (S.busy || S.camp == null) return;
+            var err = el('fvbCampErr'), a = readAmount('fvbCampAmt'); err.textContent = '';
+            if (!clear) {
+                if (a.empty) { err.textContent = 'Enter the budget, or choose Remove budget.'; return; }
+                if (a.bad || a.value <= 0) { err.textContent = 'Enter an amount above R0.'; return; }
+                if (a.value > 1000000000) { err.textContent = 'That amount is too large.'; return; }
+            }
+            S.busy = true; el('fvbCampSave').disabled = true; el('fvbCampRemove').disabled = true;
+            var id = S.camp;
+            try {
+                await api('PUT', '/campaigns/' + id, clear ? { clear: true, actorRole: actorRole() } : { amount: round2(a.value), actorRole: actorRole() });
+                S.busy = false; closeModal('fvbCamp');
+                await afterSave(clear ? 'The campaign budget was removed.' : 'The campaign budget was saved.');
+            } catch (e) {
+                err.textContent = e.message; S.busy = false;
+                var s = el('fvbCampSave'); if (s) s.disabled = false; var rm = el('fvbCampRemove'); if (rm) rm.disabled = false;
+            }
+        }
+
+        // ---------- the Campaigns page ----------
+        var HEALTH_CLS = { none: 'grey', ok: 'green', watch: 'amber', over: 'red' };
+        var HEALTH_TXT = { none: 'No budget set', ok: 'Within budget', watch: 'Nearly used', over: 'Over budget' };
+        function tileHtml(label, value, sub, color) { return '<div class="cmp-tile" style="--tc:' + color + ';"><div class="l">' + esc(label) + '</div><div class="n">' + esc(value) + '</div><div class="s">' + esc(sub) + '</div></div>'; }
+        function campPanelHtml(id, r) {
+            var hc = HEALTH_CLS[r.health] || 'grey', edit = canEdit();
+            var head = '<h3>Budget <span>' + '<span class="cmp-chip ' + hc + '">' + esc(HEALTH_TXT[r.health] || '') + '</span>' +
+                (edit ? ' <button type="button" class="fvb-link" data-fvb-camp="' + id + '">' + (r.budget != null ? 'Change budget' : 'Set budget') + '</button>' : '') + '</span></h3>';
+            var body = '';
+            if (r.budget != null && r.budget > 0) {
+                var pct = Math.round(100 * r.forecast / r.budget), width = Math.max(0, Math.min(100, pct));
+                var barCls = r.health === 'over' ? 'red' : (r.health === 'watch' ? 'amber' : 'green');
+                body += '<div class="cmp-prog"><span><strong>Forecast ' + esc(money(r.forecast)) + '</strong> of ' + esc(money(r.budget)) + '</span><span>' + pct + '%</span></div>' +
+                    '<div class="cmp-bar"><i class="' + barCls + '" style="width:' + width + '%"></i></div>';
+            } else {
+                body += '<p class="cmp-note">' + (edit ? 'No budget is set for this campaign yet. Set one to see how the forecast compares.' : 'No budget is set for this campaign yet.') + '</p>';
+            }
+            var left = r.remaining == null ? '\u2014' : (r.remaining < 0 ? money(-r.remaining) + ' over' : money(r.remaining));
+            body += '<div class="cmp-tiles">' +
+                tileHtml('Budget', r.budget != null ? money(r.budget) : '\u2014', 'excl. VAT', '#0F8FB3') +
+                tileHtml('Planned', money(r.planned), 'sum of request budgets', '#26B4D7') +
+                tileHtml('Actual so far', money(r.actual), 'costs recorded', '#16A34A') +
+                tileHtml('Forecast', money(r.forecast), 'actual, else planned', r.health === 'over' ? '#F25438' : '#0F8FB3') +
+                tileHtml(r.remaining != null && r.remaining < 0 ? 'Over budget by' : 'Remaining', left, r.budget != null ? 'budget minus forecast' : 'set a budget first', r.remaining != null && r.remaining < 0 ? '#F25438' : '#16A34A') + '</div>';
+            var lines = [];
+            if (r.unpriced > 0) lines.push('<li><b>' + r.unpriced + ' of ' + r.items + '</b> ' + (r.items === 1 ? 'request has' : 'requests have') + ' no budget or cost yet, so the forecast may be low.</li>');
+            if (r.overItems > 0) lines.push('<li><b>' + plural(r.overItems, 'request is', 'requests are') + '</b> over their own budget.</li>');
+            if (lines.length) body += '<ul class="fvb-lines">' + lines.join('') + '</ul>';
+            if (r.health === 'over' && r.budget != null) body += '<div class="cmp-alert"><strong>The forecast is ' + esc(money(r.forecast - r.budget)) + ' over the campaign budget.</strong> Brand Leads and CMOs are told once when this happens.</div>';
+            body += '<p class="fvb-foot">All amounts exclude VAT. Forecast = the actual cost where it is known, otherwise the planned budget of each request.</p>';
+            return '<div class="cmp-panel fvb-camp">' + head + body + '</div>';
+        }
+        function cardLine(r) {
+            if (r.budget == null && !(r.planned > 0) && !(r.actual > 0)) return '';
+            if (r.budget == null) return '<span>No budget set</span><span>Planned <strong>' + esc(money(r.planned)) + '</strong></span>';
+            return '<span><strong>Budget ' + esc(money(r.budget)) + '</strong></span><span>Forecast ' + esc(money(r.forecast)) + '</span>' + (r.health === 'over' || r.health === 'watch' ? chip(r.health, HEALTH_TXT[r.health]) : '');
+        }
+        function cellHtml(it) {
+            var r = S.items[it.id] || null, h = '';
+            if (r && r.planned != null) h += '<span>Budget ' + esc(money(r.planned)) + '</span>';
+            if (r && r.actual != null) {
+                h += '<span>Actual ' + esc(money(r.actual)) + '</span>';
+                if (r.planned != null && round2(r.actual - r.planned) > 0) h += chip('over', 'Over by ' + money(r.actual - r.planned));
+            }
+            if (!h && !canEdit()) return '\u2014';
+            if (canEdit()) h += '<button type="button" class="fvb-link" data-fvb-cost="' + it.id + '">' + (r && r.actual != null ? 'Edit cost' : 'Record cost') + '</button>';
+            return '<div class="fvb-cell">' + h + '</div>';
+        }
+        function injectTable(v) {
+            var panels = v.querySelectorAll('.cmp-panel'), panel = null;
+            for (var i = 0; i < panels.length; i++) { var h = panels[i].querySelector('h3'); if (h && /^\s*Deliverables/.test(h.textContent || '')) { panel = panels[i]; break; } }
+            if (!panel) return;
+            var table = panel.querySelector('table.cmp-table'); if (!table || table.querySelector('.fvb-th')) return;
+            var headRow = table.querySelector('thead tr'); if (!headRow) return;
+            var last = headRow.lastElementChild, before = !!last && !String(last.textContent).trim();
+            var th = document.createElement('th'); th.className = 'fvb-th'; th.textContent = 'Cost';
+            if (before) headRow.insertBefore(th, last); else headRow.appendChild(th);
+            table.querySelectorAll('tbody tr').forEach(function (tr) {
+                var refCell = tr.querySelector('.ref'), it = refCell && itemByRef((refCell.textContent || '').trim());
+                var td = document.createElement('td'); td.className = 'fvb-td'; td.innerHTML = it ? cellHtml(it) : '\u2014';
+                var lastTd = tr.lastElementChild;
+                if (before && lastTd) tr.insertBefore(td, lastTd); else tr.appendChild(td);
+            });
+        }
+        function decorateCampaigns(force) {
+            var v = el('view-campaigns'); if (!v) return;
+            watchCampaigns();
+            if (force || !S.ready || !canCampView()) v.querySelectorAll('.fvb-camp, .fvb-cardline, .fvb-th, .fvb-td').forEach(remove);
+            if (!S.ready || !canCampView() || getComputedStyle(v).display === 'none') return;
+            var st = campState(); if (!st) return;
+            if (st.view === 'detail' && st.openId != null) {
+                var id = Number(st.openId), r = S.camps[id];
+                if (r && !v.querySelector('.fvb-camp')) {
+                    var anchor = v.querySelector('.cmp-tiles') || v.querySelector('.cmp-head');
+                    if (anchor) anchor.insertAdjacentHTML('afterend', campPanelHtml(id, r));
+                }
+                injectTable(v);
+            } else if (st.view === 'list') {
+                v.querySelectorAll('.cmp-card[data-id]').forEach(function (card) {
+                    if (card.classList.contains('plain') || card.querySelector('.fvb-cardline')) return;
+                    var r = S.camps[Number(card.getAttribute('data-id'))]; if (!r) return;
+                    var line = cardLine(r); if (line) card.insertAdjacentHTML('beforeend', '<div class="fvb-cardline">' + line + '</div>');
+                });
+            }
+        }
+        function schedule() {
+            if (S.raf) return;
+            var run = function () { S.raf = 0; try { decorateCampaigns(false); } catch (e) { console.warn('Campaign budget skipped', e); } };
+            S.raf = (window.requestAnimationFrame || setTimeout)(run);
+        }
+        function watchCampaigns() {
+            if (S.obs || !window.MutationObserver) return;
+            var v = el('view-campaigns'); if (!v) return;
+            S.obs = new MutationObserver(schedule); S.obs.observe(v, { childList: true });
+        }
+        function decorateAll(forceCampaigns) {
+            try { decorateCards(); } catch (e) { console.warn('Budget rows skipped', e); }
+            try { decorateCampaigns(!!forceCampaigns); } catch (e2) { console.warn('Campaign budget skipped', e2); }
+            try { relabel(); } catch (e3) { /* ignore */ }
+        }
+
+        // ---------- clicks ----------
+        document.addEventListener('click', function (e) {
+            var c = e.target.closest ? e.target.closest('[data-fvb-cost]') : null;
+            if (c) { e.preventDefault(); openCost(Number(c.getAttribute('data-fvb-cost'))); return; }
+            var g = e.target.closest ? e.target.closest('[data-fvb-camp]') : null;
+            if (g) { e.preventDefault(); openCampBudget(Number(g.getAttribute('data-fvb-camp'))); }
+        });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeModal('fvbCost'); closeModal('fvbCamp'); } });
+
+        // ---------- labels for the Activity Log ----------
+        try { if (typeof ACTION_LABELS !== 'undefined') { ACTION_LABELS.CostUpdated = 'Cost update'; ACTION_LABELS.BudgetUpdated = 'Budget update'; } } catch (e) { /* ignore */ }
+
+        // ---------- hooks into the existing app ----------
+        ['renderBoard', 'renderSuppliers', 'renderApprovals', 'renderExecutive'].forEach(function (name) {
+            if (typeof window[name] !== 'function') return;
+            var orig = window[name];
+            window[name] = function () { var r = orig.apply(this, arguments); try { decorateCards(); } catch (e) { console.warn('Budget rows skipped', e); } return r; };
+        });
+        if (typeof switchView === 'function') {
+            var origSwitch = switchView;
+            switchView = function () { var r = origSwitch.apply(this, arguments); try { decorateAll(false); } catch (e) { /* ignore */ } return r; };
+            window.switchView = switchView;
+        }
+        if (typeof openIntakeModal === 'function') {
+            var origOpen = openIntakeModal;
+            openIntakeModal = function () { var r = origOpen.apply(this, arguments); try { ensureFormHelper(); } catch (e) { /* ignore */ } return r; };
+            window.openIntakeModal = openIntakeModal;
+        }
+        if (typeof applyRolePermissions === 'function') {
+            var origPerm = applyRolePermissions;
+            applyRolePermissions = function () { var r = origPerm.apply(this, arguments); try { decorateAll(false); } catch (e) { /* ignore */ } return r; };
+            window.applyRolePermissions = applyRolePermissions;
+        }
+        if (typeof loadDashboard === 'function') {
+            var origLoad = loadDashboard;
+            loadDashboard = async function () {
+                var r = await origLoad.apply(this, arguments);
+                try { await loadBudget(); decorateAll(true); } catch (e) { /* ignore */ }
+                return r;
+            };
+            window.loadDashboard = loadDashboard;
+        }
+        setInterval(function () { try { relabel(); } catch (e) { /* ignore */ } }, 1000);
+        var tries = 0;
+        (function boot() {
+            if (dash() && dash().items) { loadBudget().then(function () { decorateAll(true); }); }
+            else if (tries++ < 40) setTimeout(boot, 500);
+        })();
+        window.__fvBudget = { state: S, reload: loadBudget, decorate: decorateAll, open: openCost };
+    } catch (err) {
+        console.warn('Budget add-on could not start', err);
+    }
+})();
+</script>
+
 
 
 </body>

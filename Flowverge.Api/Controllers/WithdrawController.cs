@@ -284,6 +284,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS ""IX_WorkItemWithdrawals_WorkItemId"" ON ""Wor
             _db.ApprovalDecisions.RemoveRange(decisions);
             _db.ApprovalPlans.RemoveRange(plans);
             _db.WorkItemWithdrawals.RemoveRange(rows);
+            await BudgetController.ForgetItemAsync(_db, item.Id);
             try
             {
                 var links = await _db.CampaignItems.Where(c => EF.Property<int>(c, "WorkItemId") == item.Id).ToListAsync();
