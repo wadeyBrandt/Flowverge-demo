@@ -334,6 +334,20 @@ namespace Flowverge.Api.Services
             };
         }
 
+        private Msg WithdrawnMsg(WorkItem item, ActivityLog log)
+        {
+            var actor = string.IsNullOrWhiteSpace(log.ActorName) ? "The owner" : log.ActorName;
+            var detail = actor + " withdrew this request, so it no longer needs your sign-off.";
+            var rows = new[] { (Title: Ref(item), Sub: detail) };
+            return new Msg
+            {
+                Title = "Withdrawn: " + Ref(item),
+                Short = Clip(detail, 170),
+                EmailText = FvMail.Text("A request you were asked to approve was withdrawn", string.Empty, rows, OpenUrl()),
+                Html = FvMail.Page("A request you were asked to approve was withdrawn", "There is nothing for you to do.", rows, "Open Flowverge", OpenUrl(), Footer())
+            };
+        }
+
         // ------------------------------------------------------------------
         // Looking for things to tell people
         // ------------------------------------------------------------------
@@ -346,7 +360,7 @@ namespace Flowverge.Api.Services
             if (users.Count == 0) return 0;
 
             var c = await LoadCtxAsync(silent, ct);
-            var active = await _db.WorkItems.AsNoTracking().Where(i => i.Stage != "Completed").ToListAsync(ct);
+            var active = await _db.WorkItems.AsNoTracking().Where(i => i.Stage != "Completed" && i.Stage != "Withdrawn").ToListAsync(ct);
             var ids = active.Select(i => i.Id).ToList();
             var plans = await _db.ApprovalPlans.AsNoTracking().Where(p => ids.Contains(p.WorkItemId)).ToListAsync(ct);
             var decisions = await _db.ApprovalDecisions.AsNoTracking().Where(d => ids.Contains(d.WorkItemId)).ToListAsync(ct);
@@ -401,7 +415,7 @@ namespace Flowverge.Api.Services
             }
 
             var logs = await _db.ActivityLogs.AsNoTracking()
-                .Where(l => l.Id > cursor && (l.ActionType == "Approved" || l.ActionType == "ChangesRequested"))
+                .Where(l => l.Id > cursor && (l.ActionType == "Approved" || l.ActionType == "ChangesRequested" || l.ActionType == "Withdrawn"))
                 .OrderBy(l => l.Id)
                 .Take(200)
                 .ToListAsync(ct);
@@ -413,6 +427,19 @@ namespace Flowverge.Api.Services
                 var item = await _db.WorkItems.AsNoTracking()
                     .FirstOrDefaultAsync(i => i.WorkspaceId == log.WorkspaceId && i.ReferenceCode == log.ReferenceCode, ct);
                 if (item == null) continue;
+
+                if (log.ActionType == "Withdrawn")
+                {
+                    var waitPrefix = "|wait:" + item.Id + ":";
+                    foreach (var u in users.Where(x => x.WorkspaceId == item.WorkspaceId && x.Role != FvRoles.Supplier))
+                    {
+                        var prefix = u.Id + waitPrefix;
+                        if (!c.Seen.Any(s => s.StartsWith(prefix, StringComparison.Ordinal))) continue;   // only people who were asked to approve it
+                        if (FvAuth.SameName(log.ActorName, u.FullName)) continue;
+                        Queue(c, u, "withdrawn", "withdrawn:" + log.Id, PrefFor(c, u.Id).Waiting, true, WithdrawnMsg(item, log));
+                    }
+                    continue;
+                }
 
                 foreach (var u in users.Where(x => x.WorkspaceId == item.WorkspaceId && x.Role != FvRoles.Supplier))
                 {
@@ -510,7 +537,7 @@ namespace Flowverge.Api.Services
         public async Task<(bool Any, string Message)> SendDigestNowAsync(AppUser user, CancellationToken ct)
         {
             var users = await _db.Users.AsNoTracking().ToListAsync(ct);
-            var active = await _db.WorkItems.AsNoTracking().Where(i => i.Stage != "Completed").ToListAsync(ct);
+            var active = await _db.WorkItems.AsNoTracking().Where(i => i.Stage != "Completed" && i.Stage != "Withdrawn").ToListAsync(ct);
             var ids = active.Select(i => i.Id).ToList();
             var plans = await _db.ApprovalPlans.AsNoTracking().Where(p => ids.Contains(p.WorkItemId)).ToListAsync(ct);
             var decisions = await _db.ApprovalDecisions.AsNoTracking().Where(d => ids.Contains(d.WorkItemId)).ToListAsync(ct);

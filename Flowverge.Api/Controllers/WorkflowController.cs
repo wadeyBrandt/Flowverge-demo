@@ -57,7 +57,7 @@ namespace Flowverge.Api.Controllers
 
             var items = await _db.WorkItems
                 .AsNoTracking()
-                .Where(w => w.WorkspaceId == activeId)
+                .Where(w => w.WorkspaceId == activeId && w.Stage != "Withdrawn")
                 .OrderBy(w => w.DueDate)
                 .ToListAsync();
 
@@ -189,8 +189,7 @@ namespace Flowverge.Api.Controllers
             if (!await _db.Workspaces.AnyAsync(w => w.Id == wsId))
                 return BadRequest(new { message = "That organisation does not exist." });
 
-            var nextNum = 104 + await _db.WorkItems.CountAsync();
-            var refCode = $"FV-{nextNum}";
+            var refCode = await FvRefCodes.NextAsync(_db);
             var supplier = FvAuth.Clip(dto.SupplierName, 100);
             var channel = FvAuth.Clip(dto.Channel, 100);
             var owner = FvAuth.Clip(dto.OwnerName, 100);
@@ -426,6 +425,8 @@ namespace Flowverge.Api.Controllers
             var item = await _db.WorkItems.FindAsync(id);
             if (item == null || !FvAuth.CanSeeItem(me, item))
                 return NotFound(new { message = "Deliverable not found." });
+            if (item.Stage == "Withdrawn")
+                return Conflict(new { message = "This request has been withdrawn." });
 
             var newStage = (dto.Stage ?? string.Empty).Trim();
             var newHealth = (dto.HealthStatus ?? string.Empty).Trim();
@@ -561,8 +562,7 @@ namespace Flowverge.Api.Controllers
                 ws.FrictionSnapshot = snapshot;
             }
 
-            var nextNum = 104 + await _db.WorkItems.CountAsync();
-            var refCode = $"FV-{nextNum}";
+            var refCode = await FvRefCodes.NextAsync(_db);
             var topBottleneck = flagged.FirstOrDefault() ?? "Campaign Launch";
 
             _db.WorkItems.Add(new WorkItem

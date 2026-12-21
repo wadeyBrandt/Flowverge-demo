@@ -9446,6 +9446,306 @@
 })();
 </script>
 
+<!-- ============================================================
+     FLOWVERGE · WITHDRAW REQUEST ADD-ON
+     Paste this whole block just BEFORE the closing </body> tag, as the LAST block
+     (below every other add-on).
+     - "Withdraw request" on a card for its owner (Getting Started, or Brand Approval before
+       any step is approved) and for a Site Admin (anything not yet delivered)
+     - Site Admin page: "Withdrawn requests" with Restore and Delete permanently
+     ============================================================ -->
+<style>
+    .wd-row { display: flex; justify-content: flex-end; margin-top: 2px; }
+    .wd-btn { background: none; border: none; padding: 6px 2px; cursor: pointer; color: #B91C1C;
+        font: 700 12px/1.2 'DM Sans', 'Segoe UI', system-ui, sans-serif; text-decoration: underline; text-underline-offset: 2px; }
+    .wd-btn:hover { color: #7F1D1D; }
+    .wd-btn:focus-visible { outline: 2px solid #26B4D7; outline-offset: 2px; border-radius: 4px; }
+    #wdModal .wd-meta { font-size: 13px; color: var(--ink-secondary, #566B7C); margin: 0 0 14px; }
+    #wdModal textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 13.5px; padding: 9px 11px; border-radius: 9px;
+        border: 1px solid #CFDCE6; resize: vertical; min-height: 78px; }
+    #wdModal .wd-count { font-size: 11.5px; color: #566B7C; text-align: right; margin-top: 4px; }
+    #wdModal .wd-note { font-size: 12.5px; color: #566B7C; background: #F6F9FC; border: 1px solid #E1E8EF; border-radius: 10px; padding: 9px 11px; margin: 12px 0; }
+    #wdErr { color: #DC2626; font-size: 12.5px; margin-bottom: 8px; }
+    #wdErr:empty { display: none; }
+    #wdGo { background: #DC2626; border-color: #DC2626; }
+    #wdGo:hover { background: #B91C1C; }
+    #wdGo:disabled { opacity: .6; cursor: default; }
+    #wdToast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 9999; max-width: min(92vw, 520px);
+        background: #0B2230; color: #FFFFFF; font: 600 13.5px/1.4 'DM Sans', 'Segoe UI', system-ui, sans-serif; padding: 11px 18px;
+        border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.35); border-left: 4px solid #26B4D7; }
+    #wdToast[hidden] { display: none; }
+    html.fv-tabbar-on #wdToast { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+    .wd-panel { margin-top: 18px; background: #FFFFFF; border: 1px solid #E1E8EF; border-radius: 14px; padding: 16px 18px; color: #0B2230; }
+    .wd-panel h3 { margin: 0 0 4px; font-size: 16px; }
+    .wd-panel .wd-sub { margin: 0 0 12px; font-size: 12.5px; color: #566B7C; }
+    .wd-item { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: flex-start; justify-content: space-between;
+        padding: 11px 0; border-top: 1px solid #EEF3F8; }
+    .wd-item:first-of-type { border-top: none; }
+    .wd-item .wd-main { flex: 1 1 260px; min-width: 0; }
+    .wd-item .wd-ref { font-size: 11.5px; font-weight: 800; color: #0F8FB3; letter-spacing: .03em; }
+    .wd-item .wd-title { font-weight: 700; font-size: 14px; margin: 2px 0; overflow-wrap: anywhere; }
+    .wd-item .wd-info { font-size: 12.5px; color: #566B7C; overflow-wrap: anywhere; }
+    .wd-item .wd-reason { font-size: 12.5px; margin-top: 4px; overflow-wrap: anywhere; }
+    .wd-item .wd-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+    .wd-item .wd-acts button { font-size: 12px; padding: 6px 11px; }
+    .wd-del { color: #B91C1C !important; border-color: #FCA5A5 !important; }
+    .wd-empty { font-size: 13px; color: #566B7C; padding: 6px 0; }
+    @media print { .wd-row, .wd-panel, #wdToast { display: none !important; } }
+</style>
+<script>
+(function () {
+    'use strict';
+    try {
+        var API = '/api/v1/workflow';
+        var S = { item: null, busy: false, adminBusy: false, toastTimer: null };
+        function el(id) { return document.getElementById(id); }
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+        }
+        function dash() { try { return (typeof dashboardState !== 'undefined') ? dashboardState : null; } catch (e) { return null; } }
+        function me() { try { return (typeof loggedInUser !== 'undefined') ? loggedInUser : null; } catch (e) { return null; } }
+        function realRole() { var u = me(); return (u && u.role) || ''; }
+        function shownRole() { try { return (typeof currentRole !== 'undefined') ? currentRole : ''; } catch (e) { return ''; } }
+        function wsId() { try { return (typeof currentWorkspaceId !== 'undefined') ? currentWorkspaceId : 0; } catch (e) { return 0; } }
+        function actorRole() {
+            try { var a = (typeof getActorInfo === 'function') ? getActorInfo() : null; return (a && a.actorRole) || ''; } catch (e) { return ''; }
+        }
+        // Same name rule the server uses: "Wade" matches "Wade Brandt (Marketing Ops)"
+        function shortName(s) {
+            var t = String(s || '').trim(), cut = t.search(/[(\/]/);
+            if (cut > 0) t = t.substring(0, cut);
+            t = t.trim();
+            return t.length ? t : 'User';
+        }
+        function sameName(a, b) {
+            var x = shortName(a).toLowerCase(), y = shortName(b).toLowerCase();
+            if (x === 'user' || y === 'user') return false;
+            if (x === y) return true;
+            var xs = x.split(/\s+/).filter(Boolean), ys = y.split(/\s+/).filter(Boolean);
+            if (xs.length === 1 && ys.length > 0 && xs[0] === ys[0]) return true;
+            if (ys.length === 1 && xs.length > 0 && ys[0] === xs[0]) return true;
+            return false;
+        }
+        function items() { var d = dash(); return (d && d.items) || []; }
+        function byRef(code) {
+            var list = items();
+            for (var i = 0; i < list.length; i++) { if (String(list[i].referenceCode).toUpperCase() === String(code).toUpperCase()) return list[i]; }
+            return null;
+        }
+        function anyStepApproved(item) {
+            var ap = (dash() && dash().approvals) || [];
+            for (var i = 0; i < ap.length; i++) {
+                if (ap[i].workItemId === item.id) return ((ap[i].decisions || []).length > 0);
+            }
+            return false;
+        }
+        // The page only decides whether to SHOW the button. The server checks every rule again.
+        function canWithdraw(item) {
+            var u = me(); if (!u || !item) return false;
+            var r = realRole();
+            if (r === 'Supplier' || shownRole() === 'Supplier') return false;
+            if (item.stage === 'Completed' || item.stage === 'Withdrawn') return false;
+            if (r === 'SiteAdmin') return true;
+            if (!sameName(item.ownerName, u.name)) return false;
+            if (item.stage === 'Intake') return true;
+            if (item.stage === 'Approval') return !anyStepApproved(item);
+            return false;
+        }
+        function toast(msg) {
+            var t = el('wdToast');
+            if (!t) { t = document.createElement('div'); t.id = 'wdToast'; t.setAttribute('role', 'status'); t.hidden = true; document.body.appendChild(t); }
+            t.textContent = msg; t.hidden = false;
+            clearTimeout(S.toastTimer); S.toastTimer = setTimeout(function () { t.hidden = true; }, 4000);
+        }
+        async function call(method, url, body) {
+            var opt = { method: method, headers: {} };
+            if (method === 'GET') opt.cache = 'no-store';
+            if (body !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+            var res = await fetch(API + url, opt), data = null;
+            try { data = await res.json(); } catch (e) { data = null; }
+            if (!res.ok) {
+                var err = new Error((data && data.message) || ('Something went wrong (' + res.status + ').'));
+                err.status = res.status; throw err;
+            }
+            return data;
+        }
+        async function reload() { if (typeof loadDashboard === 'function') { try { await loadDashboard(); } catch (e) { /* ignore */ } } }
+        // ---------- the button on board cards ----------
+        function decorate() {
+            document.querySelectorAll('.wd-row').forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
+            document.querySelectorAll('#view-board .work-card').forEach(function (card) {
+                var tag = card.querySelector('.ref-tag'); if (!tag) return;
+                var m = /^\s*([A-Za-z]+-\d+)/.exec(tag.textContent || ''); if (!m) return;
+                var item = byRef(m[1]); if (!canWithdraw(item)) return;
+                var row = document.createElement('div'); row.className = 'wd-row';
+                row.innerHTML = '<button type="button" class="wd-btn" data-wd="' + item.id + '" aria-label="Withdraw request ' + esc(item.referenceCode) + '">Withdraw request</button>';
+                var actions = card.querySelector('.card-actions');
+                if (actions && actions.parentNode) actions.parentNode.insertBefore(row, actions.nextSibling); else card.appendChild(row);
+            });
+        }
+        document.addEventListener('click', function (e) {
+            var b = e.target.closest ? e.target.closest('[data-wd]') : null;
+            if (!b) return;
+            e.preventDefault();
+            var id = Number(b.getAttribute('data-wd')), list = items();
+            for (var i = 0; i < list.length; i++) { if (list[i].id === id) { openModal(list[i]); return; } }
+        });
+        // ---------- the confirm dialog ----------
+        function ensureModal() {
+            var m = el('wdModal'); if (m) return m;
+            m = document.createElement('div'); m.id = 'wdModal'; m.className = 'modal-backdrop';
+            m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'wdTitle');
+            m.innerHTML = '<div class="modal-card" style="max-width:480px;width:calc(100% - 28px);max-height:92vh;overflow-y:auto;">' +
+                '<div class="eyebrow">Withdraw request</div><h2 id="wdTitle" style="margin:0 0 6px;"></h2><p class="wd-meta" id="wdMeta"></p>' +
+                '<div class="field"><label for="wdReason">Why are you withdrawing it?</label>' +
+                '<textarea id="wdReason" rows="3" maxlength="300" placeholder="e.g. Created by mistake, duplicate of FV-120"></textarea>' +
+                '<div class="wd-count" id="wdCount">0 / 300</div></div>' +
+                '<div class="wd-note" id="wdNote"></div><div id="wdErr" role="alert"></div>' +
+                '<div style="display:flex;justify-content:flex-end;gap:10px;"><button type="button" class="btn-ghost" id="wdCancel">Cancel</button>' +
+                '<button type="button" class="btn-primary" id="wdGo">Withdraw</button></div></div>';
+            document.body.appendChild(m);
+            m.addEventListener('click', function (e) { if (e.target === m) closeModal(); });
+            el('wdCancel').addEventListener('click', closeModal);
+            el('wdGo').addEventListener('click', submit);
+            el('wdReason').addEventListener('input', function () { el('wdCount').textContent = el('wdReason').value.length + ' / 300'; el('wdErr').textContent = ''; });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && m.style.display === 'grid') closeModal(); });
+            return m;
+        }
+        function openModal(item) {
+            var m = ensureModal();
+            S.item = item; S.busy = false;
+            el('wdTitle').textContent = (item.referenceCode ? item.referenceCode + ' · ' : '') + (item.title || '');
+            el('wdMeta').textContent = 'Owner: ' + (item.ownerName || '—') + ' · ' + (item.stage === 'Approval' ? 'Waiting for approval' : (item.stage === 'Intake' ? 'Getting Started' : 'In progress'));
+            el('wdNote').textContent = 'It leaves the board, counts, calendar and reminders' + (item.stage === 'Approval' ? ', and anyone asked to approve it is told it was withdrawn' : '') +
+                '. Nothing is erased: the Activity Log records it, and a Site Admin can restore it.';
+            el('wdReason').value = ''; el('wdCount').textContent = '0 / 300'; el('wdErr').textContent = '';
+            el('wdGo').disabled = false; el('wdGo').textContent = 'Withdraw';
+            S.opener = document.activeElement;
+            m.style.display = 'grid'; el('wdReason').focus();
+        }
+        function closeModal() {
+            var m = el('wdModal'); if (m) m.style.display = 'none';
+            S.item = null;
+            try { if (S.opener && S.opener.focus && document.body.contains(S.opener)) S.opener.focus(); } catch (e) { /* ignore */ }
+        }
+        async function submit() {
+            if (S.busy || !S.item) return;
+            var reason = el('wdReason').value.trim();
+            if (reason.length < 3) { el('wdErr').textContent = 'Please say briefly why you are withdrawing it.'; el('wdReason').focus(); return; }
+            S.busy = true; el('wdGo').disabled = true; el('wdGo').textContent = 'Withdrawing…';
+            var item = S.item;
+            try {
+                await call('POST', '/items/' + item.id + '/withdraw', { reason: reason, actorRole: actorRole() });
+                closeModal();
+                toast(item.referenceCode + ' has been withdrawn.');
+                await reload();
+            } catch (err) {
+                el('wdErr').textContent = err.status === 404 && /not found/i.test(err.message) === false
+                    ? 'Withdrawing needs the latest server update.' : err.message;
+                el('wdGo').disabled = false; el('wdGo').textContent = 'Withdraw';
+            } finally { S.busy = false; }
+        }
+        // ---------- Site Admin: withdrawn requests ----------
+        function adminView() { return el('view-admin'); }
+        function adminVisible() { var v = adminView(); return !!v && v.style.display !== 'none'; }
+        function fmtWhen(s) {
+            if (!s) return '';
+            var d = new Date(s); if (isNaN(d.getTime())) return '';
+            return d.toLocaleString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        }
+        function orgName() { var d = dash(); return (d && d.workspace && d.workspace.companyName) || 'this organisation'; }
+        function panel() {
+            var v = adminView(); if (!v) return null;
+            var p = el('wdAdmin');
+            if (!p) { p = document.createElement('section'); p.id = 'wdAdmin'; p.className = 'wd-panel'; p.setAttribute('aria-live', 'polite'); v.appendChild(p); }
+            return p;
+        }
+        async function loadAdmin() {
+            if (realRole() !== 'SiteAdmin') { var old = el('wdAdmin'); if (old) old.remove(); return; }
+            var p = panel(); if (!p) return;
+            var head = '<h3>Withdrawn requests</h3><p class="wd-sub">In ' + esc(orgName()) + '. Restore puts a request back to work; deleting it removes it for good (the Activity Log keeps a record).</p>';
+            if (!p.innerHTML) p.innerHTML = head + '<div class="wd-empty">Loading…</div>';
+            var list;
+            try { list = await call('GET', '/withdrawn?workspaceId=' + encodeURIComponent(wsId())); }
+            catch (e) {
+                p.innerHTML = head + '<div class="wd-empty">' + (e.status === 404 ? 'This needs the latest server update.' : esc(e.message)) + '</div>';
+                return;
+            }
+            if (!list || !list.length) { p.innerHTML = head + '<div class="wd-empty">Nothing has been withdrawn here.</div>'; return; }
+            p.innerHTML = head + list.map(function (x) {
+                return '<div class="wd-item"><div class="wd-main"><div class="wd-ref">' + esc(x.referenceCode) + (x.channel ? ' · ' + esc(x.channel) : '') + '</div>' +
+                    '<div class="wd-title">' + esc(x.title) + '</div>' +
+                    '<div class="wd-info">Owner: ' + esc(x.ownerName || '—') + ' · Was in ' + esc(x.previousStageLabel || '—') +
+                    (x.withdrawnBy ? ' · Withdrawn by ' + esc(x.withdrawnBy) + (x.withdrawnByRole ? ' (' + esc(x.withdrawnByRole) + ')' : '') : '') +
+                    (x.withdrawnAt ? ' · ' + esc(fmtWhen(x.withdrawnAt)) : '') + '</div>' +
+                    (x.reason ? '<div class="wd-reason"><strong>Reason:</strong> ' + esc(x.reason) + '</div>' : '') + '</div>' +
+                    '<div class="wd-acts"><button type="button" class="btn-ghost" data-wd-restore="' + x.id + '">Restore</button>' +
+                    '<button type="button" class="btn-ghost wd-del" data-wd-delete="' + x.id + '" data-ref="' + esc(x.referenceCode) + '">Delete permanently</button></div></div>';
+            }).join('');
+        }
+        document.addEventListener('click', async function (e) {
+            var r = e.target.closest ? e.target.closest('[data-wd-restore]') : null;
+            var d = e.target.closest ? e.target.closest('[data-wd-delete]') : null;
+            if (!r && !d) return;
+            e.preventDefault();
+            if (S.adminBusy) return;
+            var btn = r || d;
+            if (d && !window.confirm('Delete ' + (d.getAttribute('data-ref') || 'this request') + ' permanently?\n\nThis cannot be undone. The Activity Log keeps a record that it existed.')) return;
+            S.adminBusy = true; btn.disabled = true;
+            try {
+                if (r) {
+                    var res = await call('POST', '/items/' + r.getAttribute('data-wd-restore') + '/restore', { actorRole: actorRole() });
+                    toast((res && res.referenceCode ? res.referenceCode : 'The request') + ' has been restored.');
+                } else {
+                    var del = await call('DELETE', '/items/' + d.getAttribute('data-wd-delete') + '?actorRole=' + encodeURIComponent(actorRole()));
+                    toast((del && del.referenceCode ? del.referenceCode : 'The request') + ' has been deleted.');
+                }
+                await reload();
+                await loadAdmin();
+            } catch (err) {
+                toast(err.message);
+                btn.disabled = false;
+            } finally { S.adminBusy = false; }
+        });
+        // ---------- labels for the Activity Log ----------
+        try {
+            if (typeof ACTION_LABELS !== 'undefined') { ACTION_LABELS.Withdrawn = 'Withdrawn'; ACTION_LABELS.Restored = 'Restored'; ACTION_LABELS.Deleted = 'Deleted'; }
+        } catch (e) { /* ignore */ }
+        // ---------- hooks into the existing app ----------
+        if (typeof renderBoard === 'function') {
+            var origBoard = renderBoard;
+            renderBoard = function () { var r = origBoard.apply(this, arguments); try { decorate(); } catch (e) { console.warn('Withdraw buttons skipped', e); } return r; };
+        }
+        if (typeof switchView === 'function') {
+            var origSwitch = switchView;
+            switchView = function (name) {
+                var r = origSwitch.apply(this, arguments);
+                try { if (name === 'admin') loadAdmin(); } catch (e) { /* ignore */ }
+                return r;
+            };
+            window.switchView = switchView;
+        }
+        if (typeof loadDashboard === 'function') {
+            var origLoad = loadDashboard;
+            loadDashboard = async function () {
+                var r = await origLoad.apply(this, arguments);
+                try { decorate(); if (adminVisible()) await loadAdmin(); } catch (e) { /* ignore */ }
+                return r;
+            };
+            window.loadDashboard = loadDashboard;
+        }
+        var tries = 0;
+        (function boot() {
+            if (dash() && dash().items) { try { decorate(); if (adminVisible()) loadAdmin(); } catch (e) { /* ignore */ } }
+            else if (tries++ < 40) setTimeout(boot, 500);
+        })();
+        window.__fvWithdraw = { decorate: decorate, open: openModal, loadAdmin: loadAdmin, canWithdraw: canWithdraw };
+    } catch (err) {
+        console.warn('Withdraw add-on could not start', err);
+    }
+})();
+</script>
+
 
 
 </body>

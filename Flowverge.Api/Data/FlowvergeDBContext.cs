@@ -31,6 +31,8 @@ namespace Flowverge.Api.Data
         public DbSet<NotifySetting> NotifySettings => Set<NotifySetting>();
         public DbSet<PasswordResetToken> PasswordResets => Set<PasswordResetToken>();
 
+        public DbSet<WorkItemWithdrawal> WorkItemWithdrawals => Set<WorkItemWithdrawal>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             var seedNow = new DateTime(2026, 12, 15, 10, 0, 0, DateTimeKind.Utc);
