@@ -38,6 +38,8 @@ namespace Flowverge.Api.Data
         public DbSet<WorkItemCost> WorkItemCosts => Set<WorkItemCost>();
         public DbSet<CampaignBudget> CampaignBudgets => Set<CampaignBudget>();
 
+        public DbSet<ReworkSetting> ReworkSettings => Set<ReworkSetting>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             var seedNow = new DateTime(2026, 12, 15, 10, 0, 0, DateTimeKind.Utc);

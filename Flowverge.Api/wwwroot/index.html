@@ -10752,6 +10752,561 @@
 })();
 </script>
 
+<!-- ============================================================
+     FLOWVERGE · REWORK COST METER + BRIEF QUALITY SCORE
+     Paste this whole block just BEFORE the closing </body> tag, as the LAST block
+     (below the Budget blocks). Needs the new server files (ReworkModels.cs, FvRework.cs, ReworkController.cs).
+     The brief meter needs no server at all.
+       - New Work Request form: a live "Brief quality" meter with tips, and a gentle question before a thin brief is created
+       - Approvals queue: a chip on requests whose brief is thin
+       - Cards: "Reworked 2x · est. R2 700" (Site Admin, Brand Lead, CMO; Marketing Ops on their own requests)
+       - Campaign stats board: a Rework panel
+       - A "Rework & Briefs" page for Site Admin, Brand Lead and CMO
+     ============================================================ -->
+<style>
+    /* ---------- brief meter ---------- */
+    #fvrMeter:empty { display: none; }
+    .fvr-meter { margin: -2px 0 14px; padding: 10px 12px; border-radius: 12px; background: #F6F9FC; border: 1px solid #E1E8EF; font-size: 12.5px; color: #1F3547; }
+    .fvr-mhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+    .fvr-mlabel { font-size: 10.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #7A8FA0; }
+    .fvr-mhead strong { font-size: 18px; font-weight: 800; color: #0B2230; }
+    .fvr-mof { color: #7A8FA0; }
+    .fvr-bar { height: 7px; border-radius: 999px; background: #E3EBF2; overflow: hidden; margin: 7px 0 6px; }
+    .fvr-bar > i { display: block; height: 100%; border-radius: 999px; transition: width .2s ease; }
+    .fvr-bar > i.ok { background: #16A34A; } .fvr-bar > i.good { background: #26B4D7; } .fvr-bar > i.warn { background: #F59E0B; } .fvr-bar > i.bad { background: #F25438; }
+    .fvr-chip { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid; white-space: nowrap; line-height: 1.5; }
+    .fvr-chip.ok { background: #DCFCE7; color: #166534; border-color: #86EFAC; }
+    .fvr-chip.good { background: #E0F5FB; color: #0B6E8A; border-color: #8FD4E8; }
+    .fvr-chip.warn { background: #FEF3C7; color: #92400E; border-color: #FCD34D; }
+    .fvr-chip.bad { background: #FEE2E2; color: #B91C1C; border-color: #FCA5A5; }
+    .fvr-chip.none { background: #F0F4F8; color: #566B7C; border-color: #D5DFE8; }
+    .fvr-tips { margin: 4px 0 0 18px; padding: 0; display: grid; gap: 2px; }
+    .fvr-hint { margin-top: 6px; font-size: 11.5px; color: #7A8FA0; }
+    .fvr-weak { margin-top: 8px; padding: 9px 11px; border-radius: 10px; background: #FFFBEB; border: 1px solid #FCD34D; color: #78350F; }
+    .fvr-weak strong { display: block; margin-bottom: 2px; color: #92400E; }
+    .fvr-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .fvr-btns button { font-family: inherit; font-size: 12.5px; font-weight: 700; padding: 7px 12px; border-radius: 9px; cursor: pointer; border: 1px solid #CFDCE6; background: #FFFFFF; color: #0B2230; }
+    .fvr-btns button:hover { border-color: #26B4D7; background: #F3FAFD; }
+    .fvr-btns button.go { background: #F59E0B; border-color: #F59E0B; color: #3B2300; }
+    .fvr-btns button:focus-visible, .fvr-link:focus-visible, .fvr-seg button:focus-visible { outline: 2px solid #26B4D7; outline-offset: 2px; }
+    /* ---------- cards, queue ---------- */
+    .fvr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; margin-top: 2px; }
+    .fvr-row strong { color: var(--ink-primary, #0B2230); }
+    .fvr-link { font-family: inherit; font-size: 12px; font-weight: 700; color: #0F8FB3; background: none; border: none; cursor: pointer; padding: 2px 0; text-decoration: underline; text-underline-offset: 2px; }
+    .fvr-brief-chip { font-weight: 700; }
+    .fvr-brief-chip.warn { background: #FEF3C7 !important; color: #92400E !important; border-color: #FCD34D !important; }
+    .fvr-brief-chip.bad { background: #FEE2E2 !important; color: #B91C1C !important; border-color: #FCA5A5 !important; }
+    /* ---------- panels and the page ---------- */
+    #view-rework { display: none; }
+    .fvr-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .fvr-head h2 { margin: 4px 0 2px; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+    .fvr-eyebrow { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #0F8FB3; }
+    .fvr-sub { margin: 0; font-size: 13.5px; color: #566B7C; }
+    .fvr-seg { display: inline-flex; gap: 4px; padding: 4px; background: #E6EEF5; border-radius: 12px; }
+    .fvr-seg button { font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; border: none; background: none; color: #566B7C; padding: 6px 14px; border-radius: 9px; }
+    .fvr-seg button.on { background: #FFFFFF; color: #0B2230; box-shadow: 0 1px 3px rgba(11,34,48,.15); }
+    .fvr-panel { background: #FFFFFF; border: 1px solid #E1E8EF; border-radius: 14px; padding: 16px 18px; margin: 0 0 14px; box-shadow: 0 1px 2px rgba(11,34,48,.05), 0 8px 24px rgba(11,34,48,.05); color: #0B2230; }
+    .fvr-panel h3 { margin: 0 0 4px; font-size: 16px; font-weight: 800; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+    .fvr-panel .fvr-note { margin: 0 0 12px; font-size: 12.5px; color: #566B7C; }
+    .fvr-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 0 0 14px; }
+    .fvr-tile { background: #FFFFFF; border: 1px solid #E1E8EF; border-top: 3px solid var(--tc, #26B4D7); border-radius: 12px; padding: 12px 14px; }
+    .fvr-tile .l { font-size: 10.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #566B7C; }
+    .fvr-tile .n { font-family: 'Montserrat', 'DM Sans', sans-serif; font-size: 26px; font-weight: 800; margin: 4px 0 2px; color: var(--tc, #0B2230); overflow-wrap: anywhere; }
+    .fvr-tile .s { font-size: 12px; color: #566B7C; }
+    .fvr-insight { padding: 10px 14px; border-radius: 12px; background: #F0FAFD; border: 1px solid #BFE3EE; color: #0B4F63; font-size: 13.5px; margin: 0 0 12px; }
+    .fvr-insight.flat { background: #F6F9FC; border-color: #E1E8EF; color: #3C5368; }
+    .fvr-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .fvr-table th { text-align: left; font-size: 10.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #7A8FA0; padding: 6px 8px; border-bottom: 1px solid #E1E8EF; white-space: nowrap; }
+    .fvr-table td { padding: 8px; border-bottom: 1px solid #EEF3F8; vertical-align: middle; overflow-wrap: anywhere; }
+    .fvr-table th.r, .fvr-table td.r { text-align: right; white-space: nowrap; }
+    .fvr-table tr:last-child td { border-bottom: none; }
+    .fvr-scroll { overflow-x: auto; }
+    .fvr-mini { display: inline-block; height: 8px; border-radius: 999px; background: #26B4D7; vertical-align: middle; margin-left: 6px; min-width: 2px; }
+    .fvr-empty { padding: 22px; text-align: center; border: 1px dashed #B9CBD9; border-radius: 14px; background: #FBFDFE; color: #566B7C; font-size: 14px; }
+    .fvr-lines { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; color: #1F3547; margin: 4px 0 0; }
+    #fvrModal .fvr-card { max-width: 440px; width: calc(100% - 28px); max-height: 92vh; overflow-y: auto; }
+    #fvrModal .fvr-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    #fvrModal .fvr-calc { font-size: 13px; padding: 9px 12px; border-radius: 10px; background: #F6F9FC; border: 1px solid #E1E8EF; margin: 0 0 12px; }
+    #fvrModal .fvr-err { color: #DC2626; font-size: 12.5px; margin-bottom: 8px; }
+    #fvrModal .fvr-err:empty { display: none; }
+    #fvrToast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 9999; max-width: min(92vw, 520px); background: #0B2230; color: #fff;
+        font: 600 13.5px/1.4 'DM Sans', 'Segoe UI', system-ui, sans-serif; padding: 11px 18px; border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.35); border-left: 4px solid #26B4D7; }
+    #fvrToast.bad { border-left-color: #F25438; } #fvrToast[hidden] { display: none; }
+    html.fv-tabbar-on #fvrToast { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+    @media (max-width: 600px) { #fvrModal .fvr-two { grid-template-columns: 1fr; } }
+    @media print { #fvrToast, #fvrModal, .fvr-meter { display: none !important; } }
+</style>
+<script>
+(function () {
+    'use strict';
+    try {
+        var API = '/api/v1/rework';
+        var VIEW = ['SiteAdmin', 'BrandLead', 'Executive', 'MarketingOps'];
+        var INSIGHT = ['SiteAdmin', 'BrandLead', 'Executive'];
+        var WEAK = 40, THIN = 60;
+        var ICON = '<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0115.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 01-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg>';
+        var S = { ready: false, items: {}, hours: 3, rate: 450, isDefault: true, canEdit: false, canInsights: false, period: 'recent', loading: false, busy: false, weakOk: false, toastTimer: null, opener: null, raf: 0, obs: null };
+
+        // ---------- helpers ----------
+        function el(id) { return document.getElementById(id); }
+        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+        function role() { try { return (typeof currentRole !== 'undefined') ? currentRole : ''; } catch (e) { return ''; } }
+        function me() { try { return (typeof loggedInUser !== 'undefined' && loggedInUser) ? loggedInUser : null; } catch (e) { return null; } }
+        function dash() { try { return (typeof dashboardState !== 'undefined' && dashboardState) ? dashboardState : null; } catch (e) { return null; } }
+        function wsId() { try { return (typeof currentWorkspaceId !== 'undefined') ? currentWorkspaceId : 0; } catch (e) { return 0; } }
+        function items() { var d = dash(); return (d && d.items) || []; }
+        function itemByRef(code) { var a = items(); for (var i = 0; i < a.length; i++) { if (String(a[i].referenceCode).toUpperCase() === String(code).toUpperCase()) return a[i]; } return null; }
+        function actorRole() { try { var a = (typeof getActorInfo === 'function') ? getActorInfo() : null; return (a && a.actorRole) || ''; } catch (e) { return ''; } }
+        function val(id) { var n = el(id); return n ? String(n.value == null ? '' : n.value) : ''; }
+        function shortName(s) { var t = String(s || '').trim(), cut = t.search(/[(\/]/); if (cut > 0) t = t.substring(0, cut); t = t.trim(); return t.length ? t : 'User'; }
+        function sameName(a, b) {
+            var x = shortName(a).toLowerCase(), y = shortName(b).toLowerCase();
+            if (x === 'user' || y === 'user') return false;
+            if (x === y) return true;
+            var xs = x.split(/\s+/).filter(Boolean), ys = y.split(/\s+/).filter(Boolean);
+            return (xs.length === 1 && ys.length > 0 && xs[0] === ys[0]) || (ys.length === 1 && xs.length > 0 && ys[0] === xs[0]);
+        }
+        function r2(n) { return Math.round(Number(n) * 100) / 100; }
+        function money(n) { n = r2(n); return 'R' + n.toLocaleString('en-ZA', { minimumFractionDigits: (n % 1 ? 2 : 0), maximumFractionDigits: 2 }); }
+        function num(n) { n = r2(n); return n.toLocaleString('en-ZA', { maximumFractionDigits: 2 }); }
+        function num1(n) { n = Math.round(Number(n) * 10) / 10; return n.toLocaleString('en-ZA', { maximumFractionDigits: 1 }); }
+        function plural(n, a, b) { return n + ' ' + (n === 1 ? a : b); }
+        function remove(n) { if (n && n.parentNode) n.parentNode.removeChild(n); }
+        function toast(msg, bad) {
+            var t = el('fvrToast');
+            if (!t) { t = document.createElement('div'); t.id = 'fvrToast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+            t.textContent = msg; t.className = bad ? 'bad' : ''; t.hidden = false;
+            clearTimeout(S.toastTimer); S.toastTimer = setTimeout(function () { t.hidden = true; }, 3600);
+        }
+        async function api(method, url, body) {
+            var opt = { method: method, headers: {} };
+            if (method === 'GET') opt.cache = 'no-store';
+            if (body !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+            var res = await fetch(API + url, opt), data = null;
+            try { data = await res.json(); } catch (e) { data = null; }
+            if (!res.ok) { var err = new Error((data && data.message) || ('Something went wrong (' + res.status + ').')); err.status = res.status; throw err; }
+            return data;
+        }
+        function canView(it) {
+            var r = role(); if (VIEW.indexOf(r) < 0 || !it) return false;
+            if (r === 'MarketingOps') { var u = me(); return !!u && sameName(it.ownerName, u.name); }
+            return true;
+        }
+        function insightsAllowed() { return INSIGHT.indexOf(role()) >= 0 && S.ready && S.canInsights; }
+        function canEdit() { return INSIGHT.indexOf(role()) >= 0 && S.canEdit; }
+        function perRound() { return S.hours * S.rate; }
+
+        // ============================================================
+        // 1. BRIEF QUALITY SCORE  (a transparent checklist, 0 to 100)
+        // ============================================================
+        var AUD = /\b(customers?|clients?|dealers?|patients?|staff|members?|followers?|shoppers?|visitors?|guests?|diners?|drivers?|owners?|parents?|students?|retailers?|distributors?|stockists?|doctors?|employees?|public|community|readers?|subscribers?|audience|consumers?|buyers?|users?|residents?|families|youth|millennials?|gen ?z|target(?:ing|ed)?|aimed at)\b/i;
+        var PURPOSE = /\b(launch(?:es|ing)?|promot(?:e|es|ing|ion)|announc(?:e|es|ing)|drive|increase|boost|awareness|sales?|bookings?|sign-?ups?|registrations?|event|campaign|goal|objective|so that|in order to|aim|encourage|remind|educate|inform|explain|celebrate|recruit|generate|leads?|traffic|footfall)\b/i;
+        var SIZE = /\b(?:A[0-6]|B[0-5]|DL)\b|\b\d{2,4}\s?[x\u00d7]\s?\d{2,4}\b|\b\d+(?:[.,]\d+)?\s?(?:px|mm|cm|m\u00b2|m2|inch(?:es)?|metres?|meters?)\b/i;
+        var DURATION = /\b\d+\s?-?\s?(?:s|sec|secs|seconds?|min|mins|minutes?)\b/i;
+        var QTY = /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|a dozen)\s+(?:[a-z-]+\s+){0,2}?(?:copies|copy|units?|pcs|pieces|posts?|reels?|stories|pages?|slides?|banners?|posters?|flyers?|labels?|sleeves?|versions?|variants?|sets?|cards?|signs?|screens?|emails?|videos?|ads?|adverts?|images?|photos?)\b/i;
+        var FORMAT = /\b(?:pdf|jpe?g|png|svg|mp4|mov|gif|html|indd|psd|eps|wav|mp3|portrait|landscape|square|vertical|horizontal|full[- ]colou?r|bleed|matt?e?|gloss(?:y)?|laminat(?:ed|ion)|roll-?up|a-?frame|vinyl|foil|embossed|spot uv|1080|1920)\b/i;
+        var KEY = /\b(?:logo|legal|disclaimer|t\s?&\s?cs?|terms|claim|offer|discount|price|call to action|cta|headline|tagline|slogan|message|mandatory|must|include|including|should|hashtag|link|url|qr|contact|website|date|venue|address|colou?rs?|fonts?|tone|wording|copy)\b/gi;
+
+        function distinct(text) {
+            var m = String(text).match(KEY) || [], seen = {}, n = 0;
+            for (var i = 0; i < m.length; i++) { var k = m[i].toLowerCase(); if (!seen[k]) { seen[k] = 1; n++; } }
+            return n;
+        }
+        // The score only uses what is saved with a request (title, brief, owner), so it is the same for everyone and at any time.
+        function scoreBrief(f) {
+            var title = String(f.title || '').trim(), brief = String(f.brief || '').trim(), owner = String(f.owner || '').trim();
+            var text = title + ' ' + brief, words = title ? title.split(/\s+/).length : 0, parts = [], tips = [];
+            function add(key, label, max, earned, tip) { parts.push({ key: key, label: label, max: max, earned: earned }); if (earned < max && tip) tips.push({ gap: max - earned, text: tip }); }
+            add('title', 'A specific title', 10, (words >= 3 && title.length >= 12) ? 10 : (words >= 2 ? 5 : 0), 'Make the title more specific: what it is, and which campaign it belongs to.');
+            var len = brief.length;
+            add('detail', 'Enough detail', 25, len >= 120 ? 25 : (len >= 60 ? 17 : (len >= 30 ? 9 : (len >= 15 ? 3 : 0))), 'Add more detail: what needs to be produced, and why.');
+            add('audience', 'Who it is for', 15, AUD.test(text) ? 15 : 0, 'Say who it is for, for example customers, dealers or patients.');
+            add('purpose', 'What it should achieve', 10, PURPOSE.test(text) ? 10 : 0, 'Say what it should achieve: launch, promote, announce, drive bookings.');
+            var types = (SIZE.test(text) ? 1 : 0) + (DURATION.test(text) ? 1 : 0) + (QTY.test(text) ? 1 : 0) + (FORMAT.test(text) ? 1 : 0);
+            add('specs', 'Size, format or length', 20, types >= 2 ? 20 : (types === 1 ? 12 : 0), 'Add the size, format or length, for example A3, 1080x1080 or 30 seconds.');
+            var kw = distinct(text);
+            add('content', 'What must be included', 10, kw >= 2 ? 10 : (kw === 1 ? 5 : 0), 'List what must be included: logo, legal line, offer, call to action.');
+            add('owner', 'An owner', 10, (owner.length > 0 && !/^marketing team$/i.test(owner)) ? 10 : 0, 'Add the name of the person who owns the request.');
+            var earned = 0, max = 0; parts.forEach(function (p) { earned += p.earned; max += p.max; });
+            tips.sort(function (a, b) { return b.gap - a.gap; });
+            return { score: max ? Math.round(100 * earned / max) : 0, parts: parts, tips: tips.map(function (t) { return t.text; }) };
+        }
+        function band(score) {
+            if (score >= 80) return { key: 'strong', label: 'Strong', cls: 'ok' };
+            if (score >= THIN) return { key: 'good', label: 'Good', cls: 'good' };
+            if (score >= WEAK) return { key: 'needs', label: 'Needs detail', cls: 'warn' };
+            return { key: 'weak', label: 'Weak', cls: 'bad' };
+        }
+        function itemBrief(it) { return scoreBrief({ title: it.title, brief: it.briefSummary, owner: it.ownerName }); }
+
+        // ---------- the meter on the New Work Request form ----------
+        function ensureMeter() {
+            var b = el('inBrief'); if (!b || el('fvrMeter')) return;
+            var f = b.closest ? b.closest('.field') : null; if (!f || !f.parentNode) return;
+            var d = document.createElement('div'); d.id = 'fvrMeter'; d.className = 'fvr-meter'; d.setAttribute('aria-live', 'polite');
+            f.parentNode.insertBefore(d, f.nextSibling);
+        }
+        function formScore() { return scoreBrief({ title: val('inTitle'), brief: val('inBrief'), owner: val('inOwner') }); }
+        function paintMeter(weakWarning) {
+            ensureMeter(); var m = el('fvrMeter'); if (!m) return;
+            if (!val('inTitle').trim() && !val('inBrief').trim()) { m.innerHTML = ''; return; }
+            var r = formScore(), b = band(r.score);
+            var h = '<div class="fvr-mhead"><span class="fvr-mlabel">Brief quality</span><strong>' + r.score + '</strong><span class="fvr-mof">/ 100</span><span class="fvr-chip ' + b.cls + '">' + esc(b.label) + '</span></div>' +
+                '<div class="fvr-bar" aria-hidden="true"><i class="' + b.cls + '" style="width:' + r.score + '%"></i></div>';
+            if (r.tips.length && r.score < 100) h += '<ul class="fvr-tips">' + r.tips.slice(0, 3).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
+            h += '<div class="fvr-hint">A quick check, not a judgement. Clearer briefs mean fewer revision rounds.</div>';
+            if (weakWarning) {
+                h += '<div class="fvr-weak" role="alert"><strong>This brief is thin.</strong>Thin briefs are a common cause of rework. A few more details now can save a revision round later.' +
+                    '<div class="fvr-btns"><button type="button" data-fvr="fix">Improve the brief</button><button type="button" class="go" data-fvr="go">Create anyway</button></div></div>';
+            }
+            m.innerHTML = h;
+        }
+        document.addEventListener('input', function (e) { if (e.target.closest && e.target.closest('#intakeModal')) { S.weakOk = false; paintMeter(false); } });
+        document.addEventListener('change', function (e) { if (e.target.closest && e.target.closest('#intakeModal')) paintMeter(false); });
+        document.addEventListener('click', function (e) {
+            var b = e.target.closest ? e.target.closest('[data-fvr]') : null; if (!b) return;
+            var act = b.getAttribute('data-fvr');
+            if (act === 'fix') { e.preventDefault(); paintMeter(false); var br = el('inBrief'); if (br) br.focus(); }
+            else if (act === 'go') { e.preventDefault(); S.weakOk = true; paintMeter(false); if (typeof submitNewWorkItem === 'function') submitNewWorkItem(); }
+        });
+        if (typeof openIntakeModal === 'function') {
+            var origOpen = openIntakeModal;
+            openIntakeModal = function () { var r = origOpen.apply(this, arguments); try { S.weakOk = false; ensureMeter(); paintMeter(false); } catch (e) { /* ignore */ } return r; };
+            window.openIntakeModal = openIntakeModal;
+        }
+        // A thin brief gets one gentle question. It never blocks: "Create anyway" always works.
+        if (typeof submitNewWorkItem === 'function') {
+            var origSubmit = submitNewWorkItem;
+            submitNewWorkItem = async function () {
+                try {
+                    if (!S.weakOk && val('inTitle').trim() && el('fvrMeter')) {
+                        var r = formScore();
+                        if (r.score < WEAK) { paintMeter(true); var w = document.querySelector('#fvrMeter [data-fvr="fix"]'); if (w) w.focus(); return; }
+                    }
+                } catch (e) { /* never block a request because of a problem in this check */ }
+                S.weakOk = false;
+                return origSubmit.apply(this, arguments);
+            };
+            window.submitNewWorkItem = submitNewWorkItem;
+        }
+
+        // ============================================================
+        // 2. REWORK DATA
+        // ============================================================
+        async function loadRework() {
+            if (S.loading) return; S.loading = true;
+            try {
+                var d = await api('GET', '?workspaceId=' + encodeURIComponent(wsId()));
+                if (!d || !d.available) { S.ready = false; S.items = {}; S.canEdit = false; S.canInsights = false; return; }
+                S.hours = Number(d.hoursPerRound) > 0 ? Number(d.hoursPerRound) : 3;
+                S.rate = Number(d.hourlyRate) > 0 ? Number(d.hourlyRate) : 450;
+                S.isDefault = !!d.isDefault; S.canEdit = !!d.canEdit; S.canInsights = !!d.canInsights;
+                S.items = {}; (d.items || []).forEach(function (x) { S.items[x.workItemId] = x; });
+                S.ready = true;
+            } catch (e) {
+                // An older server has no rework support yet: stay out of the way
+                S.ready = false; S.items = {}; S.canEdit = false; S.canInsights = false;
+            } finally { S.loading = false; }
+        }
+
+        // ---------- chips on cards, and the brief chip in the approvals queue ----------
+        function refOf(card) { var t = card.querySelector('.ref-tag, .q-ref'), m = t && /^\s*([A-Za-z]+-\d+)/.exec(t.textContent || ''); return m ? m[1] : null; }
+        function decorateCards() {
+            document.querySelectorAll('.fvr-row, .fvr-brief-chip').forEach(remove);
+            if (role() === 'Supplier' || role() === 'Legal') {
+                // Legal and suppliers see no money, but Legal can see how thin a brief is
+                if (role() === 'Legal') decorateQueue();
+                return;
+            }
+            if (S.ready) {
+                document.querySelectorAll('#view-board .work-card').forEach(function (card) {
+                    var code = refOf(card), it = code && itemByRef(code), r = it && S.items[it.id];
+                    if (!it || !r || !(r.rounds > 0) || !canView(it)) return;
+                    var meta = card.querySelector('.meta-row'); if (!meta) return;
+                    var cost = r.rounds * perRound();
+                    var d = document.createElement('div'); d.className = 'fvr-row';
+                    d.title = plural(r.rounds, 'revision round', 'revision rounds') + ' x ' + num(S.hours) + ' h x ' + money(S.rate) + ' per hour. An estimate, excluding VAT.';
+                    d.innerHTML = '<span><strong>Reworked ' + r.rounds + '\u00d7</strong></span><span>est. ' + esc(money(cost)) + '</span>';
+                    meta.appendChild(d);
+                });
+            }
+            decorateQueue();
+        }
+        function decorateQueue() {
+            document.querySelectorAll('#approvalsBody .appr-card').forEach(function (card) {
+                var code = refOf(card), it = code && itemByRef(code); if (!it) return;
+                var r = itemBrief(it), b = band(r.score); if (r.score >= THIN) return;
+                var chips = card.querySelector('.appr-chips'); if (!chips) return;
+                var c = document.createElement('span'); c.className = 'chip fvr-brief-chip ' + b.cls;
+                c.title = 'Brief quality ' + r.score + ' out of 100. ' + (r.tips[0] || '');
+                c.textContent = 'Brief: ' + b.label + ' (' + r.score + ')'; chips.appendChild(c);
+            });
+        }
+
+        // ============================================================
+        // 3. THE REWORK & BRIEFS PAGE
+        // ============================================================
+        function ensureView() {
+            var v = el('view-rework'); if (v) return v;
+            var board = el('view-board'); if (!board || !board.parentNode) return null;
+            v = document.createElement('section'); v.id = 'view-rework'; v.style.display = 'none';
+            board.parentNode.insertBefore(v, board);
+            v.addEventListener('click', onViewClick);
+            return v;
+        }
+        function visibleNow() { var v = el('view-rework'); return !!v && v.style.display !== 'none'; }
+        function gather() {
+            var recent = S.period === 'recent', list = items().filter(function (i) { return i.stage !== 'Withdrawn'; });
+            return list.map(function (i) {
+                var r = S.items[i.id], all = r ? r.rounds : 0, inPeriod = r ? (recent ? r.rounds30 : r.rounds) : 0;
+                return { item: i, rounds: inPeriod, all: all, brief: itemBrief(i) };
+            });
+        }
+        function tile(label, value, sub, color) { return '<div class="fvr-tile" style="--tc:' + color + ';"><div class="l">' + esc(label) + '</div><div class="n">' + esc(value) + '</div><div class="s">' + esc(sub) + '</div></div>'; }
+        function render() {
+            var v = ensureView(); if (!v) return;
+            var d = dash(), org = (d && d.workspace && d.workspace.companyName) || 'this organisation';
+            if (!S.ready) { v.innerHTML = '<div class="fvr-head"><div><div class="fvr-eyebrow">Quality &middot; Rework &amp; Briefs</div><h2>Rework &amp; Briefs</h2></div></div><div class="fvr-empty">Rework tracking needs the latest server update. Deploy it, then refresh this page.</div>'; return; }
+            var rows = gather(), recent = S.period === 'recent', per = perRound();
+            var rounds = 0, reworked = 0; rows.forEach(function (x) { rounds += x.rounds; if (x.rounds > 0) reworked++; });
+            var hours = rounds * S.hours, cost = hours * S.rate, total = rows.length;
+            var periodText = recent ? 'in the last 30 days' : 'since Flowverge started recording';
+
+            var head = '<div class="fvr-head"><div><div class="fvr-eyebrow">Quality &middot; Rework &amp; Briefs</div><h2>Rework &amp; Briefs</h2>' +
+                '<p class="fvr-sub">What sending work back costs ' + esc(org) + ', and whether thin briefs are the cause.</p></div>' +
+                '<div class="fvr-seg" role="group" aria-label="Period"><button type="button" data-fvr-period="recent" class="' + (recent ? 'on' : '') + '" aria-pressed="' + recent + '">Last 30 days</button>' +
+                '<button type="button" data-fvr-period="all" class="' + (!recent ? 'on' : '') + '" aria-pressed="' + (!recent) + '">All time</button></div></div>';
+
+            var tiles = '<div class="fvr-tiles">' +
+                tile('Revision rounds', String(rounds), periodText, '#F59E0B') +
+                tile('Hours spent', num(hours) + ' h', num(S.hours) + ' h per round (estimate)', '#0F8FB3') +
+                tile('Estimated cost', money(cost), 'excl. VAT', rounds > 0 ? '#F25438' : '#16A34A') +
+                tile('Requests reworked', reworked + ' of ' + total, total ? Math.round(100 * reworked / total) + '% of requests' : 'no requests yet', '#26B4D7') + '</div>';
+
+            var empty = '';
+            if (rounds === 0) empty = '<div class="fvr-insight flat">No revision rounds ' + esc(periodText) + '. ' + (recent ? 'Try <b>All time</b> to see earlier rework.' : 'Rounds are counted when an approver sends work back, or a proof version is sent back for changes.') + '</div>';
+
+            // by category
+            var cat = {}; rows.forEach(function (x) { var k = x.item.channel || 'Other'; var c = cat[k] || (cat[k] = { name: k, n: 0, rounds: 0 }); c.n++; c.rounds += x.rounds; });
+            var cats = Object.keys(cat).map(function (k) { return cat[k]; }).filter(function (c) { return c.rounds > 0; }).sort(function (a, b) { return b.rounds - a.rounds || a.name.localeCompare(b.name); }).slice(0, 6);
+            var maxR = cats.length ? cats[0].rounds : 1;
+            var catHtml = '<div class="fvr-panel"><h3>Where the rework comes from</h3><p class="fvr-note">By category, ' + esc(periodText) + '.</p>' +
+                (cats.length ? '<div class="fvr-scroll"><table class="fvr-table"><thead><tr><th>Category</th><th class="r">Requests</th><th class="r">Rounds</th><th class="r">Est. cost</th></tr></thead><tbody>' +
+                    cats.map(function (c) { return '<tr><td>' + esc(c.name) + '</td><td class="r">' + c.n + '</td><td class="r">' + c.rounds + '<span class="fvr-mini" style="width:' + Math.max(4, Math.round(70 * c.rounds / maxR)) + 'px" aria-hidden="true"></span></td><td class="r">' + esc(money(c.rounds * per)) + '</td></tr>'; }).join('') +
+                    '</tbody></table></div>' : '<div class="fvr-note" style="margin:0;">Nothing to show yet.</div>') + '</div>';
+
+            // thin briefs vs clear briefs (always all-time, so there is more to learn from)
+            var order = [{ key: 'strong', label: 'Strong (80+)', cls: 'ok' }, { key: 'good', label: 'Good (60 to 79)', cls: 'good' }, { key: 'needs', label: 'Needs detail (40 to 59)', cls: 'warn' }, { key: 'weak', label: 'Weak (under 40)', cls: 'bad' }];
+            var bands = {}; order.forEach(function (o) { bands[o.key] = { n: 0, rounds: 0 }; });
+            rows.forEach(function (x) { var k = band(x.brief.score).key; bands[k].n++; bands[k].rounds += x.all; });
+            var lowN = bands.needs.n + bands.weak.n, lowR = bands.needs.rounds + bands.weak.rounds, hiN = bands.strong.n + bands.good.n, hiR = bands.strong.rounds + bands.good.rounds, insight;
+            if (lowN >= 3 && hiN >= 3) {
+                var lowAvg = lowR / lowN, hiAvg = hiR / hiN;
+                if (lowR + hiR === 0) insight = '<div class="fvr-insight flat">No revision rounds have been recorded yet, so there is nothing to compare.</div>';
+                else if (lowAvg > hiAvg) insight = '<div class="fvr-insight">Requests with a thin brief (under 60) average <b>' + num1(lowAvg) + ' revision rounds</b>; clearer briefs average <b>' + num1(hiAvg) + '</b>' +
+                    (hiAvg > 0 ? ', about ' + num1(lowAvg / hiAvg) + ' times as many' : '') + '. Thin briefs tend to go with more rework.</div>';
+                else insight = '<div class="fvr-insight flat">In this organisation, thinner briefs have not led to more rework so far (' + num1(lowAvg) + ' rounds per request against ' + num1(hiAvg) + ' for clearer briefs).</div>';
+            } else insight = '<div class="fvr-insight flat">Not enough requests yet to compare. At least 3 thin and 3 clear briefs are needed.</div>';
+            var bandHtml = '<div class="fvr-panel"><h3>Do thin briefs cost more?</h3><p class="fvr-note">Every request is scored from its title, brief and owner. Rounds are counted over all time.</p>' + insight +
+                '<div class="fvr-scroll"><table class="fvr-table"><thead><tr><th>Brief quality</th><th class="r">Requests</th><th class="r">Rounds</th><th class="r">Per request</th><th class="r">Est. cost</th></tr></thead><tbody>' +
+                order.map(function (o) { var b = bands[o.key]; return '<tr><td><span class="fvr-chip ' + o.cls + '">' + esc(o.label) + '</span></td><td class="r">' + b.n + '</td><td class="r">' + b.rounds + '</td><td class="r">' + (b.n ? num1(b.rounds / b.n) : '\u2014') + '</td><td class="r">' + esc(money(b.rounds * per)) + '</td></tr>'; }).join('') +
+                '</tbody></table></div></div>';
+
+            // most reworked
+            var top = rows.filter(function (x) { return x.rounds > 0; }).sort(function (a, b) { return b.rounds - a.rounds || String(a.item.referenceCode).localeCompare(String(b.item.referenceCode)); }).slice(0, 5);
+            var topHtml = '<div class="fvr-panel"><h3>Most reworked requests <button type="button" class="fvr-link" data-fvr-board="1">Open the board</button></h3><p class="fvr-note">' + esc(periodText.charAt(0).toUpperCase() + periodText.slice(1)) + '.</p>' +
+                (top.length ? '<div class="fvr-scroll"><table class="fvr-table"><thead><tr><th>Request</th><th>Category</th><th>Brief</th><th class="r">Rounds</th><th class="r">Est. cost</th></tr></thead><tbody>' +
+                    top.map(function (x) { var b = band(x.brief.score); return '<tr><td><b>' + esc(x.item.referenceCode) + '</b> ' + esc(x.item.title) + '</td><td>' + esc(x.item.channel || '') + '</td><td><span class="fvr-chip ' + b.cls + '">' + esc(b.label) + ' ' + x.brief.score + '</span></td><td class="r">' + x.rounds + '</td><td class="r">' + esc(money(x.rounds * per)) + '</td></tr>'; }).join('') + '</tbody></table></div>'
+                    : '<div class="fvr-note" style="margin:0;">Nothing to show yet.</div>') + '</div>';
+
+            var assume = '<div class="fvr-panel"><h3>How this is worked out ' + (canEdit() ? '<button type="button" class="fvr-link" data-fvr-settings="1">Change assumptions</button>' : '') + '</h3>' +
+                '<p class="fvr-note" style="margin:0;">Each revision round is estimated at <b>' + esc(num(S.hours)) + ' hours</b> at <b>' + esc(money(S.rate)) + ' per hour</b>, which is <b>' + esc(money(per)) + '</b> a round, excluding VAT' + (S.isDefault ? ' (the default: change it to match your team)' : '') + '. ' +
+                'A round is counted each time an approver sends work back, or a proof version is sent back for changes. It is an estimate of internal time, not an invoice, and it is not added to the cost recorded on a request.</p></div>';
+
+            v.innerHTML = head + tiles + empty + catHtml + bandHtml + topHtml + assume;
+        }
+        function onViewClick(e) {
+            var p = e.target.closest ? e.target.closest('[data-fvr-period]') : null;
+            if (p) { S.period = p.getAttribute('data-fvr-period') === 'all' ? 'all' : 'recent'; render(); return; }
+            if (e.target.closest && e.target.closest('[data-fvr-settings]')) { e.preventDefault(); openSettings(); return; }
+            if (e.target.closest && e.target.closest('[data-fvr-board]')) { e.preventDefault(); if (typeof switchView === 'function') switchView('board'); }
+        }
+
+        // ---------- the assumptions dialog ----------
+        function closeModal() { var m = el('fvrModal'); if (m) m.style.display = 'none'; try { if (S.opener && S.opener.focus && document.body.contains(S.opener)) S.opener.focus(); } catch (e) { /* ignore */ } }
+        function readNum(id) { var raw = val(id).trim(); if (raw === '') return null; var n = Number(raw); return isFinite(n) ? n : NaN; }
+        function paintCalc() {
+            var h = readNum('fvrHours'), r = readNum('fvrRate'), c = el('fvrCalc'); if (!c) return;
+            c.textContent = (h > 0 && r > 0) ? '1 round = ' + num(h) + ' h \u00d7 ' + money(r) + ' = ' + money(h * r) + ' (excl. VAT)' : '';
+        }
+        function openSettings() {
+            if (!canEdit()) return;
+            S.busy = false; S.opener = document.activeElement;
+            var m = el('fvrModal');
+            if (!m) { m = document.createElement('div'); m.id = 'fvrModal'; m.className = 'modal-backdrop'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'fvrTitle'); document.body.appendChild(m); }
+            m.innerHTML = '<div class="modal-card fvr-card"><div class="eyebrow">Rework cost</div><h2 id="fvrTitle" style="margin:0 0 10px;">Change the assumptions</h2>' +
+                '<p style="margin:0 0 12px;font-size:13px;color:#566B7C;">These turn revision rounds into hours and rand for this organisation. Use your team\u2019s real figures.</p>' +
+                '<div class="fvr-two"><div class="field"><label for="fvrHours">Hours per round</label><input id="fvrHours" type="number" min="0.25" max="100" step="0.25" inputmode="decimal"></div>' +
+                '<div class="field"><label for="fvrRate">Rate per hour (rand)</label><input id="fvrRate" type="number" min="1" max="100000" step="1" inputmode="decimal"></div></div>' +
+                '<div class="fvr-calc" id="fvrCalc" aria-live="polite"></div><div class="fvr-err" id="fvrErr" role="alert"></div>' +
+                '<div style="display:flex;justify-content:flex-end;gap:10px;"><button type="button" class="btn-ghost" id="fvrCancel">Cancel</button><button type="button" class="btn-primary" id="fvrSave">Save</button></div></div>';
+            el('fvrHours').value = S.hours; el('fvrRate').value = S.rate; paintCalc();
+            el('fvrHours').addEventListener('input', function () { el('fvrErr').textContent = ''; paintCalc(); });
+            el('fvrRate').addEventListener('input', function () { el('fvrErr').textContent = ''; paintCalc(); });
+            el('fvrRate').addEventListener('keydown', function (e) { if (e.key === 'Enter') saveSettings(); });
+            el('fvrCancel').addEventListener('click', closeModal); el('fvrSave').addEventListener('click', saveSettings);
+            m.onclick = function (e) { if (e.target === m) closeModal(); };
+            m.style.display = 'grid'; el('fvrHours').focus();
+        }
+        async function saveSettings() {
+            if (S.busy) return;
+            var h = readNum('fvrHours'), r = readNum('fvrRate'), err = el('fvrErr'); err.textContent = '';
+            if (h === null || isNaN(h) || h < 0.25 || h > 100) { err.textContent = 'Hours per round must be between 0.25 and 100.'; return; }
+            if (r === null || isNaN(r) || r < 1 || r > 100000) { err.textContent = 'The rate per hour must be between R1 and R100 000.'; return; }
+            S.busy = true; el('fvrSave').disabled = true;
+            try {
+                await api('PUT', '/settings', { workspaceId: wsId(), hoursPerRound: r2(h), hourlyRate: r2(r), actorRole: actorRole() });
+                S.busy = false; closeModal(); toast('The assumptions were saved.');
+                if (typeof loadDashboard === 'function') { try { await loadDashboard(); } catch (e) { /* ignore */ } } else { await loadRework(); decorateAll(); }
+                if (visibleNow()) render();
+            } catch (e) { err.textContent = e.message; S.busy = false; var s = el('fvrSave'); if (s) s.disabled = false; }
+        }
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+
+        // ============================================================
+        // 4. THE CAMPAIGN PANEL
+        // ============================================================
+        function campState() { var c = window.__fvCampaigns; return c && c.state ? c.state : null; }
+        function campaignIdFor(itemId) {
+            var c = campState(); if (!c || !c.links) return null;
+            var v = c.links[itemId]; if (v == null) return null;
+            if (typeof v === 'object') v = (v.campaignId != null) ? v.campaignId : v.id;
+            var n = Number(v); return isFinite(n) ? n : null;
+        }
+        function sigOf(str) { var h = 5381, i; for (i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return String(h); }
+        function decorateCampaign() {
+            var v = el('view-campaigns'); if (!v) return;
+            watchCampaigns();
+            var old = v.querySelector('.fvr-camp');
+            var st = campState(), id, list = [];
+            var allowed = insightsAllowed() && getComputedStyle(v).display !== 'none' && st && st.view === 'detail' && st.openId != null;
+            if (allowed) { id = Number(st.openId); list = items().filter(function (i) { return i.stage !== 'Withdrawn' && campaignIdFor(i.id) === id; }); }
+            if (!allowed || !list.length) { remove(old); return; }
+            var rounds = 0, reworked = 0; list.forEach(function (i) { var r = S.items[i.id]; if (r && r.rounds > 0) { rounds += r.rounds; reworked++; } });
+            var cost = rounds * perRound(), b = window.__fvBudget && window.__fvBudget.state && window.__fvBudget.state.camps ? window.__fvBudget.state.camps[id] : null;
+            var h = '<h3>Rework <button type="button" class="fvr-link" data-fvr-open="1">Rework &amp; Briefs</button></h3>';
+            if (rounds === 0) h += '<p class="fvr-note" style="margin:0;">No revision rounds so far on this campaign\u2019s ' + plural(list.length, 'request', 'requests') + '.</p>';
+            else {
+                h += '<div class="fvr-lines"><span><b>' + plural(rounds, 'revision round', 'revision rounds') + '</b></span><span>' + esc(num(rounds * S.hours)) + ' h</span><span>est. <b>' + esc(money(cost)) + '</b> (excl. VAT)</span><span>' + reworked + ' of ' + list.length + ' requests reworked</span>' +
+                    (b && b.budget > 0 ? '<span>' + num1(100 * cost / b.budget) + '% of the campaign budget</span>' : '') + '</div>' +
+                    '<p class="fvr-note" style="margin:8px 0 0;">An estimate of internal time at ' + esc(num(S.hours)) + ' h \u00d7 ' + esc(money(S.rate)) + ' per round.</p>';
+            }
+            var sig = sigOf(h);
+            // Leave an up-to-date panel alone. Re-adding it would trigger the page observer again, and so on for ever.
+            if (old && old.getAttribute('data-sig') === sig) return;
+            remove(old);
+            var anchor = v.querySelector('.fvb-camp') || v.querySelector('.cmp-tiles') || v.querySelector('.cmp-head');
+            if (anchor) anchor.insertAdjacentHTML('afterend', '<div class="fvr-panel fvr-camp" data-sig="' + sig + '">' + h + '</div>');
+        }
+        document.addEventListener('click', function (e) {
+            var o = e.target.closest ? e.target.closest('[data-fvr-open]') : null;
+            if (o) { e.preventDefault(); if (typeof switchView === 'function') switchView('rework'); }
+        });
+        function schedule() {
+            if (S.raf) return;
+            var run = function () { S.raf = 0; try { decorateCampaign(); } catch (e) { console.warn('Rework panel skipped', e); } };
+            S.raf = (window.requestAnimationFrame || setTimeout)(run);
+        }
+        function watchCampaigns() {
+            if (S.obs || !window.MutationObserver) return;
+            var v = el('view-campaigns'); if (!v) return;
+            S.obs = new MutationObserver(schedule); S.obs.observe(v, { childList: true });
+        }
+
+        // ============================================================
+        // 5. TAB, ROLES, HOOKS
+        // ============================================================
+        function injectConfig() {
+            try {
+                if (typeof ROLE_CONFIG === 'undefined') return;
+                INSIGHT.forEach(function (k) { var c = ROLE_CONFIG[k]; if (c && c.views && c.views.indexOf('rework') < 0) c.views.push('rework'); });
+            } catch (e) { /* ignore */ }
+        }
+        function addTab() {
+            var nav = el('mainNavTabs'); if (!nav) return;
+            if (!el('tab-rework')) {
+                var tab = document.createElement('button');
+                tab.type = 'button'; tab.id = 'tab-rework'; tab.className = 'nav-tab'; tab.setAttribute('data-view', 'rework'); tab.style.display = 'none';
+                tab.setAttribute('onclick', "switchView('rework', this)");
+                tab.innerHTML = ICON + '<span class="tab-label">Rework &amp; Briefs</span>';
+                var after = nav.querySelector('[data-view="rules"]') || nav.querySelector('[data-view="brand"]');
+                if (after && after.nextSibling) nav.insertBefore(tab, after.nextSibling); else nav.appendChild(tab);
+            }
+            injectConfig(); syncTab();
+        }
+        function syncTab() {
+            var tab = el('tab-rework'); if (tab) tab.style.display = insightsAllowed() ? '' : 'none';
+            var v = el('view-rework'); if (v && !insightsAllowed()) v.style.display = 'none';
+        }
+        function decorateAll() {
+            try { decorateCards(); } catch (e) { console.warn('Rework chips skipped', e); }
+            try { decorateCampaign(); } catch (e2) { console.warn('Rework panel skipped', e2); }
+            try { syncTab(); } catch (e3) { /* ignore */ }
+        }
+        try { if (typeof ACTION_LABELS !== 'undefined') ACTION_LABELS.SettingsUpdated = 'Settings update'; } catch (e) { /* ignore */ }
+
+        ['renderBoard', 'renderApprovals'].forEach(function (name) {
+            if (typeof window[name] !== 'function') return;
+            var orig = window[name];
+            window[name] = function () { var r = orig.apply(this, arguments); try { decorateCards(); } catch (e) { console.warn('Rework chips skipped', e); } return r; };
+        });
+        if (typeof switchView === 'function') {
+            var origSwitch = switchView;
+            switchView = function (viewName, btn) {
+                var r = origSwitch.apply(this, arguments);
+                try {
+                    var v = ensureView();
+                    if (v) {
+                        var show = viewName === 'rework' && insightsAllowed();
+                        v.style.display = show ? 'block' : 'none';
+                        if (show) {
+                            if (!btn) { var t = el('tab-rework'); if (t) { document.querySelectorAll('.nav-tab').forEach(function (x) { x.classList.remove('active'); }); t.classList.add('active'); } }
+                            render();
+                        }
+                    }
+                    decorateAll();
+                } catch (e) { console.warn('Rework page skipped', e); }
+                return r;
+            };
+            window.switchView = switchView;
+        }
+        if (typeof applyRolePermissions === 'function') {
+            var origPerm = applyRolePermissions;
+            applyRolePermissions = function () { var r = origPerm.apply(this, arguments); try { addTab(); decorateAll(); } catch (e) { /* ignore */ } return r; };
+            window.applyRolePermissions = applyRolePermissions;
+        }
+        if (typeof loadDashboard === 'function') {
+            var origLoad = loadDashboard;
+            loadDashboard = async function () {
+                var r = await origLoad.apply(this, arguments);
+                try { addTab(); await loadRework(); decorateAll(); if (visibleNow()) render(); } catch (e) { /* ignore */ }
+                return r;
+            };
+            window.loadDashboard = loadDashboard;
+        }
+        addTab();
+        var tries = 0;
+        (function boot() {
+            if (dash() && dash().items) { loadRework().then(function () { decorateAll(); }); }
+            else if (tries++ < 40) setTimeout(boot, 500);
+        })();
+        window.__fvRework = { state: S, score: scoreBrief, band: band, reload: loadRework, decorate: decorateAll };
+    } catch (err) {
+        console.warn('Rework add-on could not start', err);
+    }
+})();
+</script>
+
 
 
 
