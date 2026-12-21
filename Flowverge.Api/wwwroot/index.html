@@ -11307,6 +11307,25 @@
 })();
 </script>
 
+<!-- ============================================================
+     FLOWVERGE · NEW WORK REQUEST FORM: ALWAYS SCROLLABLE
+     Paste this block just BEFORE the closing </body> tag, as the LAST block. CSS only, nothing else changes.
+     Fixes a form that is taller than the screen: the Create Request button could not be reached.
+     ============================================================ -->
+<style>
+    /* the dark backdrop can scroll, and the white card never grows past the screen */
+    #intakeModal { overflow-y: auto; overscroll-behavior: contain; }
+    #intakeModal .modal-card, #intakeModal > div:first-child {
+        max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px);
+        overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+    }
+    /* on short screens the brief meter gives up some height */
+    @media (max-height: 820px) {
+        #fvrMeter { padding: 8px 10px; margin-bottom: 10px; }
+        #fvrMeter .fvr-hint { display: none; }
+        #fvrMeter .fvr-tips li:nth-child(n+3) { display: none; }
+    }
+</style>
 
 
 
