@@ -12178,6 +12178,56 @@
 })();
 </script>
 
+<!-- ============================================================
+     FLOWVERGE · SIGN-IN SCREEN SPACING ON PHONES
+     Paste just BEFORE </body>, as the LAST block.
+     Fixes: on phones the sign-in card ran into the bottom edge of the screen, and a light grey strip showed beneath it.
+       - gives the card breathing room at the bottom (plus the phone's own safe area)
+       - keeps the dark background all the way to the bottom while the sign-in screen is showing
+     Desktop is not changed. Only the sign-in screen is touched.
+     TO UNDO: delete this block, push, Ctrl+F5.
+     ============================================================ -->
+<style>
+@media (max-width: 768px) {
+    html.fvl-on, html.fvl-on body { background-color: #08212F !important; }
+    html.fvl-on .fvl-screen { min-height: 100vh; min-height: 100dvh; box-sizing: border-box;
+        padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px)) !important; }
+    html.fvl-on .fvl-card { margin-bottom: 8px !important; }
+}
+</style>
+<script>
+(function () {
+    'use strict';
+    try {
+        var root = document.documentElement;
+        function parse(c) { var m = /rgba?\(([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?/.exec(c || ''); return m ? { r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : +m[4] } : null; }
+        function light(n) { var c = parse(getComputedStyle(n).backgroundColor); return c && c.a > 0.9 && c.r > 235 && c.g > 235 && c.b > 235; }
+        function find() {
+            var hs = document.querySelectorAll('h1, h2, h3');
+            for (var i = 0; i < hs.length; i++) {
+                if (!/sign in to your workspace/i.test(hs[i].textContent || '')) continue;
+                var card = hs[i].parentElement;
+                while (card && card !== document.body && !(light(card) && parseFloat(getComputedStyle(card).borderTopLeftRadius) > 0)) card = card.parentElement;
+                if (!card || card === document.body) return null;
+                var screen = card;
+                while (screen.parentElement && screen.parentElement !== document.body) screen = screen.parentElement;
+                return { h: hs[i], card: card, screen: screen };
+            }
+            return null;
+        }
+        function sync() {
+            var f = find();
+            var shown = !!(f && f.h.offsetParent !== null && f.h.getBoundingClientRect().height > 0);
+            document.querySelectorAll('.fvl-card, .fvl-screen').forEach(function (n) { if (!f || (n !== f.card && n !== f.screen) || !shown) n.classList.remove('fvl-card', 'fvl-screen'); });
+            if (shown) { f.card.classList.add('fvl-card'); f.screen.classList.add('fvl-screen'); root.classList.add('fvl-on'); }
+            else root.classList.remove('fvl-on');
+        }
+        sync(); setInterval(sync, 700);
+    } catch (e) { console.warn('Sign-in spacing fix could not start', e); }
+})();
+</script>
+
+
 
 </body>
 </html>
